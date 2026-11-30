@@ -1,5 +1,6 @@
 package vn.fpoly.simplain.service;
 
+import jakarta.persistence.EntityManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -10,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import vn.fpoly.simplain.dto.BienTheHangLoatItemRequest;
+import vn.fpoly.simplain.dto.SkuAttributeView;
+import vn.fpoly.simplain.dto.SkuCatalogOptionView;
 import vn.fpoly.simplain.dto.ThemNhanhBienTheRequest;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.inbound.LichSuBaoGiaService;
@@ -29,8 +32,8 @@ import java.util.stream.Collectors;
  * Quản lý Tồn kho, Giá bán/Giá gốc và Upload nhiều hình ảnh (US09).
  *
  * <p>Đáp ứng tiêu chí US09:
- * 1. Map Màu sắc (mau_sac) + Kích thước (kich_thuoc) + Sản phẩm (san_pham) tạo bien_the_san_pham.
- *    Chặn tạo trùng cặp (Sản phẩm + Màu sắc + Kích thước) và chặn trùng mã SKU / Barcode.
+ * 1. Map required legacy color/size plus selected catalog attributes to a product SKU identity.
+ *    Chặn tạo trùng identity và chặn trùng mã SKU / Barcode.
  * 2. Quản lý Giá bán (gia_ban), Giá gốc (gia_goc) và Số lượng tồn kho (so_luong), hỗ trợ điều chỉnh tồn kho nhanh.
  * 3. Upload nhiều hình ảnh (hinh_anh) cùng lúc cho biến thể, kiểm tra định dạng file ảnh an toàn, chọn ảnh đại diện.
  * 4. Bảo vệ toàn vẹn dữ liệu khi xóa: Chặn xóa SKU đã phát sinh trong đơn hàng, giỏ hàng, đổi trả hoặc Flash Sale.
@@ -40,6 +43,10 @@ public class BienTheSanPhamService {
 
     private static final long DUNG_LUONG_ANH_TOI_DA = 5L * 1024 * 1024; // 5MB / ảnh
     private static final List<String> DUOI_ANH_HOP_LE = Arrays.asList(".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg");
+    private record CatalogContext(
+            List<ThuocTinhBienThe> definitions,
+            Map<String, ThuocTinhBienThe> definitionsByCode,
+            Map<Long, ThuocTinhBienTheGiaTri> valuesById) {}
 
     private final BienTheSanPhamRepository bienTheRepository;
     private final HinhAnhRepository hinhAnhRepository;
@@ -47,8 +54,10 @@ public class BienTheSanPhamService {
     private final MauSacRepository mauSacRepository;
     private final KichThuocRepository kichThuocRepository;
     private final ThuocTinhBienTheRepository thuocTinhRepository;
+    private final ThuocTinhBienTheGiaTriRepository thuocTinhGiaTriRepository;
     private final BienTheSanPhamThuocTinhRepository bienTheThuocTinhRepository;
     private final JdbcTemplate jdbcTemplate;
+    private final EntityManager entityManager;
     private final LichSuBaoGiaService lichSuBaoGiaService;
 
     @Autowired
@@ -57,37 +66,77 @@ public class BienTheSanPhamService {
                                  SanPhamRepository sanPhamRepository,
                                  MauSacRepository mauSacRepository,
                                  KichThuocRepository kichThuocRepository,
-                                 ThuocTinhBienTheRepository thuocTinhRepository,
-                                 BienTheSanPhamThuocTinhRepository bienTheThuocTinhRepository,
-                                 JdbcTemplate jdbcTemplate,
-                                 LichSuBaoGiaService lichSuBaoGiaService) {
+                                   ThuocTinhBienTheRepository thuocTinhRepository,
+                                   ThuocTinhBienTheGiaTriRepository thuocTinhGiaTriRepository,
+                                   BienTheSanPhamThuocTinhRepository bienTheThuocTinhRepository,
+                                  JdbcTemplate jdbcTemplate,
+                                  EntityManager entityManager,
+                                  LichSuBaoGiaService lichSuBaoGiaService) {
         this.bienTheRepository = bienTheRepository;
         this.hinhAnhRepository = hinhAnhRepository;
         this.sanPhamRepository = sanPhamRepository;
         this.mauSacRepository = mauSacRepository;
         this.kichThuocRepository = kichThuocRepository;
         this.thuocTinhRepository = thuocTinhRepository;
+        this.thuocTinhGiaTriRepository = thuocTinhGiaTriRepository;
         this.bienTheThuocTinhRepository = bienTheThuocTinhRepository;
         this.jdbcTemplate = jdbcTemplate;
+        this.entityManager = entityManager;
         this.lichSuBaoGiaService = lichSuBaoGiaService;
     }
 
-    /**
-     * Lấy danh sách biến thể SKU có phân trang, tìm kiếm theo từ khóa và lọc theo sản phẩm, màu sắc, kích thước, trạng thái.
-     */
+    /** Lấy danh sách SKU đã lọc theo sản phẩm, catalog options, từ khóa và trạng thái trước khi phân trang. */
     @Transactional(readOnly = true)
     public Page<BienTheSanPham> layDanhSachPhanTrang(String tuKhoa,
                                                      Long maSanPhamId,
-                                                     Long maMauSacId,
-                                                     Long maKichThuocId,
+                                                     List<Long> giaTriThuocTinhOptionIds,
                                                      Boolean kichHoat,
                                                      Pageable pageable) {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
+        List<Long> selectedOptionIds = giaTriThuocTinhOptionIds == null
+                ? List.of()
+                : giaTriThuocTinhOptionIds.stream().filter(Objects::nonNull).distinct().toList();
+        List<Long> queryOptionIds = selectedOptionIds.isEmpty() ? List.of(-1L) : selectedOptionIds;
         Page<BienTheSanPham> pageData = bienTheRepository.timKiemPhanTrang(
-                tuKhoaChuan, maSanPhamId, maMauSacId, maKichThuocId, kichHoat, pageable);
+                tuKhoaChuan, maSanPhamId, queryOptionIds, selectedOptionIds.size(), kichHoat, pageable);
 
         napThongTinHienThiChoDanhSach(pageData.getContent());
         return pageData;
+    }
+
+    /**
+     * Accept only catalog values belonging to active wizard attributes, and at most one value
+     * per attribute. The value ID determines its attribute dynamically.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, Long> chuanHoaThuocTinhLoc(List<Long> requestedOptionIds) {
+        if (requestedOptionIds == null || requestedOptionIds.isEmpty()) return Map.of();
+
+        List<ThuocTinhBienThe> definitions = layThuocTinhTaoSku();
+        Map<Long, ThuocTinhBienThe> definitionsById = definitions.stream()
+                .filter(definition -> definition.getId() != null)
+                .collect(Collectors.toMap(ThuocTinhBienThe::getId, definition -> definition));
+        List<Long> distinctRequestedIds = requestedOptionIds.stream()
+                .filter(Objects::nonNull).distinct().toList();
+        if (distinctRequestedIds.isEmpty()) return Map.of();
+        Map<Long, ThuocTinhBienTheGiaTri> valuesById = thuocTinhGiaTriRepository
+                .findByIdIn(distinctRequestedIds).stream()
+                .collect(Collectors.toMap(ThuocTinhBienTheGiaTri::getId, value -> value));
+
+        Map<Long, Long> selectedByAttribute = new LinkedHashMap<>();
+        for (Long optionId : distinctRequestedIds) {
+            ThuocTinhBienTheGiaTri option = valuesById.get(optionId);
+            if (option == null || option.getThuocTinhBienThe() == null) continue;
+            Long attributeId = option.getThuocTinhBienThe().getId();
+            if (definitionsById.containsKey(attributeId)) selectedByAttribute.putIfAbsent(attributeId, optionId);
+        }
+
+        Map<String, Long> normalized = new LinkedHashMap<>();
+        for (ThuocTinhBienThe definition : definitions) {
+            Long selectedId = selectedByAttribute.get(definition.getId());
+            if (selectedId != null) normalized.put(definition.getMaThuocTinh(), selectedId);
+        }
+        return normalized;
     }
 
     /**
@@ -102,6 +151,68 @@ public class BienTheSanPhamService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biến thể sản phẩm với ID: " + id));
         napThongTinHienThiChoDanhSach(Collections.singletonList(bt));
         return bt;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ThuocTinhBienThe> layThuocTinhTuyChonSku() {
+        return thuocTinhRepository.findByKichHoatTrueOrderByThuTuAscIdAsc().stream()
+                .filter(definition -> !laThuocTinhLegacy(definition.getMaThuocTinh()))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ThuocTinhBienThe> layThuocTinhTaoSku() {
+        return thuocTinhRepository.findByKichHoatTrueOrderByThuTuAscIdAsc();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<SkuCatalogOptionView>> layGiaTriTaoSku(
+            List<ThuocTinhBienThe> definitions, Map<String, Long> selectedIds) {
+        Map<Long, List<ThuocTinhBienTheGiaTri>> optionsByAttribute =
+                layGiaTriTuyChonSku(definitions, selectedIds);
+        List<MauSac> colors = mauSacRepository.findAll();
+        List<KichThuoc> sizes = kichThuocRepository.findAll();
+        Map<Long, List<SkuCatalogOptionView>> result = new LinkedHashMap<>();
+        for (ThuocTinhBienThe definition : definitions) {
+            result.put(definition.getId(), optionsByAttribute
+                    .getOrDefault(definition.getId(), List.of()).stream()
+                    .map(option -> new SkuCatalogOptionView(option,
+                            legacyLookupId(definition.getMaThuocTinh(), option, colors, sizes)))
+                    .toList());
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, List<ThuocTinhBienTheGiaTri>> layGiaTriTuyChonSku(
+            List<ThuocTinhBienThe> definitions, Map<String, Long> selectedIds) {
+        Map<Long, List<ThuocTinhBienTheGiaTri>> valuesByAttribute = new LinkedHashMap<>();
+        if (definitions == null || definitions.isEmpty()) return valuesByAttribute;
+
+        Map<Long, ThuocTinhBienThe> definitionsById = definitions.stream()
+                .filter(definition -> definition.getId() != null)
+                .collect(Collectors.toMap(ThuocTinhBienThe::getId, definition -> definition));
+        definitionsById.keySet().forEach(id -> valuesByAttribute.put(id, new ArrayList<>()));
+
+        for (ThuocTinhBienTheGiaTri value : thuocTinhGiaTriRepository
+                .findActiveByAttributeIds(new ArrayList<>(definitionsById.keySet()))) {
+            valuesByAttribute.get(value.getThuocTinhBienThe().getId()).add(value);
+        }
+
+        if (selectedIds != null) {
+            List<Long> selected = selectedIds.values().stream().filter(Objects::nonNull).distinct().toList();
+            if (!selected.isEmpty()) {
+                for (ThuocTinhBienTheGiaTri value : thuocTinhGiaTriRepository.findByIdIn(selected)) {
+                    Long attributeId = value.getThuocTinhBienThe().getId();
+                    List<ThuocTinhBienTheGiaTri> choices = valuesByAttribute.get(attributeId);
+                    if (choices != null && !Boolean.TRUE.equals(value.getKichHoat())
+                            && choices.stream().noneMatch(choice -> Objects.equals(choice.getId(), value.getId()))) {
+                        choices.add(value);
+                    }
+                }
+            }
+        }
+        return valuesByAttribute;
     }
 
     /**
@@ -136,54 +247,49 @@ public class BienTheSanPhamService {
         return hinhAnhRepository.count();
     }
 
-    @Transactional(readOnly = true)
-    public List<ThuocTinhBienThe> layDanhSachThuocTinhTuyChinh() {
-        return thuocTinhRepository.findByKichHoatTrueOrderByThuTuAscIdAsc().stream()
-                .filter(thuocTinh -> !"mauSac".equalsIgnoreCase(thuocTinh.getMaThuocTinh())
-                        && !"kichThuoc".equalsIgnoreCase(thuocTinh.getMaThuocTinh()))
-                .toList();
-    }
-
     /**
      * Tạo mới biến thể sản phẩm (Map Sản phẩm + Màu sắc + Kích thước), quản lý giá/tồn kho và upload nhiều hình ảnh (US09).
      */
     @Transactional
     public BienTheSanPham them(BienTheSanPham bienThe, MultipartFile[] filesAnh, String duongDanAnhUrl) {
-        chuanHoaVaValidateCoBan(bienThe);
-
-        // 1. Kiểm tra Sản phẩm, Màu sắc, Kích thước có tồn tại không
+        if (bienThe == null) throw new IllegalArgumentException("Dữ liệu biến thể sản phẩm không được để trống!");
+        CatalogContext catalog = taoCatalogContext(Collections.singletonList(bienThe.getGiaTriThuocTinhOptionIds()));
+        validateSkuOptionSelections(bienThe, catalog, List.of());
+        ganMaLegacyLookup(bienThe, catalog);
+        validateLegacyFields(bienThe);
         SanPham sp = sanPhamRepository.findById(bienThe.getMaSanPhamId())
                 .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc được chọn không tồn tại trên hệ thống!"));
-        MauSac ms = mauSacRepository.findById(bienThe.getMaMauSacId())
+        mauSacRepository.findById(bienThe.getMaMauSacId())
                 .orElseThrow(() -> new IllegalArgumentException("Màu sắc được chọn không tồn tại trên hệ thống!"));
-        KichThuoc kt = kichThuocRepository.findById(bienThe.getMaKichThuocId())
+        kichThuocRepository.findById(bienThe.getMaKichThuocId())
                 .orElseThrow(() -> new IllegalArgumentException("Kích thước (Size) được chọn không tồn tại trên hệ thống!"));
-
-        // 2. Kiểm tra trùng cặp (Sản phẩm + Màu sắc + Kích thước)
-        if (coBienTheTrung(bienThe.getMaSanPhamId(), bienThe.getMaMauSacId(), bienThe.getMaKichThuocId(),
-                bienThe.getGiaTriThuocTinh(), null)) {
-            throw new IllegalArgumentException(
-                    "Biến thể của sản phẩm [" + sp.getTenSanPham() + "] với Màu [" + ms.getTenMau() +
-                    "] và Size [" + kt.getMaKichThuoc() + "] đã tồn tại trên hệ thống!"
-            );
+        String identityKey = taoSkuIdentityKey(bienThe, catalog, List.of());
+        if (bienTheRepository.existsBySkuIdentityKey(identityKey)) {
+            throw new IllegalArgumentException("Biến thể với các thuộc tính đã chọn đã tồn tại trên hệ thống!");
+        }
+        if (bienThe.getMaSku() == null || bienThe.getMaSku().isBlank()) {
+            bienThe.setMaSku(sinhMaSku(identityKey, sp, null));
+        }
+        chuanHoaVaValidateCoBan(bienThe);
+        if (bienThe.getSoLuong() == 0) {
+            bienThe.setKichHoat(false);
         }
 
-        // 3. Kiểm tra trùng mã SKU
+        // The identity is independent from the user-editable visible SKU.
         if (bienTheRepository.existsByMaSkuIgnoreCase(bienThe.getMaSku())) {
             throw new IllegalArgumentException("Mã SKU [" + bienThe.getMaSku() + "] đã tồn tại trên hệ thống!");
         }
 
-        // 4. Kiểm tra trùng mã vạch Barcode
         if (bienTheRepository.existsByMaVachBarcodeIgnoreCase(bienThe.getMaVachBarcode())) {
             throw new IllegalArgumentException("Mã vạch Barcode [" + bienThe.getMaVachBarcode() + "] đã tồn tại trên hệ thống!");
         }
 
         // 5. Validate danh sách file ảnh tải lên TRƯỚC KHI lưu để đảm bảo tính nguyên tử (rollback nếu file lỗi)
         List<MultipartFile> danhSachFileHopLe = locVaValidateDanhSachFileAnh(filesAnh);
-
+        bienThe.setSkuIdentityKey(identityKey);
         BienTheSanPham saved = bienTheRepository.save(bienThe);
         lichSuBaoGiaService.ghiGiaBanBanDau(saved);
-        capNhatGiaTriThuocTinh(saved, Map.of());
+        capNhatGiaTriThuocTinh(saved, catalog);
 
         // 6. Lưu nhiều hình ảnh gắn với biến thể và sản phẩm
         luuDanhSachHinhAnhSauValidate(saved.getMaSanPhamId(), saved.getId(), danhSachFileHopLe, duongDanAnhUrl);
@@ -197,55 +303,62 @@ public class BienTheSanPhamService {
     @Transactional
     public BienTheSanPham sua(Long id, BienTheSanPham duLieuMoi, MultipartFile[] filesAnh, String duongDanAnhUrl) {
         BienTheSanPham hienTai = layTheoId(id);
-        Map<String, String> giaTriCu = layGiaTriThuocTinhDaLuu(id);
+        if (duLieuMoi == null) throw new IllegalArgumentException("Dữ liệu biến thể sản phẩm không được để trống!");
+        Boolean trangThaiDuocChon = duLieuMoi.getKichHoat();
+        CatalogContext catalog = taoCatalogContext(Collections.singletonList(duLieuMoi.getGiaTriThuocTinhOptionIds()));
+        List<BienTheSanPhamThuocTinh> existingRows =
+                bienTheThuocTinhRepository.findByBienThe_Id(id);
+        validateSkuOptionSelections(duLieuMoi, catalog, existingRows);
+        ganMaLegacyLookup(duLieuMoi, catalog);
+        validateLegacyFields(duLieuMoi);
+        String identityKey = taoSkuIdentityKey(duLieuMoi, catalog, existingRows);
+        if (bienTheRepository.existsBySkuIdentityKeyAndIdNot(identityKey, id)) {
+            throw new IllegalArgumentException("Biến thể với các thuộc tính đã chọn đã tồn tại ở SKU khác!");
+        }
+        if (duLieuMoi.getMaSku() == null || duLieuMoi.getMaSku().isBlank()) {
+            SanPham product = sanPhamRepository.findById(duLieuMoi.getMaSanPhamId())
+                    .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc được chọn không tồn tại trên hệ thống!"));
+            duLieuMoi.setMaSku(sinhMaSku(identityKey, product, id));
+        }
         chuanHoaVaValidateCoBan(duLieuMoi);
 
         // 1. Kiểm tra Sản phẩm, Màu sắc, Kích thước tồn tại
-        SanPham sp = sanPhamRepository.findById(duLieuMoi.getMaSanPhamId())
+        sanPhamRepository.findById(duLieuMoi.getMaSanPhamId())
                 .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc được chọn không tồn tại trên hệ thống!"));
-        MauSac ms = mauSacRepository.findById(duLieuMoi.getMaMauSacId())
+        mauSacRepository.findById(duLieuMoi.getMaMauSacId())
                 .orElseThrow(() -> new IllegalArgumentException("Màu sắc được chọn không tồn tại trên hệ thống!"));
-        KichThuoc kt = kichThuocRepository.findById(duLieuMoi.getMaKichThuocId())
+        kichThuocRepository.findById(duLieuMoi.getMaKichThuocId())
                 .orElseThrow(() -> new IllegalArgumentException("Kích thước (Size) được chọn không tồn tại trên hệ thống!"));
 
-        // 2. Kiểm tra trùng cặp (Sản phẩm + Màu sắc + Kích thước) loại trừ chính ID đang sửa
-        Map<String, String> giaTriMoiDeKiemTra = hopNhatGiaTriThuocTinh(duLieuMoi.getGiaTriThuocTinh(), giaTriCu);
-        if (coBienTheTrung(duLieuMoi.getMaSanPhamId(), duLieuMoi.getMaMauSacId(), duLieuMoi.getMaKichThuocId(),
-                giaTriMoiDeKiemTra, id)) {
-            throw new IllegalArgumentException(
-                    "Biến thể của sản phẩm [" + sp.getTenSanPham() + "] với Màu [" + ms.getTenMau() +
-                    "] và Size [" + kt.getMaKichThuoc() + "] đã tồn tại ở SKU khác!"
-            );
-        }
-
-        // 3. Kiểm tra trùng mã SKU (loại trừ chính ID đang sửa)
         if (bienTheRepository.existsByMaSkuIgnoreCaseAndIdNot(duLieuMoi.getMaSku(), id)) {
             throw new IllegalArgumentException("Mã SKU [" + duLieuMoi.getMaSku() + "] đã được sử dụng ở biến thể khác!");
         }
 
-        // 4. Kiểm tra trùng mã vạch Barcode (loại trừ chính ID đang sửa)
         if (bienTheRepository.existsByMaVachBarcodeIgnoreCaseAndIdNot(duLieuMoi.getMaVachBarcode(), id)) {
             throw new IllegalArgumentException("Mã vạch Barcode [" + duLieuMoi.getMaVachBarcode() + "] đã được sử dụng ở biến thể khác!");
         }
 
-        // 5. Validate danh sách file ảnh mới nếu có
+        // Validate danh sách file ảnh mới if any.
         List<MultipartFile> danhSachFileHopLe = locVaValidateDanhSachFileAnh(filesAnh);
 
         BigDecimal giaBanCu = hienTai.getGiaBan();
         hienTai.setMaSanPhamId(duLieuMoi.getMaSanPhamId());
         hienTai.setMaMauSacId(duLieuMoi.getMaMauSacId());
         hienTai.setMaKichThuocId(duLieuMoi.getMaKichThuocId());
-        hienTai.setGiaTriThuocTinh(duLieuMoi.getGiaTriThuocTinh());
+        hienTai.setSkuIdentityKey(identityKey);
         hienTai.setMaSku(duLieuMoi.getMaSku());
         hienTai.setMaVachBarcode(duLieuMoi.getMaVachBarcode());
         hienTai.setSoLuong(duLieuMoi.getSoLuong());
         hienTai.setGiaBan(duLieuMoi.getGiaBan());
         hienTai.setGiaGoc(duLieuMoi.getGiaGoc());
-        hienTai.setKichHoat(duLieuMoi.getKichHoat());
+        hienTai.setKichHoat(duLieuMoi.getSoLuong() == 0 ? false
+                : trangThaiDuocChon != null ? trangThaiDuocChon : hienTai.getKichHoat());
+        hienTai.setGiaTriThuocTinhOptionIds(duLieuMoi.getGiaTriThuocTinhOptionIds());
+        hienTai.setXoaGiaTriThuocTinh(duLieuMoi.getXoaGiaTriThuocTinh());
 
         BienTheSanPham updated = bienTheRepository.save(hienTai);
         lichSuBaoGiaService.ghiGiaBanNeuThayDoi(updated, giaBanCu);
-        capNhatGiaTriThuocTinh(updated, giaTriCu);
+        capNhatGiaTriThuocTinh(updated, catalog);
 
         // 6. Lưu thêm các hình ảnh mới (nếu người dùng chọn upload thêm)
         luuDanhSachHinhAnhSauValidate(updated.getMaSanPhamId(), updated.getId(), danhSachFileHopLe, duongDanAnhUrl);
@@ -275,6 +388,9 @@ public class BienTheSanPhamService {
 
         BigDecimal giaBanCu = bt.getGiaBan();
         bt.setSoLuong(soLuongMoi);
+        if (soLuongMoi == 0) {
+            bt.setKichHoat(false);
+        }
         bt.setGiaBan(giaBanMoi);
         BienTheSanPham updated = bienTheRepository.save(bt);
         lichSuBaoGiaService.ghiGiaBanNeuThayDoi(updated, giaBanCu);
@@ -351,6 +467,9 @@ public class BienTheSanPhamService {
     public BienTheSanPham doiTrangThai(Long id) {
         BienTheSanPham bt = layTheoId(id);
         boolean trangThaiMoi = (bt.getKichHoat() == null || !bt.getKichHoat());
+        if (trangThaiMoi && (bt.getSoLuong() == null || bt.getSoLuong() == 0)) {
+            throw new IllegalArgumentException("SKU hết hàng không thể mở bán. Hãy cập nhật tồn kho trước.");
+        }
         bt.setKichHoat(trangThaiMoi);
         return bienTheRepository.save(bt);
     }
@@ -416,13 +535,25 @@ public class BienTheSanPhamService {
                 .collect(Collectors.toMap(MauSac::getId, ms -> ms, (a, b) -> a));
         Map<Long, KichThuoc> mapKichThuoc = kichThuocRepository.findAll().stream()
                 .collect(Collectors.toMap(KichThuoc::getId, kt -> kt, (a, b) -> a));
-        List<ThuocTinhBienThe> danhSachThuocTinh = thuocTinhRepository.findAll(Sort.by("thuTu").ascending().and(Sort.by("id").ascending()));
+        List<ThuocTinhBienThe> danhSachThuocTinh = thuocTinhRepository
+                .findAll(Sort.by("thuTu").ascending().and(Sort.by("id").ascending()));
         List<Long> bienTheIds = danhSach.stream().map(BienTheSanPham::getId).filter(Objects::nonNull).toList();
         Map<Long, Map<String, String>> giaTriTheoSku = new HashMap<>();
+        Map<Long, Map<String, String>> maMauTheoSku = new HashMap<>();
+        Map<Long, Map<String, Long>> giaTriOptionTheoSku = new HashMap<>();
         if (!bienTheIds.isEmpty()) {
             for (BienTheSanPhamThuocTinh giaTri : bienTheThuocTinhRepository.findByBienThe_IdIn(bienTheIds)) {
+                String ma = giaTri.getThuocTinh().getMaThuocTinh();
                 giaTriTheoSku.computeIfAbsent(giaTri.getBienThe().getId(), ignored -> new LinkedHashMap<>())
-                        .put(giaTri.getThuocTinh().getMaThuocTinh(), giaTri.getGiaTri());
+                        .put(ma, giaTri.getGiaTri());
+                if (giaTri.getMaMauHex() != null) {
+                    maMauTheoSku.computeIfAbsent(giaTri.getBienThe().getId(), ignored -> new LinkedHashMap<>())
+                            .put(ma, giaTri.getMaMauHex());
+                }
+                if (!laThuocTinhLegacy(ma) && giaTri.getThuocTinhBienTheGiaTri() != null) {
+                    giaTriOptionTheoSku.computeIfAbsent(giaTri.getBienThe().getId(), ignored -> new LinkedHashMap<>())
+                            .put(ma, giaTri.getThuocTinhBienTheGiaTri().getId());
+                }
             }
         }
 
@@ -454,15 +585,35 @@ public class BienTheSanPhamService {
             }
 
             Map<String, String> giaTriSku = giaTriTheoSku.getOrDefault(bt.getId(), Map.of());
+            Map<String, String> maMauSku = maMauTheoSku.getOrDefault(bt.getId(), Map.of());
+            Map<String, Long> selectedOptions = giaTriOptionTheoSku.getOrDefault(bt.getId(), Map.of());
             Map<String, String> hienThiThuocTinh = new LinkedHashMap<>();
+            Map<String, String> hienThiMaMau = new LinkedHashMap<>();
+            List<SkuAttributeView> thuocTinhHienThi = new ArrayList<>();
             for (ThuocTinhBienThe thuocTinh : danhSachThuocTinh) {
                 String ma = thuocTinh.getMaThuocTinh();
                 String giaTri = giaTriSku.get(ma);
-                if ("mauSac".equalsIgnoreCase(ma) && ms != null) giaTri = ms.getTenMau();
-                if ("kichThuoc".equalsIgnoreCase(ma) && kt != null) giaTri = kt.getTenKichThuoc();
+                if (giaTri == null && "mauSac".equalsIgnoreCase(ma) && ms != null) giaTri = ms.getTenMau();
+                if (giaTri == null && "kichThuoc".equalsIgnoreCase(ma) && kt != null) giaTri = kt.getTenKichThuoc();
                 hienThiThuocTinh.put(ma, giaTri != null ? giaTri : "");
+                String maMau = maMauSku.get(ma);
+                if (maMau == null && "mauSac".equalsIgnoreCase(ma) && ms != null && laMaHexHopLe(ms.getMaMau())) {
+                    maMau = ms.getMaMau().trim().toUpperCase(Locale.ROOT);
+                }
+                if (maMau != null) hienThiMaMau.put(ma, maMau);
+                if (giaTri != null && !giaTri.isBlank()) {
+                    String ten = thuocTinh.getTenThuocTinh();
+                    thuocTinhHienThi.add(new SkuAttributeView(
+                            ten == null || ten.isBlank() ? ma : ten, giaTri, maMau));
+                }
             }
             bt.setGiaTriThuocTinh(hienThiThuocTinh);
+            bt.setMaMauGiaTriThuocTinh(hienThiMaMau);
+            bt.setThuocTinhHienThi(thuocTinhHienThi);
+            bt.setThuocTinhTomTat(thuocTinhHienThi.stream()
+                    .map(attribute -> attribute.name() + ": " + attribute.value())
+                    .collect(Collectors.joining(" · ")));
+            bt.setGiaTriThuocTinhOptionIds(new LinkedHashMap<>(selectedOptions));
 
             List<HinhAnh> dsAnh = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bt.getId());
             bt.setDanhSachHinhAnh(dsAnh);
@@ -474,87 +625,456 @@ public class BienTheSanPhamService {
         }
     }
 
-    private boolean coBienTheTrung(Long sanPhamId, Long mauSacId, Long kichThuocId,
-                                   Map<String, String> giaTriDeKiemTra, Long idBoQua) {
-        Map<String, String> giaTriMoi = chuanHoaGiaTriSoSanh(giaTriDeKiemTra);
-        for (BienTheSanPham hienCo : bienTheRepository.findByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(
-                sanPhamId, mauSacId, kichThuocId)) {
-            if (Objects.equals(hienCo.getId(), idBoQua)) continue;
-            if (chuanHoaGiaTriSoSanh(layGiaTriThuocTinhDaLuu(hienCo.getId())).equals(giaTriMoi)) return true;
+    private CatalogContext taoCatalogContext(Collection<Map<String, Long>> selections) {
+        List<ThuocTinhBienThe> definitions =
+                thuocTinhRepository.findAll(Sort.by("thuTu").ascending().and(Sort.by("id").ascending()));
+        Map<String, ThuocTinhBienThe> definitionsByCode = definitions.stream()
+                .filter(definition -> definition.getMaThuocTinh() != null)
+                .collect(Collectors.toMap(
+                        definition -> definition.getMaThuocTinh().toLowerCase(Locale.ROOT),
+                        definition -> definition,
+                        (first, ignored) -> first));
+        List<Long> selectedIds = selections == null ? List.of() : selections.stream()
+                .filter(Objects::nonNull)
+                .flatMap(selection -> selection.values().stream())
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        Map<Long, ThuocTinhBienTheGiaTri> valuesById = selectedIds.isEmpty() ? new LinkedHashMap<>()
+                : thuocTinhGiaTriRepository.findByIdIn(selectedIds).stream()
+                .collect(Collectors.toMap(ThuocTinhBienTheGiaTri::getId, value -> value,
+                        (first, ignored) -> first, LinkedHashMap::new));
+        return new CatalogContext(definitions, definitionsByCode, valuesById);
+    }
+
+    private void validateSkuOptionSelections(BienTheSanPham bienThe,
+                                             CatalogContext catalog,
+                                             List<BienTheSanPhamThuocTinh> existingRows) {
+        Map<String, BienTheSanPhamThuocTinh> existing = new HashMap<>();
+        if (existingRows != null) {
+            existingRows.forEach(row -> existing.put(
+                    row.getThuocTinh().getMaThuocTinh().toLowerCase(Locale.ROOT), row));
         }
-        return false;
-    }
+        Map<String, Long> selections = bienThe.getGiaTriThuocTinhOptionIds();
+        Set<String> clearCodes = bienThe.getXoaGiaTriThuocTinh() == null ? Set.of()
+                : bienThe.getXoaGiaTriThuocTinh().stream().filter(Objects::nonNull)
+                .map(code -> code.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
 
-    private Map<String, String> chuanHoaGiaTriSoSanh(Map<String, String> values) {
-        if (values == null || values.isEmpty()) return Map.of();
-        return values.entrySet().stream()
-                .filter(entry -> entry.getKey() != null && !entry.getKey().isBlank())
-                .filter(entry -> !"mauSac".equalsIgnoreCase(entry.getKey()) && !"kichThuoc".equalsIgnoreCase(entry.getKey()))
-                .filter(entry -> entry.getValue() != null && !entry.getValue().isBlank())
-                .collect(Collectors.toMap(entry -> entry.getKey().toLowerCase(Locale.ROOT),
-                        entry -> entry.getValue().trim().toLowerCase(Locale.ROOT), (a, b) -> b, TreeMap::new));
-    }
-
-    private Map<String, String> layGiaTriThuocTinhDaLuu(Long bienTheId) {
-        Map<String, String> result = new LinkedHashMap<>();
-        if (bienTheId == null) return result;
-        bienTheThuocTinhRepository.findByBienThe_Id(bienTheId).forEach(value ->
-                result.put(value.getThuocTinh().getMaThuocTinh(), value.getGiaTri()));
-        return result;
-    }
-
-    private Map<String, String> hopNhatGiaTriThuocTinh(Map<String, String> submitted, Map<String, String> existing) {
-        Map<String, String> merged = new LinkedHashMap<>(existing == null ? Map.of() : existing);
-        if (submitted != null) {
-            for (Map.Entry<String, String> entry : submitted.entrySet()) {
-                merged.put(entry.getKey(), entry.getValue());
+        for (String code : clearCodes) {
+            ThuocTinhBienThe definition = catalog.definitionsByCode().get(code);
+            if (definition == null || laThuocTinhLegacy(definition.getMaThuocTinh())
+                    || !Boolean.TRUE.equals(definition.getKichHoat())) {
+                throw new IllegalArgumentException("Chỉ có thể xóa giá trị của thuộc tính bổ sung đang hoạt động.");
             }
-        }
-        return merged;
-    }
-
-    private void capNhatGiaTriThuocTinh(BienTheSanPham bienThe, Map<String, String> giaTriCu) {
-        List<ThuocTinhBienThe> definitions = thuocTinhRepository.findAll(Sort.by("thuTu").ascending().and(Sort.by("id").ascending()));
-        Map<String, ThuocTinhBienThe> theoMa = definitions.stream().collect(Collectors.toMap(
-                definition -> definition.getMaThuocTinh().toLowerCase(Locale.ROOT), definition -> definition, (a, b) -> a));
-        Map<String, String> submitted = bienThe.getGiaTriThuocTinh() == null ? Map.of() : bienThe.getGiaTriThuocTinh();
-        for (String key : submitted.keySet()) {
-            ThuocTinhBienThe definition = theoMa.get(key.toLowerCase(Locale.ROOT));
-            if (definition == null || !Boolean.TRUE.equals(definition.getKichHoat())
-                    || "mauSac".equalsIgnoreCase(key) || "kichThuoc".equalsIgnoreCase(key)) {
-                throw new IllegalArgumentException("Thuộc tính biến thể không hợp lệ hoặc đã ngừng sử dụng: " + key);
-            }
-            String value = submitted.get(key);
-            if (value != null && value.length() > 500) {
-                throw new IllegalArgumentException("Giá trị thuộc tính [" + definition.getTenThuocTinh() + "] không được vượt quá 500 ký tự.");
+            if (!existing.containsKey(code)) continue;
+            if (findSelection(selections, code) != null) {
+                throw new IllegalArgumentException("Không thể vừa chọn vừa xóa cùng một giá trị thuộc tính.");
             }
         }
 
-        Map<String, String> merged = hopNhatGiaTriThuocTinh(submitted, giaTriCu);
+        if (selections == null) return;
+        Set<String> submittedCodes = new HashSet<>();
+        for (Map.Entry<String, Long> selection : selections.entrySet()) {
+            String code = selection.getKey() == null ? "" : selection.getKey().toLowerCase(Locale.ROOT);
+            Long selectedId = selection.getValue();
+            if (!submittedCodes.add(code)) {
+                throw new IllegalArgumentException("Mỗi thuộc tính chỉ được chọn một giá trị.");
+            }
+
+            ThuocTinhBienThe definition = catalog.definitionsByCode().get(code);
+            if (definition == null) {
+                throw new IllegalArgumentException("Thuộc tính được chọn không hợp lệ.");
+            }
+            if (selectedId == null) continue;
+            ThuocTinhBienTheGiaTri option = catalog.valuesById().get(selectedId);
+            if (option == null || !Objects.equals(option.getThuocTinhBienThe().getId(), definition.getId())) {
+                throw new IllegalArgumentException("Giá trị đã chọn không thuộc thuộc tính tương ứng.");
+            }
+            BienTheSanPhamThuocTinh current = existing.get(code);
+            boolean unchangedCurrentValue = current != null && current.getThuocTinhBienTheGiaTri() != null
+                    && Objects.equals(current.getThuocTinhBienTheGiaTri().getId(), selectedId);
+            if ((!Boolean.TRUE.equals(definition.getKichHoat())
+                    || !Boolean.TRUE.equals(option.getKichHoat())) && !unchangedCurrentValue) {
+                throw new IllegalArgumentException("Không thể chọn thuộc tính hoặc giá trị đã ngừng sử dụng.");
+            }
+        }
+    }
+
+    private Long findSelection(Map<String, Long> selections, String code) {
+        if (selections == null) return null;
+        return selections.entrySet().stream()
+                .filter(entry -> entry.getKey() != null && entry.getKey().equalsIgnoreCase(code))
+                .map(Map.Entry::getValue)
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void capNhatGiaTriThuocTinh(BienTheSanPham bienThe, CatalogContext catalog) {
+        Map<String, BienTheSanPhamThuocTinh> existing = new HashMap<>();
+        if (bienThe.getId() != null) {
+            bienTheThuocTinhRepository.findByBienThe_Id(bienThe.getId()).stream()
+                    .forEach(value -> existing.put(
+                            value.getThuocTinh().getMaThuocTinh().toLowerCase(Locale.ROOT), value));
+        }
         MauSac mauSac = mauSacRepository.findById(bienThe.getMaMauSacId()).orElse(null);
         KichThuoc kichThuoc = kichThuocRepository.findById(bienThe.getMaKichThuocId()).orElse(null);
         Map<String, String> valuesToPersist = new LinkedHashMap<>();
-        for (ThuocTinhBienThe definition : definitions) {
+        Map<String, String> colorsToPersist = new LinkedHashMap<>();
+        List<BienTheSanPhamThuocTinh> records = new ArrayList<>();
+        for (ThuocTinhBienThe definition : catalog.definitions()) {
+            if (!laThuocTinhLegacy(definition.getMaThuocTinh())) continue;
+            if (findSelection(bienThe.getGiaTriThuocTinhOptionIds(), definition.getMaThuocTinh()) != null) continue;
             String key = definition.getMaThuocTinh();
-            String value;
-            if ("mauSac".equalsIgnoreCase(key)) value = mauSac != null ? mauSac.getTenMau() : null;
-            else if ("kichThuoc".equalsIgnoreCase(key)) value = kichThuoc != null ? kichThuoc.getTenKichThuoc() : null;
-            else value = merged.get(key);
-            if (value != null && !value.isBlank()) valuesToPersist.put(key, value.trim());
+            String value = "mauSac".equalsIgnoreCase(key)
+                    ? mauSac != null ? mauSac.getTenMau() : null
+                    : kichThuoc != null ? kichThuoc.getTenKichThuoc() : null;
+            if (value != null && !value.isBlank()) {
+                valuesToPersist.put(key, value.trim());
+                if ("mauSac".equalsIgnoreCase(key) && mauSac != null && laMaHexHopLe(mauSac.getMaMau())) {
+                    colorsToPersist.put(key, mauSac.getMaMau().trim().toUpperCase(Locale.ROOT));
+                }
+                BienTheSanPhamThuocTinh record = existing.get(key.toLowerCase(Locale.ROOT));
+                if (record == null) {
+                    record = BienTheSanPhamThuocTinh.builder()
+                            .bienThe(bienThe)
+                            .thuocTinh(definition)
+                            .build();
+                }
+                record.setGiaTri(valuesToPersist.get(key));
+                record.setMaMauHex(colorsToPersist.get(key));
+                record.setThuocTinhBienTheGiaTri(layHoacTaoGiaTriCatalog(
+                        definition, record.getGiaTri(), colorsToPersist.get(key)));
+                records.add(record);
+            }
         }
 
-        bienTheThuocTinhRepository.deleteByBienThe_Id(bienThe.getId());
-        bienTheThuocTinhRepository.flush();
-        List<BienTheSanPhamThuocTinh> records = definitions.stream()
-                .filter(definition -> valuesToPersist.containsKey(definition.getMaThuocTinh()))
-                .map(definition -> BienTheSanPhamThuocTinh.builder()
-                        .bienThe(bienThe)
-                        .thuocTinh(definition)
-                        .giaTri(valuesToPersist.get(definition.getMaThuocTinh()))
-                        .build())
-                .toList();
+        Set<String> clearCodes = new HashSet<>();
+        if (bienThe.getXoaGiaTriThuocTinh() != null) {
+            bienThe.getXoaGiaTriThuocTinh().stream().filter(Objects::nonNull)
+                    .map(code -> code.toLowerCase(Locale.ROOT)).forEach(clearCodes::add);
+        }
+        for (String code : clearCodes) {
+            ThuocTinhBienThe definition = catalog.definitionsByCode().get(code);
+            BienTheSanPhamThuocTinh record = existing.get(code);
+            if (definition == null || laThuocTinhLegacy(definition.getMaThuocTinh())
+                    || !Boolean.TRUE.equals(definition.getKichHoat())) {
+                throw new IllegalArgumentException("Chỉ có thể xóa giá trị của thuộc tính bổ sung đang hoạt động.");
+            }
+            if (record == null) continue;
+            if (bienThe.getGiaTriThuocTinhOptionIds() != null
+                    && findSelection(bienThe.getGiaTriThuocTinhOptionIds(), definition.getMaThuocTinh()) != null) {
+                throw new IllegalArgumentException("Không thể vừa chọn vừa xóa cùng một giá trị thuộc tính.");
+            }
+            bienTheThuocTinhRepository.delete(record);
+            existing.remove(code);
+        }
+
+        if (bienThe.getGiaTriThuocTinhOptionIds() != null) {
+            for (Map.Entry<String, Long> selection : bienThe.getGiaTriThuocTinhOptionIds().entrySet()) {
+                String code = selection.getKey() == null ? "" : selection.getKey().toLowerCase(Locale.ROOT);
+                Long selectedId = selection.getValue();
+                if (selectedId == null) continue; // Blank is optional; only the explicit clear control deletes.
+                ThuocTinhBienThe definition = catalog.definitionsByCode().get(code);
+                if (definition == null) {
+                    throw new IllegalArgumentException("Thuộc tính được chọn không hợp lệ.");
+                }
+                ThuocTinhBienTheGiaTri option = catalog.valuesById().get(selectedId);
+                if (option == null || !Objects.equals(
+                        option.getThuocTinhBienThe().getId(), definition.getId())) {
+                    throw new IllegalArgumentException("Giá trị đã chọn không thuộc thuộc tính tương ứng.");
+                }
+                BienTheSanPhamThuocTinh current = existing.get(code);
+                boolean unchangedCurrentValue = current != null && current.getThuocTinhBienTheGiaTri() != null
+                        && Objects.equals(current.getThuocTinhBienTheGiaTri().getId(), selectedId);
+                if ((!Boolean.TRUE.equals(definition.getKichHoat())
+                        || !Boolean.TRUE.equals(option.getKichHoat())) && !unchangedCurrentValue) {
+                    throw new IllegalArgumentException("Không thể chọn thuộc tính hoặc giá trị đã ngừng sử dụng.");
+                }
+
+                if (current == null) {
+                    current = BienTheSanPhamThuocTinh.builder()
+                            .bienThe(bienThe)
+                            .thuocTinh(definition)
+                            .build();
+                    existing.put(code, current);
+                }
+                current.setGiaTri(option.getGiaTri());
+                current.setMaMauHex(option.getMaMauHex());
+                current.setThuocTinhBienTheGiaTri(option);
+                valuesToPersist.put(definition.getMaThuocTinh(), option.getGiaTri());
+                if (option.getMaMauHex() != null) {
+                    colorsToPersist.put(definition.getMaThuocTinh(), option.getMaMauHex());
+                }
+                records.add(current);
+            }
+        }
+
         if (!records.isEmpty()) bienTheThuocTinhRepository.saveAll(records);
         bienThe.setGiaTriThuocTinh(valuesToPersist);
+        bienThe.setMaMauGiaTriThuocTinh(colorsToPersist);
+    }
+
+    private void ganMaLegacyLookup(BienTheSanPham bienThe, CatalogContext catalog) {
+        Map<String, Long> selections = bienThe.getGiaTriThuocTinhOptionIds();
+        Long colorOptionId = findSelection(selections, "mauSac");
+        if (colorOptionId != null) {
+            Long lookupId = legacyLookupId("mauSac", catalog.valuesById().get(colorOptionId),
+                    mauSacRepository.findAll(), List.of());
+            if (lookupId == null) {
+                throw new IllegalArgumentException("Giá trị màu đã chọn chưa liên kết với màu sắc dùng cho SKU.");
+            }
+            bienThe.setMaMauSacId(lookupId);
+        }
+        Long sizeOptionId = findSelection(selections, "kichThuoc");
+        if (sizeOptionId != null) {
+            Long lookupId = legacyLookupId("kichThuoc", catalog.valuesById().get(sizeOptionId),
+                    List.of(), kichThuocRepository.findAll());
+            if (lookupId == null) {
+                throw new IllegalArgumentException("Giá trị kích thước đã chọn chưa liên kết với kích thước dùng cho SKU.");
+            }
+            bienThe.setMaKichThuocId(lookupId);
+        }
+    }
+
+    private Long legacyLookupId(String code,
+                                ThuocTinhBienTheGiaTri option,
+                                List<MauSac> colors,
+                                List<KichThuoc> sizes) {
+        if (option == null || code == null) return null;
+        String normalizedValue = ThuocTinhBienTheGiaTriNormalizer.chuanHoa(option.getGiaTri());
+        Set<Long> matches = new LinkedHashSet<>();
+        if ("mauSac".equalsIgnoreCase(code)) {
+            colors.stream().filter(color -> !Boolean.FALSE.equals(color.getKichHoat()))
+                    .filter(color -> normalizedValue.equals(
+                            ThuocTinhBienTheGiaTriNormalizer.chuanHoa(color.getTenMau()))
+                            || (laMaHexHopLe(option.getMaMauHex())
+                            && option.getMaMauHex().equalsIgnoreCase(color.getMaMau())))
+                    .map(MauSac::getId).filter(Objects::nonNull).forEach(matches::add);
+        } else if ("kichThuoc".equalsIgnoreCase(code)) {
+            sizes.stream().filter(size -> !Boolean.FALSE.equals(size.getKichHoat()))
+                    .filter(size -> normalizedValue.equals(
+                            ThuocTinhBienTheGiaTriNormalizer.chuanHoa(size.getMaKichThuoc()))
+                            || normalizedValue.equals(
+                            ThuocTinhBienTheGiaTriNormalizer.chuanHoa(size.getTenKichThuoc())))
+                    .map(KichThuoc::getId).filter(Objects::nonNull).forEach(matches::add);
+        }
+        return matches.size() == 1 ? matches.iterator().next() : null;
+    }
+
+    private void validateLegacyFields(BienTheSanPham bienThe) {
+        if (bienThe.getMaSanPhamId() == null) throw new IllegalArgumentException("Vui lòng chọn sản phẩm gốc!");
+        if (bienThe.getMaMauSacId() == null) throw new IllegalArgumentException("Vui lòng chọn màu sắc cho biến thể!");
+        if (bienThe.getMaKichThuocId() == null) {
+            throw new IllegalArgumentException("Vui lòng chọn kích thước (Size) cho biến thể!");
+        }
+    }
+
+    private String taoSkuIdentityKey(BienTheSanPham bienThe,
+                                     CatalogContext catalog,
+                                     List<BienTheSanPhamThuocTinh> existingRows) {
+        validateLegacyFields(bienThe);
+        Map<Long, Long> selectedByAttributeId = new TreeMap<>();
+        Map<String, Long> submitted = bienThe.getGiaTriThuocTinhOptionIds() == null
+                ? Map.of() : bienThe.getGiaTriThuocTinhOptionIds();
+        Set<String> cleared = bienThe.getXoaGiaTriThuocTinh() == null ? Set.of()
+                : bienThe.getXoaGiaTriThuocTinh().stream().filter(Objects::nonNull)
+                .map(code -> code.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
+
+        if (existingRows != null) {
+            for (BienTheSanPhamThuocTinh row : existingRows) {
+                ThuocTinhBienThe definition = row.getThuocTinh();
+                String code = definition == null || definition.getMaThuocTinh() == null
+                        ? "" : definition.getMaThuocTinh().toLowerCase(Locale.ROOT);
+                if (code.isBlank() || definition.getId() == null) {
+                    throw new IllegalArgumentException("Thuộc tính SKU hiện tại chưa có ID catalog ổn định.");
+                }
+                if (laThuocTinhLegacy(code) || cleared.contains(code)
+                        || findSelection(submitted, code) != null) continue;
+                ThuocTinhBienTheGiaTri value = row.getThuocTinhBienTheGiaTri();
+                if (value == null || value.getId() == null
+                        || definition.getId() == null
+                        || value.getThuocTinhBienThe() == null
+                        || !Objects.equals(definition.getId(), value.getThuocTinhBienThe().getId())) {
+                    throw new IllegalArgumentException("Thuộc tính SKU hiện tại chưa liên kết với giá trị catalog ổn định.");
+                }
+                putIdentitySelection(selectedByAttributeId, definition.getId(), value.getId());
+            }
+        }
+
+        for (Map.Entry<String, Long> selection : submitted.entrySet()) {
+            if (selection.getValue() == null) continue;
+            ThuocTinhBienThe definition = catalog.definitionsByCode()
+                    .get(selection.getKey().toLowerCase(Locale.ROOT));
+            ThuocTinhBienTheGiaTri value = catalog.valuesById().get(selection.getValue());
+            if (definition == null || definition.getId() == null || value == null
+                    || value.getThuocTinhBienThe() == null
+                    || !Objects.equals(definition.getId(), value.getThuocTinhBienThe().getId())) {
+                throw new IllegalArgumentException("Giá trị đã chọn không thuộc thuộc tính tương ứng.");
+            }
+            putIdentitySelection(selectedByAttributeId, definition.getId(), value.getId());
+        }
+
+        addLegacyIdentitySelection(selectedByAttributeId, bienThe, catalog, "mauSac",
+                bienThe.getMaMauSacId());
+        addLegacyIdentitySelection(selectedByAttributeId, bienThe, catalog, "kichThuoc",
+                bienThe.getMaKichThuocId());
+
+        List<SkuIdentity.AttributeValue> selections = selectedByAttributeId.entrySet().stream()
+                .map(entry -> new SkuIdentity.AttributeValue(entry.getKey(), entry.getValue()))
+                .toList();
+        return SkuIdentity.sha256(SkuIdentity.canonical(bienThe.getMaSanPhamId(), selections));
+    }
+
+    private void addLegacyIdentitySelection(Map<Long, Long> selectedByAttributeId,
+                                            BienTheSanPham bienThe,
+                                            CatalogContext catalog,
+                                            String code,
+                                            Long legacyLookupId) {
+        ThuocTinhBienThe definition = catalog.definitionsByCode().get(code.toLowerCase(Locale.ROOT));
+        if (definition == null || definition.getId() == null) {
+            throw new IllegalStateException("SKU identity requires the migrated " + code + " attribute definition.");
+        }
+        Long optionId = findSelection(bienThe.getGiaTriThuocTinhOptionIds(), code);
+        if (optionId == null) {
+            ThuocTinhBienTheGiaTri option = taoHoacTimLegacyOption(definition, code, legacyLookupId);
+            optionId = option.getId();
+            catalog.valuesById().put(optionId, option);
+            Map<String, Long> selections = bienThe.getGiaTriThuocTinhOptionIds() == null
+                    ? new LinkedHashMap<>()
+                    : new LinkedHashMap<>(bienThe.getGiaTriThuocTinhOptionIds());
+            bienThe.setGiaTriThuocTinhOptionIds(selections);
+            bienThe.getGiaTriThuocTinhOptionIds().put(code, optionId);
+        } else {
+            ThuocTinhBienTheGiaTri option = catalog.valuesById().get(optionId);
+            if (option == null || option.getThuocTinhBienThe() == null
+                    || !Objects.equals(definition.getId(), option.getThuocTinhBienThe().getId())) {
+                throw new IllegalArgumentException("Giá trị " + code + " không hợp lệ.");
+            }
+        }
+        putIdentitySelection(selectedByAttributeId, definition.getId(), optionId);
+    }
+
+    private ThuocTinhBienTheGiaTri taoHoacTimLegacyOption(
+            ThuocTinhBienThe definition, String code, Long lookupId) {
+        if (lookupId == null) {
+            throw new IllegalArgumentException("A legacy SKU attribute needs a linked catalog value.");
+        }
+        List<MauSac> colors = mauSacRepository.findAll();
+        List<KichThuoc> sizes = kichThuocRepository.findAll();
+        List<ThuocTinhBienTheGiaTri> linkedOptions =
+                thuocTinhGiaTriRepository.findByThuocTinhBienThe_IdOrderByThuTuAscIdAsc(definition.getId());
+        List<ThuocTinhBienTheGiaTri> matches = linkedOptions.stream()
+                .filter(option -> Objects.equals(legacyLookupId(code, option, colors, sizes), lookupId))
+                .toList();
+        if (matches.size() == 1) return matches.get(0);
+        if (matches.size() > 1 || !legacyLookupIsUnambiguous(code, lookupId, colors, sizes)) {
+            throw new IllegalArgumentException("Giá trị legacy đã chọn không ánh xạ duy nhất tới catalog SKU.");
+        }
+
+        if ("mauSac".equalsIgnoreCase(code)) {
+            MauSac color = mauSacRepository.findById(lookupId)
+                    .orElseThrow(() -> new IllegalArgumentException("Màu sắc được chọn không tồn tại trên hệ thống!"));
+            String hex = laMaHexHopLe(color.getMaMau()) ? color.getMaMau().trim().toUpperCase(Locale.ROOT) : null;
+            return layHoacTaoGiaTriCatalog(definition, color.getTenMau(), hex);
+        }
+        KichThuoc size = kichThuocRepository.findById(lookupId)
+                .orElseThrow(() -> new IllegalArgumentException("Kích thước (Size) được chọn không tồn tại trên hệ thống!"));
+        return layHoacTaoGiaTriCatalog(definition, size.getTenKichThuoc(), null);
+    }
+
+    private boolean legacyLookupIsUnambiguous(String code,
+                                              Long lookupId,
+                                              List<MauSac> colors,
+                                              List<KichThuoc> sizes) {
+        if ("mauSac".equalsIgnoreCase(code)) {
+            MauSac selected = mauSacRepository.findById(lookupId).orElse(null);
+            if (selected == null) return false;
+            String normalizedName = ThuocTinhBienTheGiaTriNormalizer.chuanHoa(selected.getTenMau());
+            Set<Long> matches = colors.stream().filter(color -> !Boolean.FALSE.equals(color.getKichHoat()))
+                    .filter(color -> normalizedName.equals(
+                            ThuocTinhBienTheGiaTriNormalizer.chuanHoa(color.getTenMau()))
+                            || (laMaHexHopLe(selected.getMaMau())
+                            && selected.getMaMau().equalsIgnoreCase(color.getMaMau())))
+                    .map(MauSac::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+            return matches.size() == 1 && matches.contains(lookupId);
+        }
+
+        KichThuoc selected = kichThuocRepository.findById(lookupId).orElse(null);
+        if (selected == null) return false;
+        String normalizedValue = ThuocTinhBienTheGiaTriNormalizer.chuanHoa(selected.getTenKichThuoc());
+        Set<Long> matches = sizes.stream().filter(size -> !Boolean.FALSE.equals(size.getKichHoat()))
+                .filter(size -> normalizedValue.equals(
+                        ThuocTinhBienTheGiaTriNormalizer.chuanHoa(size.getMaKichThuoc()))
+                        || normalizedValue.equals(
+                        ThuocTinhBienTheGiaTriNormalizer.chuanHoa(size.getTenKichThuoc())))
+                .map(KichThuoc::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+        return matches.size() == 1 && matches.contains(lookupId);
+    }
+
+    private static void putIdentitySelection(Map<Long, Long> selections, Long attributeId, Long valueId) {
+        if (attributeId == null || valueId == null) {
+            throw new IllegalArgumentException("Every selected SKU attribute needs a linked catalog value.");
+        }
+        Long previous = selections.putIfAbsent(attributeId, valueId);
+        if (previous != null && !Objects.equals(previous, valueId)) {
+            throw new IllegalArgumentException("A SKU can have only one value per attribute.");
+        }
+    }
+
+    private String sinhMaSku(String identityKey, SanPham product, Long idBoQua) {
+        String productCode = product.getMaSanPham();
+        if (productCode == null || productCode.isBlank()) productCode = "SP" + product.getId();
+        return SkuIdentity.generatedSku(productCode, identityKey, candidate ->
+                bienTheRepository.findByMaSkuIgnoreCase(candidate)
+                        .map(existing -> Objects.equals(existing.getId(), idBoQua)
+                                || Objects.equals(existing.getSkuIdentityKey(), identityKey))
+                        .orElse(true));
+    }
+
+    private ThuocTinhBienTheGiaTri layHoacTaoGiaTriCatalog(
+            ThuocTinhBienThe definition, String displayValue, String maMauHex) {
+        String canonical = ThuocTinhBienTheGiaTriNormalizer.chuanHoa(displayValue);
+        if (definition.getId() == null || displayValue == null
+                || canonical.isBlank() || displayValue.length() > 120) {
+            throw new IllegalArgumentException("Legacy SKU attribute value must be 1 to 120 characters.");
+        }
+
+        jdbcTemplate.update("""
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM dbo.thuoc_tinh_bien_the_gia_tri WITH (UPDLOCK, HOLDLOCK)
+                    WHERE thuoc_tinh_bien_the_id = ? AND gia_tri_chuan = ?
+                )
+                BEGIN
+                    INSERT INTO dbo.thuoc_tinh_bien_the_gia_tri
+                        (thuoc_tinh_bien_the_id, gia_tri, gia_tri_chuan, ma_mau_hex, thu_tu, kich_hoat)
+                    VALUES (?, ?, ?, ?, 0, 1)
+                END
+                """,
+                definition.getId(), canonical, definition.getId(), displayValue, canonical, maMauHex);
+
+        List<Long> matchingIds = jdbcTemplate.queryForList(
+                """
+                SELECT id
+                FROM dbo.thuoc_tinh_bien_the_gia_tri
+                WHERE thuoc_tinh_bien_the_id = ? AND gia_tri_chuan = ?
+                """,
+                Long.class,
+                definition.getId(), canonical);
+        if (matchingIds.size() != 1) {
+            throw new IllegalStateException("Legacy SKU attribute value does not resolve to one catalog option.");
+        }
+        return entityManager.getReference(ThuocTinhBienTheGiaTri.class, matchingIds.get(0));
+    }
+
+    private static boolean laThuocTinhLegacy(String maThuocTinh) {
+        return "mauSac".equalsIgnoreCase(maThuocTinh) || "kichThuoc".equalsIgnoreCase(maThuocTinh);
+    }
+
+    private static boolean laMaHexHopLe(String value) {
+        return value != null && value.trim().matches(
+                "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$");
     }
 
     private void chuanHoaVaValidateCoBan(BienTheSanPham bt) {
@@ -562,20 +1082,11 @@ public class BienTheSanPhamService {
             throw new IllegalArgumentException("Dữ liệu biến thể sản phẩm không được để trống!");
         }
 
-        if (bt.getMaSanPhamId() == null) {
-            throw new IllegalArgumentException("Vui lòng chọn sản phẩm gốc!");
-        }
-        if (bt.getMaMauSacId() == null) {
-            throw new IllegalArgumentException("Vui lòng chọn màu sắc cho biến thể!");
-        }
-        if (bt.getMaKichThuocId() == null) {
-            throw new IllegalArgumentException("Vui lòng chọn kích thước (Size) cho biến thể!");
-        }
+        validateLegacyFields(bt);
 
         String sku = bt.getMaSku() != null ? bt.getMaSku().trim().toUpperCase() : "";
         if (sku.isEmpty()) {
-            // Tự động sinh mã SKU chuẩn theo [MÃ_SP]-[MÀU]-[SIZE]
-            sku = sinhMaSkuTuDong(bt.getMaSanPhamId(), bt.getMaMauSacId(), bt.getMaKichThuocId());
+            throw new IllegalArgumentException("Mã SKU không được để trống!");
         }
         if (sku.length() < 3 || sku.length() > 100) {
             throw new IllegalArgumentException("Mã SKU phải từ 3 đến 100 ký tự!");
@@ -742,41 +1253,33 @@ public class BienTheSanPhamService {
         }
     }
 
-    /**
-     * Tự động sinh mã SKU theo format chuẩn: [MÃ_SP]-[MÀU]-[SIZE] (ví dụ: SP01-DEN-L).
-     * Tự động kiểm tra và thêm hậu tố số tăng dần nếu đã tồn tại SKU trùng lặp.
-     */
+    /** Generates a compact SKU from the same canonical identity used by create and duplicate checks. */
+    @Transactional
+    public String sinhMaSkuTheoThuocTinh(Long maSanPhamId,
+                                         Long maMauSacId,
+                                         Long maKichThuocId,
+                                         Map<String, Long> selectedOptionIds) {
+        if (maSanPhamId == null || maMauSacId == null || maKichThuocId == null) {
+            throw new IllegalArgumentException("Vui lòng chọn sản phẩm, màu sắc và kích thước để sinh mã SKU.");
+        }
+        BienTheSanPham candidate = BienTheSanPham.builder()
+                .maSanPhamId(maSanPhamId)
+                .maMauSacId(maMauSacId)
+                .maKichThuocId(maKichThuocId)
+                .giaTriThuocTinhOptionIds(selectedOptionIds == null ? new LinkedHashMap<>() : selectedOptionIds)
+                .build();
+        CatalogContext catalog = taoCatalogContext(List.of(candidate.getGiaTriThuocTinhOptionIds()));
+        validateSkuOptionSelections(candidate, catalog, List.of());
+        ganMaLegacyLookup(candidate, catalog);
+        String identityKey = taoSkuIdentityKey(candidate, catalog, List.of());
+        SanPham product = sanPhamRepository.findById(maSanPhamId)
+                .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc được chọn không tồn tại trên hệ thống!"));
+        return sinhMaSku(identityKey, product, null);
+    }
+
+    /** Kept for callers that still submit only the legacy color and size IDs. */
     public String sinhMaSkuTuDong(Long maSanPhamId, Long maMauSacId, Long maKichThuocId) {
-        SanPham sp = (maSanPhamId != null) ? sanPhamRepository.findById(maSanPhamId).orElse(null) : null;
-        MauSac ms = (maMauSacId != null) ? mauSacRepository.findById(maMauSacId).orElse(null) : null;
-        KichThuoc kt = (maKichThuocId != null) ? kichThuocRepository.findById(maKichThuocId).orElse(null) : null;
-
-        String maSp = (sp != null && sp.getMaSanPham() != null && !sp.getMaSanPham().isBlank())
-                ? sp.getMaSanPham().trim().toUpperCase()
-                : (sp != null ? "SP" + sp.getId() : "SP");
-
-        String maMau = "COLOR";
-        if (ms != null) {
-            String tenMau = ms.getTenMau() != null ? ms.getTenMau() : "";
-            maMau = boDauTiengVietVaKyTuDacBiet(tenMau);
-            if (maMau.isBlank()) maMau = "MAU" + ms.getId();
-        }
-
-        String maSize = "SIZE";
-        if (kt != null) {
-            String sizeStr = kt.getMaKichThuoc() != null ? kt.getMaKichThuoc() : kt.getTenKichThuoc();
-            maSize = boDauTiengVietVaKyTuDacBiet(sizeStr);
-            if (maSize.isBlank()) maSize = "SZ" + kt.getId();
-        }
-
-        String baseSku = maSp + "-" + maMau + "-" + maSize;
-        String candidateSku = baseSku;
-        int count = 1;
-        while (bienTheRepository.existsByMaSkuIgnoreCase(candidateSku)) {
-            candidateSku = baseSku + "_" + count;
-            count++;
-        }
-        return candidateSku;
+        return sinhMaSkuTheoThuocTinh(maSanPhamId, maMauSacId, maKichThuocId, Map.of());
     }
 
     /**
@@ -818,11 +1321,15 @@ public class BienTheSanPhamService {
             throw new IllegalArgumentException("Danh sách biến thể phân loại không được để trống!");
         }
 
+        CatalogContext catalog = taoCatalogContext(request.getDanhSachBienThe().stream()
+                .map(BienTheHangLoatItemRequest::getGiaTriThuocTinhOptionIds)
+                .toList());
         List<BienTheSanPham> ketQua = new ArrayList<>();
+        Set<String> identityKeysInRequest = new HashSet<>();
 
         for (BienTheHangLoatItemRequest item : request.getDanhSachBienThe()) {
-            if (item.getMaMauSacId() == null || item.getMaKichThuocId() == null) {
-                continue;
+            if (item == null || item.getMaMauSacId() == null || item.getMaKichThuocId() == null) {
+                throw new IllegalArgumentException("Màu sắc và kích thước không được để trống cho từng biến thể.");
             }
 
             Long targetSpId = item.getMaSanPhamId() != null ? item.getMaSanPhamId() : request.getMaSanPhamId();
@@ -833,16 +1340,27 @@ public class BienTheSanPhamService {
             SanPham sp = sanPhamRepository.findById(targetSpId)
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc không tồn tại trên hệ thống (ID: " + targetSpId + ")!"));
 
-            // Kiểm tra xem cặp (Sản phẩm + Màu + Size) đã có trên hệ thống chưa
-            Optional<BienTheSanPham> btOpt = bienTheRepository.findAll().stream()
-                    .filter(b -> Objects.equals(b.getMaSanPhamId(), targetSpId)
-                            && Objects.equals(b.getMaMauSacId(), item.getMaMauSacId())
-                            && Objects.equals(b.getMaKichThuocId(), item.getMaKichThuocId()))
-                    .findFirst();
+            BienTheSanPham identityCandidate = BienTheSanPham.builder()
+                    .maSanPhamId(targetSpId)
+                    .maMauSacId(item.getMaMauSacId())
+                    .maKichThuocId(item.getMaKichThuocId())
+                    .giaTriThuocTinhOptionIds(item.getGiaTriThuocTinhOptionIds())
+                    .build();
+            validateSkuOptionSelections(identityCandidate, catalog, List.of());
+            ganMaLegacyLookup(identityCandidate, catalog);
+            String identityKey = taoSkuIdentityKey(identityCandidate, catalog, List.of());
+            if (!identityKeysInRequest.add(identityKey)) {
+                throw new IllegalArgumentException("Một biến thể có cùng bộ thuộc tính đã được thêm nhiều lần trong danh sách.");
+            }
+
+            Optional<BienTheSanPham> btOpt = bienTheRepository.findBySkuIdentityKey(identityKey);
 
             if (btOpt.isPresent()) {
-                // Đã tồn tại -> Cập nhật giá bán, giá gốc và cộng dồn số lượng tồn kho
+                // Keep the existing bulk upsert behavior, but only for the exact catalog identity.
                 BienTheSanPham btCu = btOpt.get();
+                List<BienTheSanPhamThuocTinh> existingRows =
+                        bienTheThuocTinhRepository.findByBienThe_Id(btCu.getId());
+                validateSkuOptionSelections(identityCandidate, catalog, existingRows);
                 BigDecimal giaBanCu = btCu.getGiaBan();
                 if (item.getGiaBan() != null && item.getGiaBan().compareTo(BigDecimal.ZERO) >= 0) {
                     btCu.setGiaBan(item.getGiaBan());
@@ -853,20 +1371,33 @@ public class BienTheSanPhamService {
                 if (item.getSoLuong() != null && item.getSoLuong() >= 0) {
                     btCu.setSoLuong((btCu.getSoLuong() != null ? btCu.getSoLuong() : 0) + item.getSoLuong());
                 }
-                btCu.setKichHoat(item.getKichHoat() != null ? item.getKichHoat() : true);
+                if (btCu.getSoLuong() == null || btCu.getSoLuong() == 0) {
+                    btCu.setKichHoat(false);
+                } else if (item.getKichHoat() != null) {
+                    btCu.setKichHoat(item.getKichHoat());
+                }
+                btCu.setMaSanPhamId(targetSpId);
+                btCu.setMaMauSacId(identityCandidate.getMaMauSacId());
+                btCu.setMaKichThuocId(identityCandidate.getMaKichThuocId());
+                btCu.setSkuIdentityKey(identityKey);
+                btCu.setGiaTriThuocTinhOptionIds(identityCandidate.getGiaTriThuocTinhOptionIds());
+                btCu.setXoaGiaTriThuocTinh(new LinkedHashSet<>());
                 BienTheSanPham updated = bienTheRepository.save(btCu);
                 lichSuBaoGiaService.ghiGiaBanNeuThayDoi(updated, giaBanCu);
+                capNhatGiaTriThuocTinh(updated, catalog);
                 ketQua.add(updated);
             } else {
-                // Tạo mới biến thể
                 String sku = item.getMaSku();
                 if (sku == null || sku.isBlank()) {
-                    sku = sinhMaSkuTuDong(targetSpId, item.getMaMauSacId(), item.getMaKichThuocId());
+                    sku = sinhMaSku(identityKey, sp, null);
                 } else {
                     sku = sku.trim().toUpperCase();
                     if (bienTheRepository.existsByMaSkuIgnoreCase(sku)) {
-                        sku = sinhMaSkuTuDong(targetSpId, item.getMaMauSacId(), item.getMaKichThuocId());
+                        sku = sinhMaSku(identityKey, sp, null);
                     }
+                }
+                if (sku.length() < 3 || sku.length() > 100 || !sku.matches("^[A-Z0-9_-]+$")) {
+                    throw new IllegalArgumentException("Mã SKU phải từ 3 đến 100 ký tự và chỉ gồm chữ cái không dấu, chữ số, dấu gạch ngang hoặc gạch dưới.");
                 }
 
                 String barcode = item.getMaVachBarcode();
@@ -888,16 +1419,18 @@ public class BienTheSanPhamService {
                         .maMauSacId(item.getMaMauSacId())
                         .maKichThuocId(item.getMaKichThuocId())
                         .maSku(sku)
+                        .skuIdentityKey(identityKey)
                         .maVachBarcode(barcode)
                         .giaBan(giaBan)
                         .giaGoc(giaGoc)
                         .soLuong(soLuong)
-                        .kichHoat(item.getKichHoat() != null ? item.getKichHoat() : true)
+                        .kichHoat(soLuong > 0 ? (item.getKichHoat() != null ? item.getKichHoat() : true) : false)
+                        .giaTriThuocTinhOptionIds(identityCandidate.getGiaTriThuocTinhOptionIds())
                         .build();
 
                 BienTheSanPham saved = bienTheRepository.saveAndFlush(btMoi);
                 lichSuBaoGiaService.ghiGiaBanBanDau(saved);
-                capNhatGiaTriThuocTinh(saved, Map.of());
+                capNhatGiaTriThuocTinh(saved, catalog);
                 ketQua.add(saved);
             }
         }

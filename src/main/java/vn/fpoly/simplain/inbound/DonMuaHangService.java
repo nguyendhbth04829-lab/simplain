@@ -28,6 +28,7 @@ public class DonMuaHangService {
     private final PhieuNhapKhoRepository phieuNhapRepository;
     private final InboundService inboundService;
     private final LichSuBaoGiaService lichSuBaoGiaService;
+    private final NhaCungCapEmailService nhaCungCapEmailService;
 
     public DonMuaHangService(DonMuaHangRepository donMuaRepository,
                              NhaCungCapRepository nhaCungCapRepository,
@@ -37,9 +38,10 @@ public class DonMuaHangService {
                              LanGiaoHangRepository lanGiaoRepository,
                              LichSuDonMuaHangRepository lichSuRepository,
                              ChiTietKiemHangRepository kiemHangRepository,
-                             PhieuNhapKhoRepository phieuNhapRepository,
-                             InboundService inboundService,
-                             LichSuBaoGiaService lichSuBaoGiaService) {
+                              PhieuNhapKhoRepository phieuNhapRepository,
+                              InboundService inboundService,
+                              LichSuBaoGiaService lichSuBaoGiaService,
+                              NhaCungCapEmailService nhaCungCapEmailService) {
         this.donMuaRepository = donMuaRepository;
         this.nhaCungCapRepository = nhaCungCapRepository;
         this.bienTheRepository = bienTheRepository;
@@ -51,6 +53,7 @@ public class DonMuaHangService {
         this.phieuNhapRepository = phieuNhapRepository;
         this.inboundService = inboundService;
         this.lichSuBaoGiaService = lichSuBaoGiaService;
+        this.nhaCungCapEmailService = nhaCungCapEmailService;
     }
 
     @Transactional(readOnly = true)
@@ -232,6 +235,9 @@ public class DonMuaHangService {
                                                Long nhanVienId, String tenNhanVien) {
         DonMuaHang don = layDonMuaKhoa(id);
         if (moi == TrangThaiDonMuaHang.CHO_NCC_PHAN_HOI) {
+            if (don.getTrangThai() != TrangThaiDonMuaHang.NHAP) {
+                throw new IllegalStateException("Chỉ có thể gửi yêu cầu nhà cung cấp một lần từ trạng thái Nháp");
+            }
             if (don.getNhaCungCap().getTrangThaiHopTac() != TrangThaiNhaCungCap.DANG_HOP_TAC) {
                 throw new IllegalStateException("Nhà cung cấp không còn ở trạng thái đang hợp tác; chưa thể gửi đơn mới");
             }
@@ -244,6 +250,10 @@ public class DonMuaHangService {
                     throw new IllegalStateException("SKU " + line.getMaSku() + " đang tạm ngưng");
                 }
             }
+            nhaCungCapEmailService.guiYeuCau(don);
+            ghiChu = ghiChu == null || ghiChu.isBlank()
+                    ? "Đã gửi yêu cầu nhà cung cấp qua email."
+                    : ghiChu.trim() + " · Đã gửi yêu cầu nhà cung cấp qua email.";
         }
         if (moi == TrangThaiDonMuaHang.DANG_GIAO || moi == TrangThaiDonMuaHang.CHO_KIEM_HANG
                 || moi == TrangThaiDonMuaHang.CHO_GIAO_BU || moi == TrangThaiDonMuaHang.DA_HOAN_TAT) {

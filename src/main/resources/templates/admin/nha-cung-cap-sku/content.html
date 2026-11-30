@@ -77,16 +77,6 @@
         .ncc-sku-product-toggle{grid-template-columns:18px minmax(0,1fr) auto}
         @container ncc-sku-results (max-width:400px){.ncc-sku-product-toggle{grid-template-columns:16px minmax(0,1fr) auto;gap:8px}.ncc-sku-product-stats{grid-column:auto;grid-row:auto;font-size:10px}}
         @media(max-width:620px){.ncc-sku-product-toggle{grid-template-columns:16px minmax(0,1fr) auto;gap:8px}.ncc-sku-product-stats{grid-column:auto;grid-row:auto;font-size:10px}}
-        .ncc-sku-image-modal{width:86vw;height:86vh;max-width:none;max-height:none;margin:auto;padding:0;overflow:hidden;border:1px solid #cbd5e1;border-radius:12px;background:#fff;color:#172033;box-shadow:0 24px 80px rgba(15,23,42,.28)}
-        .ncc-sku-image-modal::backdrop{background:rgba(15,23,42,.65)}
-        .ncc-sku-image-modal[open]{display:flex;flex-direction:column}
-        .ncc-sku-image-modal-header{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:8px 14px;border-bottom:1px solid #e2e8f0}
-        .ncc-sku-image-modal-title{min-width:0;overflow:hidden;font-size:13px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
-        .ncc-sku-image-modal-close{flex:0 0 36px;width:36px;height:36px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#172033;font-size:21px;cursor:pointer}
-        .ncc-sku-image-modal-body{display:grid;place-items:center;flex:1;min-height:0;padding:16px;background:#fff}
-        .ncc-sku-image-modal-body img{display:block;width:auto;height:auto;max-width:100%;max-height:calc(86vh - 86px);object-fit:contain}
-        .ncc-sku-image-modal-body img[hidden],.ncc-sku-image-modal-error[hidden]{display:none!important}
-        .ncc-sku-image-modal-error{color:#cbd5e1;font-size:13px}
     </style>
 </th:block>
 
@@ -164,17 +154,6 @@
             </section>
         </div>
         <div class="ncc-sku-note">Lưu chỉ cập nhật liên kết của nhà cung cấp đang chọn; không tạo đơn mua, không thay đổi tồn kho. SKU tạm ngưng vẫn có thể phân công nhưng cần kích hoạt lại trước khi sử dụng.</div>
-        <dialog id="nccSkuImageModal" class="ncc-sku-image-modal" aria-labelledby="nccSkuImageModalTitle"
-                onclick="if(event.target === this) dongAnhNccSku()">
-            <div class="ncc-sku-image-modal-header">
-                <strong id="nccSkuImageModalTitle" class="ncc-sku-image-modal-title">Ảnh SKU</strong>
-                <button type="button" class="ncc-sku-image-modal-close" aria-label="Đóng ảnh" autofocus onclick="dongAnhNccSku()">×</button>
-            </div>
-            <div class="ncc-sku-image-modal-body">
-                <img id="nccSkuImageFull" alt="">
-                <div id="nccSkuImageModalError" class="ncc-sku-image-modal-error" hidden>Không tải được ảnh này.</div>
-            </div>
-        </dialog>
     </section>
 </section>
 
@@ -196,20 +175,7 @@
         }
         function xemAnhNccSku(url, label) {
             if (!url) return;
-            const modal = document.getElementById('nccSkuImageModal');
-            const image = document.getElementById('nccSkuImageFull');
-            const error = document.getElementById('nccSkuImageModalError');
-            image.hidden = false;
-            error.hidden = true;
-            image.alt = label || 'Ảnh sản phẩm';
-            image.onerror = () => { image.hidden = true; error.hidden = false; };
-            image.src = url;
-            document.getElementById('nccSkuImageModalTitle').textContent = label || 'Ảnh sản phẩm';
-            modal.showModal();
-        }
-        function dongAnhNccSku() {
-            const modal = document.getElementById('nccSkuImageModal');
-            if (modal.open) modal.close();
+            window.ImageGallery?.open([{src:url,title:label || 'Ảnh sản phẩm',alt:label || 'Ảnh sản phẩm'}], 0, document.activeElement);
         }
         function capNhatDemNccSku() {
             document.getElementById('nccSkuSelectedCount').textContent = nccSkuSelected.size.toLocaleString('vi-VN');

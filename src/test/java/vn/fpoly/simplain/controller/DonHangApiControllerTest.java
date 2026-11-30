@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.fpoly.simplain.dto.CapNhatTrangThaiVanDonRequest;
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(vn.fpoly.simplain.config.AdminMockMvcTestConfiguration.class)
 @DisplayName("Kiểm thử Tích hợp Tạo mới Đơn hàng & Trừ tồn kho thật (US21)")
 class DonHangApiControllerTest {
 

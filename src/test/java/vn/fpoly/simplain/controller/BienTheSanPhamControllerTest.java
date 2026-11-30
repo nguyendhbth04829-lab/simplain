@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.fpoly.simplain.entity.*;
@@ -35,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(vn.fpoly.simplain.config.AdminMockMvcTestConfiguration.class)
 @DisplayName("Kiểm thử Web MVC Biến thể sản phẩm (SKU), Tồn kho & Upload nhiều hình ảnh (US09)")
 class BienTheSanPhamControllerTest {
 
@@ -134,6 +136,8 @@ class BienTheSanPhamControllerTest {
         attrChatLieu = thuocTinhBienTheRepository.save(ThuocTinhBienThe.builder()
                 .maThuocTinh("chatLieuUs09")
                 .tenThuocTinh("Chất liệu kiểm thử US09")
+                .batBuoc(true)
+                .anhHuongHinhAnh(true)
                 .kichHoat(true)
                 .thuTu(90)
                 .build());
@@ -227,9 +231,9 @@ class BienTheSanPhamControllerTest {
         assertEquals(120, saved.getSoLuong());
         assertEquals(0, new BigDecimal("299000").compareTo(saved.getGiaBan()));
         assertEquals(0, new BigDecimal("175000").compareTo(saved.getGiaGoc()));
-        assertEquals("Cotton Compact", bienTheThuocTinhRepository.findByBienThe_Id(saved.getId()).stream()
-                .filter(value -> value.getThuocTinh().getMaThuocTinh().equals("chatLieuUs09"))
-                .findFirst().orElseThrow().getGiaTri());
+        assertTrue(bienTheThuocTinhRepository.findByBienThe_Id(saved.getId()).stream()
+                .noneMatch(value -> value.getThuocTinh().getMaThuocTinh().equals("chatLieuUs09")),
+                "New required catalog fields must not be written to SKU values.");
 
         mockMvc.perform(multipart("/admin/bien-the/update")
                         .param("id", String.valueOf(saved.getId()))
@@ -245,9 +249,9 @@ class BienTheSanPhamControllerTest {
                         .param("kichHoat", "true"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/bien-the/hien-thi"));
-        assertEquals("French Terry", bienTheThuocTinhRepository.findByBienThe_Id(saved.getId()).stream()
-                .filter(value -> value.getThuocTinh().getMaThuocTinh().equals("chatLieuUs09"))
-                .findFirst().orElseThrow().getGiaTri());
+        assertTrue(bienTheThuocTinhRepository.findByBienThe_Id(saved.getId()).stream()
+                .noneMatch(value -> value.getThuocTinh().getMaThuocTinh().equals("chatLieuUs09")),
+                "SKU edits must not persist new catalog field values.");
 
         // Kiểm tra 2 hình ảnh đã được lưu vào bảng [hinh_anh] và ảnh đầu tiên là ảnh đại diện
         List<HinhAnh> dsAnh = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(saved.getId());
@@ -428,7 +432,8 @@ class BienTheSanPhamControllerTest {
                             "maKichThuoc": "L",
                             "giaBan": 250000,
                             "giaGoc": 300000,
-                            "soLuong": 30
+                            "soLuong": 30,
+                            "giaTriThuocTinh": {"chatLieuUs09": "must be ignored"}
                         },
                         {
                             "maMauSacId": %d,
@@ -458,5 +463,9 @@ class BienTheSanPhamControllerTest {
             assertNotNull(bt.getMaSku(), "Mã SKU phải được tự sinh tự động");
             assertNotNull(bt.getMaVachBarcode(), "Mã vạch Barcode phải được tự sinh tự động");
         }
+        assertTrue(bienTheThuocTinhRepository.findByBienThe_IdIn(bienTheList.stream()
+                        .map(BienTheSanPham::getId).toList()).stream()
+                .noneMatch(value -> value.getThuocTinh().getMaThuocTinh().equals("chatLieuUs09")),
+                "Bulk SKU writes must ignore new catalog field values.");
     }
 }

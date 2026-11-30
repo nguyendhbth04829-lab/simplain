@@ -19,22 +19,57 @@ import java.util.Optional;
 @Repository
 public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, Long> {
 
+    interface SkuUsageCount {
+        Long getValueId();
+        Long getSkuCount();
+    }
+
+    @Query(value = """
+            SELECT value.id AS valueId, COUNT_BIG(DISTINCT sku_attr.ma_bien_the_id) AS skuCount
+            FROM thuoc_tinh_bien_the_gia_tri value
+            LEFT JOIN bien_the_san_pham_thuoc_tinh sku_attr
+                ON sku_attr.thuoc_tinh_bien_the_gia_tri_id = value.id
+            WHERE value.id IN (:valueIds)
+            GROUP BY value.id
+            """, nativeQuery = true)
+    List<SkuUsageCount> countSkuUsageByValueIds(@Param("valueIds") List<Long> valueIds);
+
     /**
-     * Tìm kiếm phân trang biến thể SKU theo từ khóa (mã SKU, mã vạch barcode),
-     * lọc theo sản phẩm gốc, màu sắc, kích thước và trạng thái kích hoạt.
+     * Filters by each selected catalog value in the database before paging; different values
+     * therefore combine with AND and page totals remain accurate.
      */
-    @Query("SELECT bt FROM BienTheSanPham bt WHERE " +
-           "(:tuKhoa IS NULL OR :tuKhoa = '' OR " +
-           " LOWER(bt.maSku) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR " +
-           " (bt.maVachBarcode IS NOT NULL AND LOWER(bt.maVachBarcode) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))) AND " +
-           "(:maSanPhamId IS NULL OR bt.maSanPhamId = :maSanPhamId) AND " +
-           "(:maMauSacId IS NULL OR bt.maMauSacId = :maMauSacId) AND " +
-           "(:maKichThuocId IS NULL OR bt.maKichThuocId = :maKichThuocId) AND " +
-           "(:kichHoat IS NULL OR bt.kichHoat = :kichHoat)")
+    @Query(value = """
+            SELECT bt FROM BienTheSanPham bt WHERE
+              (:tuKhoa IS NULL OR :tuKhoa = '' OR
+                LOWER(bt.maSku) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR
+                (bt.maVachBarcode IS NOT NULL AND LOWER(bt.maVachBarcode) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))))
+              AND (:maSanPhamId IS NULL OR bt.maSanPhamId = :maSanPhamId)
+              AND (:kichHoat IS NULL OR bt.kichHoat = :kichHoat)
+              AND (:soGiaTriThuocTinh = 0 OR (
+                SELECT COUNT(DISTINCT skuAttribute.thuocTinhBienTheGiaTri.id)
+                FROM BienTheSanPhamThuocTinh skuAttribute
+                WHERE skuAttribute.bienThe.id = bt.id
+                  AND skuAttribute.thuocTinhBienTheGiaTri.id IN :giaTriThuocTinhOptionIds
+              ) = :soGiaTriThuocTinh)
+            """,
+            countQuery = """
+            SELECT COUNT(bt) FROM BienTheSanPham bt WHERE
+              (:tuKhoa IS NULL OR :tuKhoa = '' OR
+                LOWER(bt.maSku) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR
+                (bt.maVachBarcode IS NOT NULL AND LOWER(bt.maVachBarcode) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))))
+              AND (:maSanPhamId IS NULL OR bt.maSanPhamId = :maSanPhamId)
+              AND (:kichHoat IS NULL OR bt.kichHoat = :kichHoat)
+              AND (:soGiaTriThuocTinh = 0 OR (
+                SELECT COUNT(DISTINCT skuAttribute.thuocTinhBienTheGiaTri.id)
+                FROM BienTheSanPhamThuocTinh skuAttribute
+                WHERE skuAttribute.bienThe.id = bt.id
+                  AND skuAttribute.thuocTinhBienTheGiaTri.id IN :giaTriThuocTinhOptionIds
+              ) = :soGiaTriThuocTinh)
+            """)
     Page<BienTheSanPham> timKiemPhanTrang(@Param("tuKhoa") String tuKhoa,
                                           @Param("maSanPhamId") Long maSanPhamId,
-                                          @Param("maMauSacId") Long maMauSacId,
-                                          @Param("maKichThuocId") Long maKichThuocId,
+                                          @Param("giaTriThuocTinhOptionIds") List<Long> giaTriThuocTinhOptionIds,
+                                          @Param("soGiaTriThuocTinh") int soGiaTriThuocTinh,
                                           @Param("kichHoat") Boolean kichHoat,
                                           Pageable pageable);
 
@@ -47,6 +82,12 @@ public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, 
      * Tìm biến thể theo mã SKU (không phân biệt hoa thường).
      */
     Optional<BienTheSanPham> findByMaSkuIgnoreCase(String maSku);
+
+    Optional<BienTheSanPham> findBySkuIdentityKey(String skuIdentityKey);
+
+    boolean existsBySkuIdentityKey(String skuIdentityKey);
+
+    boolean existsBySkuIdentityKeyAndIdNot(String skuIdentityKey, Long id);
 
     /**
      * Khóa biến thể theo SKU trong suốt transaction nhập kho.
@@ -81,17 +122,13 @@ public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, 
      */
     boolean existsByMaVachBarcodeIgnoreCaseAndIdNot(String maVachBarcode, Long id);
 
-    /**
-     * Kiểm tra cặp (Sản phẩm + Màu sắc + Kích thước) đã tồn tại hay chưa (Chặn tạo trùng biến thể).
-     */
+    /** Legacy lookup by fixed color/size columns; not used as the SKU identity check. */
     boolean existsByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(Long maSanPhamId, Long maMauSacId, Long maKichThuocId);
 
     List<BienTheSanPham> findByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(
             Long maSanPhamId, Long maMauSacId, Long maKichThuocId);
 
-    /**
-     * Kiểm tra cặp (Sản phẩm + Màu sắc + Kích thước) đã tồn tại hay chưa (loại trừ chính ID đang cập nhật).
-     */
+    /** Legacy fixed-column lookup, excluding one row; not used as the SKU identity check. */
     boolean existsByMaSanPhamIdAndMaMauSacIdAndMaKichThuocIdAndIdNot(
             Long maSanPhamId, Long maMauSacId, Long maKichThuocId, Long id);
 
@@ -107,8 +144,9 @@ public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, 
      * @return 1 nếu trừ thành công, 0 nếu không đủ tồn kho hoặc không tìm thấy biến thể.
      */
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
-    @Query("UPDATE BienTheSanPham bt SET bt.soLuong = bt.soLuong - :soLuongTru " +
-           "WHERE bt.id = :id AND bt.soLuong >= :soLuongTru")
+     @Query("UPDATE BienTheSanPham bt SET bt.soLuong = bt.soLuong - :soLuongTru, " +
+            "bt.kichHoat = CASE WHEN bt.soLuong = :soLuongTru THEN false ELSE bt.kichHoat END " +
+            "WHERE bt.id = :id AND bt.soLuong >= :soLuongTru")
     int truTonKhoAtomic(@Param("id") Long id, @Param("soLuongTru") Integer soLuongTru);
 
     /**

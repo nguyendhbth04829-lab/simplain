@@ -69,6 +69,12 @@ public class DanhMuc {
     @Builder.Default
     private java.util.List<DanhMuc> danhMucConList = new java.util.ArrayList<>();
 
+    @Transient
+    private int capDo;
+
+    @Transient
+    private String duongDanPhanCap;
+
     /**
      * Số lượng sản phẩm đang thuộc danh mục này.
      */

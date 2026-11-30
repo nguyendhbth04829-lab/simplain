@@ -2,20 +2,22 @@ package vn.fpoly.simplain.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import vn.fpoly.simplain.dto.SkuAttributeView;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Thực thể Biến thể sản phẩm (SKU) [bien_the_san_pham] kết hợp Sản phẩm + Màu sắc + Kích thước,
+ * Thực thể Biến thể sản phẩm (SKU) [bien_the_san_pham] với sản phẩm và các thuộc tính đã chọn,
  * quản lý Giá bán, Giá gốc và Số lượng tồn kho (US09).
  */
 @Data
@@ -48,6 +50,10 @@ public class BienTheSanPham {
     @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Mã SKU chỉ gồm chữ cái không dấu, chữ số, dấu gạch ngang (-) hoặc gạch dưới (_) (VD: SP-POLO-01-DEN-L)")
     @Column(name = "ma_sku", nullable = false, length = 100, unique = true)
     private String maSku;
+
+    /** SHA-256 of product ID plus sorted catalog attribute/value IDs; populated by SKU services. */
+    @Column(name = "sku_identity_key", length = 64)
+    private String skuIdentityKey;
 
     @Size(max = 100, message = "Mã vạch Barcode không được vượt quá 100 ký tự")
     @Pattern(regexp = "^$|^[A-Za-z0-9_-]+$", message = "Mã vạch Barcode chỉ gồm chữ cái, chữ số, dấu gạch ngang (-) hoặc gạch dưới (_)")
@@ -90,9 +96,14 @@ public class BienTheSanPham {
         if (this.giaGoc == null) {
             this.giaGoc = BigDecimal.ZERO;
         }
-        if (this.kichHoat == null) {
-            this.kichHoat = true;
-        }
+        if (Integer.valueOf(0).equals(this.soLuong)) this.kichHoat = false;
+        else if (this.kichHoat == null) this.kichHoat = true;
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        if (Integer.valueOf(0).equals(this.soLuong)) this.kichHoat = false;
+        else if (this.kichHoat == null) this.kichHoat = true;
     }
 
     // Các trường tạm (@Transient) phục vụ hiển thị trực quan trên giao diện Web MVC
@@ -101,6 +112,9 @@ public class BienTheSanPham {
 
     @Transient
     private String tenSanPham;
+
+    @Transient
+    private String anhSanPhamUrl;
 
     @Transient
     private String duongDanSlug;
@@ -124,8 +138,28 @@ public class BienTheSanPham {
     @Builder.Default
     private List<HinhAnh> danhSachHinhAnh = new ArrayList<>();
 
-    @JsonIgnore
     @Transient
     @Builder.Default
     private Map<String, String> giaTriThuocTinh = new LinkedHashMap<>();
+
+    @Transient
+    @Builder.Default
+    private Map<String, String> maMauGiaTriThuocTinh = new LinkedHashMap<>();
+
+    @Transient
+    @Builder.Default
+    private List<SkuAttributeView> thuocTinhHienThi = new ArrayList<>();
+
+    @Transient
+    private String thuocTinhTomTat;
+
+    /** Catalog value IDs submitted by the SKU management forms, keyed by attribute code. */
+    @Transient
+    @Builder.Default
+    private Map<String, Long> giaTriThuocTinhOptionIds = new LinkedHashMap<>();
+
+    /** Explicit user intent to remove a custom attribute from an existing SKU. */
+    @Transient
+    @Builder.Default
+    private Set<String> xoaGiaTriThuocTinh = new LinkedHashSet<>();
 }

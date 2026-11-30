@@ -3,83 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý Nhân viên | SIMPLAIN CMS</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Nhân viên — Simplain Studio</title>
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
-    <!-- Font Awesome 6 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: var(--font-sans); }
+        .hr-admin-page .text-xs { font-size: 13px !important; }
         .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-neutral-800 flex flex-col min-h-screen">
-
-    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('nhan-vien')}"></div>
-
-    <main class="lg:pl-64 flex-grow p-4 sm:p-6 lg:p-8 space-y-6">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::nhanVienPageContent}, 'nhan-vien')}">
+    <th:block th:fragment="nhanVienPageContent">
+    <div class="hr-admin-page hr-employee-page">
+        <p id="employeeUpdateStatus" class="sr-only" role="status" aria-live="polite"></p>
 
         <!-- Thông báo Thành công / Lỗi -->
-        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
+        <div th:if="${thongBaoThanhCong}" class="hr-alert bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
             <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
                 <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
                 <span th:text="${thongBaoThanhCong}">Thành công!</span>
             </div>
-            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" aria-label="Đóng thông báo" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
+        <div th:if="${thongBaoLoi}" class="hr-alert bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
             <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
                 <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
                 <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
             </div>
-            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" aria-label="Đóng thông báo" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <!-- 1. PAGE HEADER: Title bên trái + Nút Đen "+ Thêm nhân viên" bên phải -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="hr-page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center text-lg border border-neutral-800">
-                    <i class="fa-solid fa-user-tie"></i>
-                </div>
                 <div>
-                    <h1 class="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
+                    <h1 class="hr-page-title text-xl sm:text-2xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
                         <span>Quản lý nhân sự</span>
                     </h1>
-                    <p class="text-xs text-neutral-500 mt-0.5">Danh sách nhân viên, gán vai trò quyền hạn và quản lý trạng thái tài khoản CMS</p>
+                    <p class="hr-page-subtitle text-xs text-neutral-500 mt-0.5">Danh sách nhân viên, gán vai trò quyền hạn và quản lý trạng thái tài khoản CMS</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2">
+            <div class="hr-page-actions flex items-center gap-2">
                 <a href="/admin/vai-tro/hien-thi"
                    class="btn-outline font-semibold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs transition">
-                    <i class="fa-solid fa-shield-halved text-blue-600"></i>
                     <span>Quản lý Vai trò</span>
                 </a>
                 <button type="button"
                         onclick="moModal('modalThemNhanVien')"
                         class="btn-navy font-bold text-xs px-4 py-2.5 rounded-xl shadow-sm flex items-center gap-2 cursor-pointer transition">
                     <i class="fa-solid fa-plus"></i>
-                    <span>+ Thêm nhân viên</span>
+                    <span>Thêm nhân viên</span>
                 </button>
             </div>
         </div>
 
         <!-- 2. CARD BỘ LỌC TÌM KIẾM -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+        <div class="hr-filter-card bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
             
-            <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleBoLoc()">
+            <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
                     <i class="fa-solid fa-filter text-blue-600"></i>
                     <span>Bộ lọc tìm kiếm</span>
                 </div>
-                <button type="button" class="text-slate-400 hover:text-slate-600 p-1">
-                    <i id="boLocIcon" class="fa-solid fa-chevron-up text-xs"></i>
-                </button>
             </div>
 
             <form id="boLocContent" th:action="@{/admin/nhan-vien/hien-thi}" method="get" class="space-y-4 pt-2">
+                <input type="hidden" name="size" th:value="${pageSize}">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     
                     <div>
@@ -117,7 +113,8 @@
                         <i class="fa-solid fa-filter text-xs"></i>
                         <span>Lọc</span>
                     </button>
-                    <a href="/admin/nhan-vien/hien-thi"
+                    <a th:href="@{/admin/nhan-vien/hien-thi(size=${pageSize})}"
+                       data-ajax-reset
                        class="btn-outline font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs transition">
                         <i class="fa-solid fa-xmark text-xs"></i>
                         <span>Bỏ lọc</span>
@@ -158,11 +155,12 @@
                 </div>
             </div>
 
+            <div id="employeeResults" th:fragment="employeeResults">
             <!-- 3. DATA TABLE CARD: Bảng dữ liệu Nhân viên -->
-            <div class="bg-white rounded-xl border border-neutral-200 shadow-xs overflow-hidden">
+            <div class="hr-table-card bg-white rounded-xl border border-neutral-200 shadow-xs overflow-hidden">
                 
                 <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border-collapse">
+                    <table class="hr-employee-table w-full text-left text-xs border-collapse">
                         <thead>
                             <tr class="border-b border-neutral-200 bg-neutral-50 text-neutral-600 font-bold uppercase text-[11px] tracking-wider">
                                 <th class="py-3.5 px-3 w-10 text-center">
@@ -170,7 +168,6 @@
                                            class="rounded border-neutral-300 text-black focus:ring-black cursor-pointer"
                                            title="Chọn tất cả trên trang này">
                                 </th>
-                            <th class="py-3.5 px-2 w-8 text-center text-neutral-400">⠿</th>
                             <th class="py-3.5 px-4 font-bold">Họ tên &amp; Mã NV</th>
                             <th class="py-3.5 px-4">Tài khoản &amp; Liên hệ</th>
                             <th class="py-3.5 px-4">Vai trò quyền hạn</th>
@@ -188,17 +185,9 @@
                                        class="item-checkbox rounded border-neutral-300 text-black focus:ring-black cursor-pointer">
                             </td>
 
-                            <!-- Drag handle -->
-                            <td class="py-3.5 px-2 text-center text-neutral-300 group-hover:text-neutral-600 cursor-grab">
-                                <i class="fa-solid fa-ellipsis-vertical"></i><i class="fa-solid fa-ellipsis-vertical"></i>
-                            </td>
-
                             <!-- Họ tên & Mã NV -->
                             <td class="py-3.5 px-4 max-w-xs">
                                 <div class="flex items-center gap-3">
-                                    <div class="w-10 h-10 rounded-full bg-neutral-100 text-neutral-900 border border-neutral-200 flex items-center justify-center font-bold text-xs flex-shrink-0">
-                                        <span th:text="${#strings.substring(nv.hoTen, 0, 1)}">N</span>
-                                    </div>
                                     <div class="min-w-0">
                                         <div class="font-bold text-neutral-900 truncate hover:text-black transition text-sm" th:text="${nv.hoTen}">
                                             Nguyễn Văn Admin
@@ -213,7 +202,7 @@
                             <!-- Tài khoản & Liên hệ -->
                             <td class="py-3.5 px-4 whitespace-nowrap">
                                 <div class="font-mono font-bold text-neutral-800 text-xs">
-                                    <i class="fa-regular fa-user text-[10px] mr-1 text-neutral-400"></i><span th:text="${nv.tenDangNhap}">admin</span>
+                                    <span th:text="${nv.tenDangNhap}">admin</span>
                                 </div>
                                 <div class="text-[11px] text-neutral-400 mt-0.5 space-x-2">
                                     <span th:if="${nv.soDienThoai}"><i class="fa-solid fa-phone text-[9px] mr-1"></i><span th:text="${nv.soDienThoai}">0901234567</span></span>
@@ -225,7 +214,6 @@
                             <td class="py-3.5 px-4 whitespace-nowrap">
                                 <span th:if="${nv.vaiTro != null}"
                                       class="border border-neutral-200 bg-neutral-100 text-neutral-800 px-2.5 py-0.5 rounded-full font-bold text-[11px] inline-flex items-center gap-1 uppercase">
-                                    <i class="fa-solid fa-shield-halved text-[9px] text-neutral-600"></i>
                                     <span th:text="${nv.vaiTro.tenVaiTro}">Quản trị viên</span>
                                 </span>
                                 <span th:if="${nv.vaiTro == null}" class="text-neutral-400 text-xs font-semibold italic">
@@ -235,17 +223,17 @@
 
                             <!-- Cột Trạng thái: Rõ ràng, Dễ nhận biết -->
                             <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                <span th:if="${nv.trangThai == 1}" class="status-badge-active">
-                                    <span class="pulse-dot bg-emerald-500"></span>
-                                    Còn hoạt động
-                                </span>
-                                <span th:unless="${nv.trangThai == 1}" class="status-badge-inactive">
-                                    <span class="pulse-dot bg-neutral-400"></span>
-                                    Tạm ngưng
-                                </span>
+                                <button type="button" data-status-toggle
+                                        th:data-status-url="@{/admin/nhan-vien/doi-trang-thai/{id}(id=${nv.id})}"
+                                        th:data-status-name="${nv.hoTen}"
+                                        th:class="${nv.trangThai == 1} ? 'hr-status-toggle status-badge-active' : 'hr-status-toggle status-badge-inactive'"
+                                        th:attr="aria-pressed=${nv.trangThai == 1}, aria-label=${nv.trangThai == 1 ? 'Trạng thái: Còn hoạt động. Nhấn để tạm ngưng ' + nv.hoTen : 'Trạng thái: Tạm ngưng. Nhấn để kích hoạt ' + nv.hoTen}, title=${nv.trangThai == 1 ? 'Nhấn để tạm ngưng' : 'Nhấn để kích hoạt'}">
+                                    <span data-status-dot th:class="${nv.trangThai == 1} ? 'pulse-dot bg-emerald-500' : 'pulse-dot bg-neutral-400'"></span>
+                                    <span data-status-label th:text="${nv.trangThai == 1} ? 'Còn hoạt động' : 'Tạm ngưng'"></span>
+                                </button>
                             </td>
 
-                            <!-- Cột Thao tác: Bỏ Xóa -> Thay bằng Chuyển đổi trạng thái + Sửa -->
+                            <!-- Thao tác chỉnh sửa -->
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
                                     <a th:href="@{'/admin/nhan-vien/view/' + ${nv.id}}"
@@ -254,21 +242,13 @@
                                         <i class="fa-solid fa-pen-to-square text-[11px]"></i>
                                         <span>Sửa</span>
                                     </a>
-                                    <a th:href="@{/admin/nhan-vien/doi-trang-thai(id=${nv.id}, trangThaiTarget=${nv.trangThai == 1 ? 0 : 1})}"
-                                       th:class="${nv.trangThai == 1} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
-                                       th:title="${nv.trangThai == 1} ? 'Khóa / Tạm ngưng nhân viên này' : 'Kích hoạt nhân viên này'"
-                                       class="px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 shadow-2xs transition">
-                                        <i th:class="${nv.trangThai == 1} ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]'"></i>
-                                        <span th:text="${nv.trangThai == 1} ? 'Tạm ngưng' : 'Kích hoạt'"></span>
-                                    </a>
                                 </div>
                             </td>
 
                         </tr>
 
                         <tr th:if="${pageData.empty}">
-                            <td colspan="7" class="py-12 text-center text-slate-400">
-                                <i class="fa-solid fa-user-slash text-3xl mb-2 block text-slate-300"></i>
+                            <td colspan="6" class="py-12 text-center text-slate-400">
                                 Không tìm thấy nhân viên nào phù hợp. Bấm <strong>+ Thêm nhân viên</strong> ở trên để tạo mới!
                             </td>
                         </tr>
@@ -283,38 +263,40 @@
                 </div>
                 <div class="flex items-center gap-1">
                     <a th:if="${pageData.hasPrevious()}"
-                       th:href="@{/admin/nhan-vien/hien-thi(page=${pageData.number - 1}, tuKhoa=${tuKhoa}, vaiTroId=${vaiTroId}, trangThai=${trangThai})}"
+                       data-ajax-page
+                       th:href="@{/admin/nhan-vien/hien-thi(page=${pageData.number - 1}, size=${pageSize}, tuKhoa=${tuKhoa}, vaiTroId=${vaiTroId}, trangThai=${trangThai})}"
                        class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
                         &larr; Trước
                     </a>
                     <a th:if="${pageData.hasNext()}"
-                       th:href="@{/admin/nhan-vien/hien-thi(page=${pageData.number + 1}, tuKhoa=${tuKhoa}, vaiTroId=${vaiTroId}, trangThai=${trangThai})}"
+                       data-ajax-page
+                       th:href="@{/admin/nhan-vien/hien-thi(page=${pageData.number + 1}, size=${pageSize}, tuKhoa=${tuKhoa}, vaiTroId=${vaiTroId}, trangThai=${trangThai})}"
                        class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
                         Sau &rarr;
                     </a>
                 </div>
             </div>
 
+            </div>
         </form>
 
-    </main>
+    </div>
+    </th:block>
+    </th:block>
 
     <!-- =========================================================================
          4. MODAL FORM: THÊM MỚI NHÂN VIÊN (PHONG CÁCH ĐEN TRẮNG)
          ========================================================================= -->
     <div id="modalThemNhanVien"
          data-modal
-         class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+         class="hr-modal fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-start sm:items-center justify-center p-4 overflow-y-auto">
         
-        <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col">
+        <div class="hr-modal-panel bg-white rounded-3xl shadow-2xl max-w-2xl w-full my-auto max-h-[90vh] overflow-hidden border border-slate-200/90 flex flex-col">
             
-            <div class="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 flex-shrink-0">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-sm font-bold">
-                        <i class="fa-solid fa-user-plus"></i>
-                    </div>
                     <div>
-                        <h3 class="text-sm font-black uppercase tracking-wide text-slate-900">Thêm mới nhân viên</h3>
+                        <h3 class="text-base font-black uppercase tracking-wide text-slate-900">Thêm mới nhân viên</h3>
                         <p class="text-[11px] text-slate-500">Tạo tài khoản quản trị CMS và gán vai trò quyền hạn</p>
                     </div>
                 </div>
@@ -325,7 +307,7 @@
                 </button>
             </div>
 
-            <form th:action="@{/admin/nhan-vien/them}" th:object="${nhanVienRequest}" method="post" class="space-y-4 p-6" novalidate>
+            <form th:action="@{/admin/nhan-vien/them}" th:object="${nhanVienRequest}" method="post" class="space-y-4 p-6 overflow-y-auto min-h-0 flex-grow" novalidate>
                 
                 <!-- Cảnh báo lỗi trực tiếp bên trong modal -->
                 <div th:if="${thongBaoLoi}" class="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2 font-medium">
@@ -415,6 +397,32 @@
     </script>
 
     <script>
+        function moModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        function dongModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('[data-modal]').forEach(modal => {
+                    if (!modal.classList.contains('hidden')) dongModal(modal.id);
+                });
+            }
+        });
+
         function toggleSelectAll(masterCheckbox) {
             const checkboxes = document.querySelectorAll('.item-checkbox');
             checkboxes.forEach(cb => cb.checked = masterCheckbox.checked);
@@ -457,6 +465,86 @@
             }
             return confirm(message);
         }
+
+        async function loadEmployeeResults(url, updateHistory = true) {
+            try {
+                const response = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+                const html = await response.text();
+                if (!response.ok) throw new Error('Không thể tải danh sách nhân viên.');
+                const nextResults = new DOMParser().parseFromString(html, 'text/html').querySelector('#employeeResults');
+                const currentResults = document.getElementById('employeeResults');
+                if (!nextResults || !currentResults) throw new Error('Không thể cập nhật danh sách nhân viên.');
+                currentResults.replaceWith(nextResults);
+                if (updateHistory) history.pushState({}, '', url);
+                capNhatThanhThaoTacHangLoat();
+                document.getElementById('employeeUpdateStatus').textContent = 'Danh sách nhân viên đã cập nhật.';
+            } catch (error) {
+                window.location.assign(url);
+            }
+        }
+
+        document.getElementById('boLocContent').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const url = new URL(this.action);
+            const params = new URLSearchParams(new FormData(this));
+            params.set('page', '0');
+            url.search = params.toString();
+            loadEmployeeResults(url.toString());
+        });
+
+        document.addEventListener('click', function(event) {
+            const resetLink = event.target.closest('#boLocContent a[data-ajax-reset]');
+            if (resetLink) {
+                event.preventDefault();
+                const filters = document.getElementById('boLocContent');
+                filters.elements.tuKhoa.value = '';
+                filters.elements.vaiTroId.value = '';
+                filters.elements.trangThai.value = '';
+                const url = new URL(resetLink.href);
+                url.searchParams.set('size', filters.elements.size.value);
+                loadEmployeeResults(url.toString());
+                return;
+            }
+            const pageLink = event.target.closest('#employeeResults a[data-ajax-page]');
+            if (!pageLink || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            loadEmployeeResults(pageLink.href);
+        });
+
+        window.addEventListener('popstate', function() {
+            const params = new URLSearchParams(window.location.search);
+            const filters = document.getElementById('boLocContent');
+            filters.elements.tuKhoa.value = params.get('tuKhoa') || '';
+            filters.elements.vaiTroId.value = params.get('vaiTroId') || '';
+            filters.elements.trangThai.value = params.get('trangThai') || '';
+            filters.elements.size.value = params.get('size') || '10';
+            loadEmployeeResults(window.location.href, false);
+        });
+
+        document.addEventListener('click', async function(event) {
+            const button = event.target.closest('#employeeResults [data-status-toggle]');
+            if (!button || button.disabled) return;
+            button.disabled = true;
+            try {
+                const response = await fetch(button.dataset.statusUrl, { method: 'POST', headers: { 'Accept': 'application/json' } });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'Không thể cập nhật trạng thái nhân viên.');
+                const active = Number(data.trangThai) === 1;
+                const name = button.dataset.statusName;
+                button.classList.toggle('status-badge-active', active);
+                button.classList.toggle('status-badge-inactive', !active);
+                button.setAttribute('aria-pressed', String(active));
+                button.setAttribute('aria-label', `Trạng thái: ${active ? 'Còn hoạt động. Nhấn để tạm ngưng' : 'Tạm ngưng. Nhấn để kích hoạt'} ${name}`);
+                button.title = active ? 'Nhấn để tạm ngưng' : 'Nhấn để kích hoạt';
+                button.querySelector('[data-status-label]').textContent = active ? 'Còn hoạt động' : 'Tạm ngưng';
+                button.querySelector('[data-status-dot]').className = `pulse-dot ${active ? 'bg-emerald-500' : 'bg-neutral-400'}`;
+                document.getElementById('employeeUpdateStatus').textContent = `Đã cập nhật trạng thái nhân viên ${name}: ${active ? 'Còn hoạt động' : 'Tạm ngưng'}.`;
+            } catch (error) {
+                alert(error.message || 'Không thể cập nhật trạng thái nhân viên.');
+            } finally {
+                button.disabled = false;
+            }
+        });
     </script>
 
 </body>

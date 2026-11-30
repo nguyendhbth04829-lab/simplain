@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.fpoly.simplain.entity.VaiTro;
 import vn.fpoly.simplain.repository.VaiTroRepository;
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(vn.fpoly.simplain.config.AdminMockMvcTestConfiguration.class)
 @DisplayName("Kiểm thử Web MVC Quản lý Vai trò (US03)")
 class VaiTroControllerTest {
 
@@ -62,7 +64,16 @@ class VaiTroControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/vai-tro/hien-thi"))
                 .andExpect(model().attributeExists("pageData"))
-                .andExpect(model().attributeExists("soNhanVienMap"));
+                .andExpect(model().attributeExists("soNhanVienMap"))
+                .andExpect(model().attribute("pageSize", 10));
+
+        mockMvc.perform(get("/admin/vai-tro/hien-thi")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("size", "7"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/vai-tro/hien-thi :: roleResults"))
+                .andExpect(model().attribute("pageSize", 7))
+                .andExpect(content().string(containsString("roleResults")));
     }
 
     @Test
@@ -116,6 +127,11 @@ class VaiTroControllerTest {
                 .trangThai(1)
                 .build());
 
+        mockMvc.perform(get("/admin/vai-tro/view/" + vt.getId()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/vai-tro/view"))
+                .andExpect(model().attributeExists("vaiTro", "vaiTroRequest", "chucNangNhomMap"));
+
         mockMvc.perform(post("/admin/vai-tro/sua/" + vt.getId())
                         .param("id", String.valueOf(vt.getId()))
                         .param("maVaiTro", MA_VAI_TRO_TEST)
@@ -158,5 +174,22 @@ class VaiTroControllerTest {
                 .andExpect(flash().attributeExists("thongBaoThanhCong"));
 
         assertFalse(vaiTroRepository.existsById(vt.getId()));
+    }
+
+    @Test
+    @DisplayName("US03 - Đổi trạng thái vai trò qua POST JSON không điều hướng trang")
+    void doiTrangThaiVaiTro_PostJson() throws Exception {
+        VaiTro vt = vaiTroRepository.save(VaiTro.builder()
+                .maVaiTro(MA_VAI_TRO_TEST)
+                .tenVaiTro("Vai trò đổi trạng thái")
+                .trangThai(1)
+                .build());
+
+        mockMvc.perform(post("/admin/vai-tro/doi-trang-thai/" + vt.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.trangThai").value(0));
+
+        assertEquals(0, vaiTroRepository.findById(vt.getId()).orElseThrow().getTrangThai());
     }
 }

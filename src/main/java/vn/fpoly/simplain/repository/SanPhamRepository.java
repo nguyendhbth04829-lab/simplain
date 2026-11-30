@@ -29,12 +29,13 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
            " LOWER(sp.duongDanSlug) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR " +
            " (sp.chatLieu IS NOT NULL AND LOWER(sp.chatLieu) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))) OR " +
            " (sp.formDang IS NOT NULL AND LOWER(sp.formDang) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))) AND " +
-           "(:maDanhMucId IS NULL OR sp.maDanhMucId = :maDanhMucId) AND " +
+            "(:locTheoDanhMuc = false OR sp.maDanhMucId IN :danhSachDanhMucId) AND " +
            "(:maBoSuuTapId IS NULL OR sp.maBoSuuTapId = :maBoSuuTapId) AND " +
            "(:formDang IS NULL OR :formDang = '' OR LOWER(sp.formDang) = LOWER(:formDang)) AND " +
            "(:kichHoat IS NULL OR sp.kichHoat = :kichHoat)")
-    Page<SanPham> timKiemPhanTrang(@Param("tuKhoa") String tuKhoa,
-                                   @Param("maDanhMucId") Long maDanhMucId,
+     Page<SanPham> timKiemPhanTrang(@Param("tuKhoa") String tuKhoa,
+                                    @Param("locTheoDanhMuc") boolean locTheoDanhMuc,
+                                    @Param("danhSachDanhMucId") List<Long> danhSachDanhMucId,
                                    @Param("maBoSuuTapId") Long maBoSuuTapId,
                                    @Param("formDang") String formDang,
                                    @Param("kichHoat") Boolean kichHoat,

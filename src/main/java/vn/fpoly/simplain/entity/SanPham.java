@@ -191,6 +191,10 @@ public class SanPham {
     @Builder.Default
     private List<BienTheSanPham> danhSachBienThe = new ArrayList<>();
 
+    @Transient
+    @Builder.Default
+    private List<ThuocTinhBienThe> danhSachThuocTinhBienThe = new ArrayList<>();
+
     /**
      * Danh sách toàn bộ hình ảnh của sản phẩm và các biến thể phục vụ Gallery trang Chi tiết sản phẩm (US11).
      */

@@ -31,10 +31,16 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(phanQuyenAdminInterceptor)
-                .addPathPatterns("/admin/**")
+                .addPathPatterns(
+                        "/admin/**",
+                        "/api/inbound/**",
+                        "/api/don-hang/*/trang-thai",
+                        "/api/don-hang/*/cap-nhat-trang-thai"
+                )
                 .excludePathPatterns(
                         "/admin/dang-nhap",
                         "/admin/dang-xuat",
+                        "/admin/api/public/**",
                         "/uploads/**",
                         "/css/**",
                         "/js/**",

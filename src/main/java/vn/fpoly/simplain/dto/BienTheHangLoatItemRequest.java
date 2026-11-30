@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 /**
  * DTO đại diện cho một dòng biến thể trong Ma trận phân loại hàng loạt SIMPLAIN Matrix.
@@ -49,6 +50,11 @@ public class BienTheHangLoatItemRequest {
     @Min(value = 0, message = "Số lượng tồn kho không được âm")
     private Integer soLuong;
 
-    @Builder.Default
-    private Boolean kichHoat = true;
+    private Map<String, String> giaTriThuocTinh;
+
+    private Map<String, String> maMauGiaTriThuocTinh;
+
+    private Map<String, Long> giaTriThuocTinhOptionIds;
+
+    private Boolean kichHoat;
 }

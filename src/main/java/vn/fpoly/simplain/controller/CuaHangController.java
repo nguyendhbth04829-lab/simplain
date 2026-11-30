@@ -4,6 +4,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -136,8 +137,15 @@ public class CuaHangController {
             loiLocGia = "Khoảng giá nhập vào phải là số hợp lệ (VD: 150000 đến 350000)!";
         }
 
+        List<DanhMuc> danhSachDanhMuc = danhMucService.layDanhSachHienThiStorefront();
+        boolean danhMucKhongHienThi = maDanhMucId != null && danhSachDanhMuc.stream()
+                .noneMatch(dm -> Objects.equals(dm.getId(), maDanhMucId));
+
         Page<SanPham> pageSanPham;
-        if (loiLocGia != null) {
+        if (danhMucKhongHienThi) {
+            model.addAttribute("loiLoc", "Danh mục này hiện không khả dụng.");
+            pageSanPham = Page.empty(PageRequest.of(Math.max(page, 0), Math.max(size, 1)));
+        } else if (loiLocGia != null) {
             model.addAttribute("loiLoc", loiLocGia);
             pageSanPham = sanPhamService.timKiemVaLocStorefront(
                     tuKhoa, maDanhMucId, maBoSuuTapId, maMauSacId, maKichThuocId,
@@ -155,10 +163,10 @@ public class CuaHangController {
             }
         }
 
-        // Danh sách dữ liệu cho Sidebar Bộ lọc (chỉ hiển thị Danh mục & BST đang kích hoạt)
-        List<DanhMuc> danhSachDanhMuc = danhMucService.layTatCa().stream()
-                .filter(dm -> Boolean.TRUE.equals(dm.getKichHoat()))
-                .toList();
+        // Danh sách dữ liệu cho Sidebar Bộ lọc (danh mục và toàn bộ tổ tiên đều hoạt động).
+        model.addAttribute("danhSachDanhMucGoc", danhSachDanhMuc.stream()
+                .filter(dm -> dm.getCapDo() == 1)
+                .toList());
         List<BoSuuTap> danhSachBoSuuTap = boSuuTapService.layTatCa().stream()
                 .filter(bst -> Boolean.TRUE.equals(bst.getKichHoat()))
                 .toList();
@@ -451,6 +459,9 @@ public class CuaHangController {
         List<DanhMuc> danhSachDanhMuc = danhMucService.layTatCa().stream()
                 .filter(dm -> Boolean.TRUE.equals(dm.getKichHoat()))
                 .toList();
+        model.addAttribute("danhSachDanhMucGoc", danhSachDanhMuc.stream()
+                .filter(dm -> dm.getCapDo() == 1)
+                .toList());
 
         List<SanPham> sanPhamLienQuan = sanPhamService.laySanPhamLienQuanStorefront(sp.getId(), sp.getMaDanhMucId(), 4);
 

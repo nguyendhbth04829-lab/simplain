@@ -1,0 +1,81 @@
+<th:block xmlns:th="http://www.thymeleaf.org" th:fragment="node(node)">
+    <section th:if="${node.id == -1}" class="category-orphan-group">
+        <h3 class="category-orphan-heading" th:text="${node.tenDanhMuc}">Danh mục cần kiểm tra</h3>
+        <th:block th:each="child : ${node.danhMucConList}">
+            <th:block th:replace="~{admin/danh-muc/fragments/tree-node :: node(node=${child})}"></th:block>
+        </th:block>
+    </section>
+
+    <div th:unless="${node.id == -1}" class="category-tree-node"
+         th:attr="data-category-node-id=${node.id},data-category-parent-id=${node.maDanhMucCha},data-category-filter-match=${danhMucKhopBoLoc != null and #sets.contains(danhMucKhopBoLoc, node.id)}">
+        <article class="category-tree-card">
+            <div class="category-tree-main">
+                <button th:if="${!#lists.isEmpty(node.danhMucConList)}"
+                        type="button"
+                        th:id="'tree-toggle-' + ${node.id}"
+                        th:attr="aria-controls=${'children-' + node.id},aria-expanded=false,aria-label=${'Mở danh mục con của ' + node.tenDanhMuc},data-tree-toggle=true,data-category-name=${node.tenDanhMuc},data-node-id=${node.id}"
+                        onclick="toggleCayDanhMuc(this.dataset.nodeId)"
+                        class="category-tree-toggle"
+                        title="Mở/thu gọn nhánh">
+                    <i th:id="'chevron-' + ${node.id}" class="fa-solid fa-chevron-down" aria-hidden="true"></i>
+                </button>
+                <span th:if="${#lists.isEmpty(node.danhMucConList)}"
+                      class="category-tree-toggle"
+                      aria-hidden="true">
+                    <i class="fa-solid fa-minus text-[10px]"></i>
+                </span>
+
+                <div class="category-tree-copy">
+                    <div class="category-tree-name">
+                        <span class="truncate" data-category-name-text th:text="${node.tenDanhMuc}">Danh mục</span>
+                    </div>
+                    <div class="category-tree-slug" data-category-slug-text th:text="${node.duongDanSlug}">ao-polo</div>
+                    <div th:if="${node.maDanhMucCha != null}" class="category-tree-path" data-category-path
+                         th:text="${node.duongDanPhanCap}">Thời trang › Nam › Áo polo</div>
+                </div>
+            </div>
+
+            <div class="category-tree-actions">
+                <span class="category-tree-priority" data-category-priority
+                      th:text="'Ưu tiên ' + ${node.thuTuHienThi}">Ưu tiên 0</span>
+                <span th:if="${node.soDanhMucCon > 0}"
+                      class="px-2 py-1 rounded border border-slate-200 bg-slate-50 text-slate-600 text-[11px]"
+                      th:text="${node.soDanhMucCon} + ' danh mục trực thuộc'">0 danh mục trực thuộc</span>
+
+                <button th:if="${node.capDo < 3}"
+                        type="button"
+                        th:attr="data-id=${node.id},data-ten=${node.tenDanhMuc},aria-label=${'Thêm danh mục cấp dưới cho ' + node.tenDanhMuc}"
+                        onclick="moModalThemCon(this.dataset.id, this.dataset.ten)"
+                        class="btn-outline px-2.5 py-1.5 rounded font-semibold text-xs">
+                    <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    <span>Thêm cấp dưới</span>
+                </button>
+
+                <button type="button" class="status-badge-toggle"
+                        th:classappend="${node.kichHoat} ? ' status-badge-active' : ' status-badge-inactive'"
+                        data-category-status-toggle
+                        th:attr="data-status-url=@{/admin/danh-muc/api/trang-thai},data-category-id=${node.id},data-category-name=${node.tenDanhMuc},aria-pressed=${node.kichHoat},aria-label=${node.kichHoat ? 'Còn hoạt động. Nhấn để tạm ngưng: ' + node.tenDanhMuc : 'Tạm ngưng. Nhấn để kích hoạt: ' + node.tenDanhMuc}">
+                    <span th:class="${node.kichHoat} ? 'pulse-dot bg-emerald-500' : 'pulse-dot bg-slate-400'" data-status-dot aria-hidden="true"></span>
+                    <span data-status-label th:text="${node.kichHoat} ? 'Còn hoạt động' : 'Tạm ngưng'">Còn hoạt động</span>
+                </button>
+
+                <button type="button" data-category-edit
+                   th:attr="data-category-edit-id=${node.id},data-category-name=${node.tenDanhMuc},data-category-slug=${node.duongDanSlug},data-category-parent-id=${node.maDanhMucCha},data-category-parent-name=${node.tenDanhMucCha},data-category-level=${node.capDo},data-category-priority=${node.thuTuHienThi},data-category-active=${node.kichHoat},aria-label=${'Sửa danh mục ' + node.tenDanhMuc}"
+                   onclick="moModalSua(this)"
+                   class="btn-outline px-2.5 py-1.5 rounded font-semibold text-xs">
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                    <span>Sửa</span>
+                </button>
+            </div>
+        </article>
+
+        <div th:if="${!#lists.isEmpty(node.danhMucConList)}"
+             th:id="'children-' + ${node.id}"
+             class="category-tree-children"
+             hidden>
+            <th:block th:each="child : ${node.danhMucConList}">
+                <th:block th:replace="~{admin/danh-muc/fragments/tree-node :: node(node=${child})}"></th:block>
+            </th:block>
+        </div>
+    </div>
+</th:block>

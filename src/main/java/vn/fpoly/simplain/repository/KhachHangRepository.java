@@ -18,8 +18,6 @@ public interface KhachHangRepository extends JpaRepository<KhachHang, Long> {
      */
     Optional<KhachHang> findByEmail(String email);
 
-    Optional<KhachHang> findByEmailIgnoreCase(String email);
-
     /**
      * Tìm khách hàng theo số điện thoại.
      */

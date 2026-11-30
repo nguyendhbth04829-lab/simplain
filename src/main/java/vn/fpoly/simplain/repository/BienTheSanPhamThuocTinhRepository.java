@@ -7,10 +7,10 @@ import vn.fpoly.simplain.entity.BienTheSanPhamThuocTinh;
 import java.util.List;
 
 public interface BienTheSanPhamThuocTinhRepository extends JpaRepository<BienTheSanPhamThuocTinh, Long> {
-    @EntityGraph(attributePaths = "thuocTinh")
+    @EntityGraph(attributePaths = {"thuocTinh", "thuocTinhBienTheGiaTri"})
     List<BienTheSanPhamThuocTinh> findByBienThe_IdIn(List<Long> bienTheIds);
 
-    @EntityGraph(attributePaths = "thuocTinh")
+    @EntityGraph(attributePaths = {"thuocTinh", "thuocTinhBienTheGiaTri"})
     List<BienTheSanPhamThuocTinh> findByBienThe_Id(Long bienTheId);
 
     @org.springframework.transaction.annotation.Transactional

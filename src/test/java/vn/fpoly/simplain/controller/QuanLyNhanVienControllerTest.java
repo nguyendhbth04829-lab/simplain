@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.fpoly.simplain.entity.NhanVien;
@@ -34,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(vn.fpoly.simplain.config.AdminMockMvcTestConfiguration.class)
 @DisplayName("Kiểm thử Web MVC Quản lý Nhân sự CRUD & Phân quyền (US04)")
 class QuanLyNhanVienControllerTest {
 
@@ -80,7 +82,20 @@ class QuanLyNhanVienControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/nhan-vien/hien-thi"))
                 .andExpect(model().attributeExists("pageData"))
-                .andExpect(model().attributeExists("danhSachVaiTro"));
+                .andExpect(model().attributeExists("danhSachVaiTro"))
+                .andExpect(model().attribute("pageSize", 5));
+
+        mockMvc.perform(get("/admin/nhan-vien/hien-thi"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("pageSize", 10));
+
+        mockMvc.perform(get("/admin/nhan-vien/hien-thi")
+                        .header("X-Requested-With", "XMLHttpRequest")
+                        .param("size", "7"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/nhan-vien/hien-thi :: employeeResults"))
+                .andExpect(model().attribute("pageSize", 7))
+                .andExpect(content().string(containsString("employeeResults")));
 
         mockMvc.perform(get("/admin/nhan-vien/hien-thi")
                         .param("tuKhoa", "superadmin"))
@@ -197,6 +212,11 @@ class QuanLyNhanVienControllerTest {
                 .ngayTao(LocalDateTime.now())
                 .build());
 
+        mockMvc.perform(get("/admin/nhan-vien/view/" + nv.getId()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/nhan-vien/view"))
+                .andExpect(model().attributeExists("nhanVien", "nhanVienRequest", "danhSachVaiTro"));
+
         mockMvc.perform(post("/admin/nhan-vien/sua/" + nv.getId())
                         .param("id", String.valueOf(nv.getId()))
                         .param("maNhanVien", TEST_MA_NV_1)
@@ -257,6 +277,28 @@ class QuanLyNhanVienControllerTest {
                         .param("matKhau", "PassLock123"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/nha-cung-cap"));
+    }
+
+    @Test
+    @DisplayName("US04 - Đổi trạng thái nhân viên qua POST JSON không điều hướng trang")
+    void doiTrangThaiNhanVien_PostJson() throws Exception {
+        VaiTro vaiTroCskh = vaiTroRepository.findByMaVaiTro("CSKH").orElseThrow();
+        NhanVien nv = nhanVienRepository.save(NhanVien.builder()
+                .maNhanVien(TEST_MA_NV_2)
+                .hoTen("Nhân Viên Đổi Trạng Thái")
+                .tenDangNhap(TEST_USERNAME_2)
+                .matKhauHash(passwordEncoder.encode("PassToggle123"))
+                .vaiTro(vaiTroCskh)
+                .trangThai(1)
+                .ngayTao(LocalDateTime.now())
+                .build());
+
+        mockMvc.perform(post("/admin/nhan-vien/doi-trang-thai/" + nv.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith("application/json"))
+                .andExpect(jsonPath("$.trangThai").value(0));
+
+        assertEquals(0, nhanVienRepository.findById(nv.getId()).orElseThrow().getTrangThai());
     }
 
     @Test

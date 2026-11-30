@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thuộc tính biến thể — Simplain</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
+    <style>
+        .attribute-page{display:flex;flex-direction:column;gap:16px;color:#172033}
+        .attribute-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+        .attribute-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+        .attribute-kicker{color:#64748b;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+        .attribute-title{margin:4px 0;font-size:24px;font-weight:750;letter-spacing:-.02em}
+        .attribute-subtitle{margin:0;color:#64748b}
+        .attribute-card{overflow:hidden;border:1px solid #e2e8f0;border-radius:10px;background:#fff;box-shadow:0 1px 2px #0f172a08}
+        .attribute-filter-card{padding:14px 16px;border-color:#eaedf0;border-radius:8px;box-shadow:none}
+        .attribute-filter-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+        .attribute-filter-head h2{margin:0;font-size:13px;font-weight:700}
+        .attribute-filter-head i{color:var(--cf-blue)}
+        .attribute-search-field{display:flex;flex-direction:column;gap:6px;width:100%}
+        .attribute-search-field label{font-size:11px;font-weight:700;color:#475569}
+        .attribute-search-field input{width:100%;min-height:40px;padding:8px 11px;border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;color:#172033;font:inherit}
+        .attribute-search-field input:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;border-color:var(--cf-blue);background:#fff}
+        .attribute-search-status{min-height:16px;margin:8px 0 0;color:#475569;font-size:11px}
+        .attribute-card-body{padding:16px}
+        .attribute-form{display:grid;gap:13px}
+        .attribute-field{display:flex;flex-direction:column;gap:5px}
+        .attribute-field label,.attribute-field-label{font-size:12px;font-weight:650;color:#475569}
+        .attribute-field input{width:100%;min-height:38px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#172033;font:inherit}
+        .attribute-field input:disabled{background:#f1f5f9;color:#64748b;cursor:not-allowed;opacity:1}
+        .attribute-field input:focus-visible,.attribute-button:focus-visible,.attribute-link:focus-visible,.attribute-definition-link:focus-visible,.attribute-dialog-close:focus-visible,button.attribute-status:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+        .attribute-help{color:#64748b;font-size:11px;line-height:1.45}
+        .attribute-options{display:grid;gap:9px;padding:11px;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc}
+        .attribute-option{display:flex;align-items:flex-start;gap:9px;color:#334155;font-size:12px}
+        .attribute-option input{width:16px;height:16px;margin:1px 0 0;accent-color:var(--cf-blue)}
+        .attribute-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+        .attribute-button,.attribute-link{min-height:34px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 12px;border:1px solid #dbe2ea;border-radius:7px;background:#fff;color:#334155;font:600 12px Inter,sans-serif;text-decoration:none;cursor:pointer}
+        .attribute-button:hover,.attribute-link:hover{background:#f8fafc}
+        .attribute-primary{border-color:var(--cf-blue);background:var(--cf-blue);color:#fff}
+        .attribute-primary:hover:not(:disabled){border-color:var(--cf-blue-hover);background:var(--cf-blue-hover)}
+        .attribute-button:disabled{opacity:.48;cursor:not-allowed}
+        .attribute-primary:disabled,.attribute-primary:disabled:hover{border-color:#dbe2ea;background:#f1f5f9;color:#94a3b8;opacity:1;cursor:not-allowed}
+        .attribute-table-wrap{max-height:min(68vh,680px);overflow:auto}
+        .attribute-table{width:100%;min-width:760px;border-collapse:collapse}
+        .attribute-table th,.attribute-table td{padding:11px 12px;border-bottom:1px solid #edf0f4;text-align:left;vertical-align:middle}
+        .attribute-table th{position:sticky;top:0;z-index:1;background:#fbfcfe;color:#64748b;font-size:10px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+        .attribute-table tbody tr:last-child td{border-bottom:0}
+        .attribute-code{display:block;max-width:100%;margin-top:3px;overflow-wrap:anywhere;font:12px 'Roboto Mono',monospace;color:#334155}
+        .attribute-name{display:block;font-weight:650}
+        .attribute-definition-link{color:inherit;text-decoration:none}
+        .attribute-definition-link:hover{color:#172033;text-decoration:underline}
+        .attribute-product-count strong{display:block;font-size:14px}
+        .attribute-product-count span{color:#64748b;font-size:10px}
+        .attribute-badges{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+        .attribute-badge{display:inline-flex;padding:2px 7px;border:1px solid #e2e8f0;border-radius:99px;background:#f8fafc;color:#64748b;font-size:10px;white-space:nowrap}
+        .attribute-status{width:126px;height:34px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;border:1px solid #a7f3d0;border-radius:8px;background:#ecfdf5;color:#047857;font:650 11px Inter,sans-serif;white-space:nowrap}
+        .attribute-status::before{content:"";width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:currentColor}
+        .attribute-status.inactive{border-color:#e2e8f0;background:#f8fafc;color:#64748b}
+        button.attribute-status{cursor:pointer}
+        button.attribute-status:hover{filter:brightness(.97)}
+        .attribute-status:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+        .attribute-status-fixed{border-color:#bfdbfe;background:#eff6ff;color:#1d4ed8}
+        .attribute-status-fixed::before{display:none}
+        .attribute-row-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+        .attribute-priority-cell{white-space:nowrap}
+        .attribute-priority-controls{display:flex;align-items:center;gap:5px}
+        .attribute-sort-row{cursor:pointer}
+        .attribute-sort-row:hover,.attribute-sort-row:focus-within{background:#f1f5f9}
+        .attribute-drag-indicator{color:#94a3b8;font-size:16px}
+        .attribute-sort-row.dragging{opacity:.45;cursor:grabbing;user-select:none}
+        .attribute-move-button{width:27px;min-height:27px;padding:0}
+        .attribute-move-button:disabled{opacity:.4;cursor:not-allowed}
+        .attribute-search-match{animation:attribute-search-highlight 1.8s ease-out}
+        @keyframes attribute-search-highlight{0%,55%{background:#fef3c7}100%{background:transparent}}
+        .attribute-order-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid #edf0f4}
+        .attribute-order-footer-actions{display:flex;align-items:center;gap:8px}
+        .attribute-order-footer p{margin:0}
+        .attribute-dialog{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);padding:0;overflow:hidden;border:1px solid #dbe2ea;border-radius:12px;background:#fff;color:#172033;box-shadow:0 24px 70px #0f172a40}
+        .attribute-order-dialog{width:min(900px,calc(100vw - 32px))}
+        .attribute-dialog::backdrop{background:#0f172a66}
+        .attribute-dialog-panel{display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - 34px);max-height:calc(100dvh - 34px)}
+        .attribute-dialog-header,.attribute-dialog-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px}
+        .attribute-dialog-header{border-bottom:1px solid #edf0f4}
+        .attribute-dialog-header h2{margin:0;font-size:16px}
+        .attribute-dialog-header p{margin:4px 0 0;color:#64748b;font-size:11px}
+        .attribute-dialog-close{width:34px;height:34px;flex:0 0 auto;border:1px solid #dbe2ea;border-radius:7px;background:#fff;color:#475569;font-size:20px;line-height:1;cursor:pointer}
+        .attribute-dialog-content{min-height:0;overflow:auto;padding:16px 18px}
+        .attribute-dialog-footer{justify-content:flex-end;border-top:1px solid #edf0f4}
+        .attribute-comparison-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+        .attribute-comparison-panel{min-width:0}
+        .attribute-comparison-panel h3{margin:0 0 7px;font-size:12px;font-weight:700}
+        .attribute-confirm-table-wrap{max-height:min(42vh,320px);overflow:auto;border:1px solid #e2e8f0;border-radius:8px}
+        .attribute-confirm-table{width:100%;border-collapse:collapse}
+        .attribute-confirm-table th,.attribute-confirm-table td{padding:9px 10px;border-bottom:1px solid #edf0f4;text-align:left;font-size:12px}
+        .attribute-confirm-table th{position:sticky;top:0;background:#f8fafc;color:#64748b;font-size:10px;text-transform:uppercase}
+        .attribute-confirm-table tbody tr:last-child td{border-bottom:0}
+        .attribute-confirm-code{display:block;margin-top:2px;color:#64748b;font:10px 'Roboto Mono',monospace}
+        .attribute-alert{padding:10px 13px;border:1px solid;border-radius:8px;font-size:12px}
+        .attribute-alert.success{border-color:#a7f3d0;background:#ecfdf5;color:#047857}
+        .attribute-alert.error{border-color:#fecaca;background:#fef2f2;color:#b91c1c}
+        .attribute-errors{margin:0;padding-left:18px;color:#b91c1c;font-size:11px}
+        .attribute-empty{padding:26px 14px;text-align:center;color:#64748b}
+        .attribute-tabs{display:flex;gap:4px;border-bottom:1px solid #dbe2ea}
+        .attribute-tab{min-height:42px;display:inline-flex;align-items:center;padding:0 14px;border-bottom:2px solid transparent;color:#64748b;font-size:12px;font-weight:650;text-decoration:none}
+        .attribute-tab:hover{color:#172033;background:#f8fafc}
+        .attribute-tab.active{border-bottom-color:var(--cf-blue);color:var(--cf-blue)}
+        .attribute-tab:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+        .attribute-value-filter{display:grid;grid-template-columns:minmax(180px,1.3fr) minmax(140px,.7fr) minmax(180px,1fr) auto;align-items:end;gap:12px}
+        .attribute-field select,.attribute-field input[type="number"]{width:100%;min-height:38px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#172033;font:inherit}
+        .attribute-field select:focus-visible,.attribute-field input[type="number"]:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;border-color:var(--cf-blue)}
+        .attribute-value-name{font-weight:650}
+        .attribute-value-code{display:inline-flex;align-items:center;gap:7px;margin-top:3px;color:#64748b;font:11px 'Roboto Mono',monospace}
+        .attribute-color-swatch{width:16px;height:16px;flex:0 0 16px;border:1px solid #cbd5e1;border-radius:4px;background:#fff}
+        .attribute-value-form{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+        .attribute-value-form .full-width{grid-column:1/-1}
+        .attribute-value-form .attribute-field input[type="checkbox"]{width:16px;height:16px;accent-color:var(--cf-blue)}
+        .attribute-color-input-group{display:flex;align-items:center;gap:8px}
+        .attribute-color-input-group input[type="text"]{flex:1;min-width:0}
+        .attribute-field .attribute-color-picker{width:42px;height:38px;min-height:38px;flex:0 0 42px;padding:3px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;cursor:pointer}
+        .attribute-values-table-wrap{overflow-x:auto}
+        .attribute-pagination-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid #edf0f4;color:#64748b;font-size:11px}
+        .attribute-pagination{display:flex;align-items:center;gap:5px}
+        .attribute-page-link{min-width:30px;min-height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;border:1px solid #dbe2ea;border-radius:6px;background:#fff;color:#334155;text-decoration:none}
+        .attribute-page-link:hover{background:#f8fafc}
+        .attribute-page-link.active{border-color:var(--cf-blue);background:var(--cf-blue);color:#fff}
+        .attribute-page-link.disabled{color:#94a3b8;background:#f8fafc}
+        @media(max-width:900px){.attribute-value-filter{grid-template-columns:1fr 1fr}.attribute-value-filter .attribute-button{width:100%}}
+        @media(max-width:560px){.attribute-tabs{overflow-x:auto}.attribute-tab{white-space:nowrap}.attribute-value-filter,.attribute-value-form{grid-template-columns:1fr}.attribute-value-form .full-width{grid-column:auto}.attribute-pagination-footer{align-items:flex-start;flex-direction:column}}
+        @media(prefers-reduced-motion:reduce){.attribute-search-match{animation:none;background:#fef3c7}}
+        @media(max-width:760px){.attribute-comparison-grid{grid-template-columns:1fr}.attribute-confirm-table-wrap{max-height:30vh}}
+        @media(max-width:700px){.attribute-header{flex-direction:column}.attribute-title{font-size:21px}.attribute-header-actions{width:100%}.attribute-order-footer{align-items:flex-start;flex-direction:column}.attribute-order-footer-actions{width:100%}.attribute-order-footer-actions .attribute-button{flex:1}}
+    </style>
+</head>
+<body>
+<th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::attributePage}, 'thuoc-tinh-bien-the')}">
+    <th:block th:fragment="attributePage">
+        <section class="attribute-page">
+            <header class="attribute-header">
+                <div>
+                    <div class="attribute-kicker">Quản lý hàng hóa · Danh mục thuộc tính</div>
+                    <h1 class="attribute-title">Thuộc tính biến thể</h1>
+                    <p class="attribute-subtitle" th:text="${activeTab == 'values'} ? 'Quản lý các lựa chọn thuộc từng thuộc tính.' : 'Khai báo tên thuộc tính dùng cho giai đoạn tích hợp SKU sau này.'">Khai báo tên thuộc tính.</p>
+                </div>
+                <div class="attribute-header-actions">
+                    <button th:if="${activeTab == 'definitions'}" class="attribute-button attribute-primary" id="openAttributeCreate" type="button">Thêm thuộc tính</button>
+                    <button th:if="${activeTab == 'values' and selectedAttribute != null}" class="attribute-button attribute-primary" id="openValueCreate" data-value-create type="button">Thêm giá trị</button>
+                    <a class="attribute-link" href="/admin/bien-the/hien-thi">Quay lại SKU</a>
+                </div>
+            </header>
+
+            <nav class="attribute-tabs" aria-label="Quản lý thuộc tính biến thể">
+                <a class="attribute-tab" th:classappend="${activeTab == 'definitions'} ? ' active' : ''"
+                   th:href="@{/admin/thuoc-tinh-bien-the(tab='definitions')}"
+                   th:attr="aria-current=${activeTab == 'definitions'} ? 'page' : null">Thuộc tính biến thể</a>
+                <a class="attribute-tab" th:classappend="${activeTab == 'values'} ? ' active' : ''"
+                   th:href="@{/admin/thuoc-tinh-bien-the(tab='values',thuocTinhId=${selectedAttributeId},valueStatus=${valueStatus},q=${valueQuery})}"
+                   th:attr="aria-current=${activeTab == 'values'} ? 'page' : null">Giá trị thuộc tính</a>
+            </nav>
+
+            <div th:if="${thongBaoThanhCong}" class="attribute-alert success" role="status" th:text="${thongBaoThanhCong}"></div>
+            <div th:if="${thongBaoLoi}" class="attribute-alert error" role="alert" th:text="${thongBaoLoi}"></div>
+
+            <section th:if="${activeTab == 'definitions'}" class="attribute-card attribute-filter-card" aria-labelledby="attributeFilterTitle">
+                <div class="attribute-filter-head">
+                    <div>
+                        <h2 id="attributeFilterTitle">Bộ lọc tìm kiếm</h2>
+                    </div>
+                    <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                </div>
+                <div class="attribute-search-field">
+                    <label for="attributeSearch">Từ khóa tìm kiếm</label>
+                    <input id="attributeSearch" type="search" autocomplete="off"
+                           placeholder="Nhập tên hoặc mã thuộc tính" aria-describedby="attributeSearchStatus">
+                </div>
+                <p id="attributeSearchStatus" class="attribute-search-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <section th:if="${activeTab == 'definitions'}" class="attribute-card">
+                <form id="attributeOrderForm" method="post" th:action="@{/admin/thuoc-tinh-bien-the/sap-xep}"></form>
+                <div class="attribute-table-wrap" role="region" aria-label="Danh sách thuộc tính có thể cuộn để sắp xếp" tabindex="0">
+                    <table class="attribute-table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Thứ tự</th>
+                            <th scope="col">Thuộc tính</th>
+                            <th scope="col">Số sản phẩm</th>
+                            <th scope="col">Trạng thái</th>
+                            <th scope="col">Thao tác</th>
+                        </tr>
+                        </thead>
+                        <tbody id="attributeOrderRows" data-attribute-order-list>
+                        <tr th:each="item, itemStat : ${danhSachThuocTinh}"
+                            th:with="legacyAttribute=${#strings.toLowerCase(item.thuocTinh.maThuocTinh) == 'mausac' or #strings.toLowerCase(item.thuocTinh.maThuocTinh) == 'kichthuoc'}"
+                            class="attribute-sort-row"
+                            th:attr="data-attribute-id=${item.thuocTinh.id},data-attribute-name=${item.thuocTinh.tenThuocTinh},data-attribute-code=${item.thuocTinh.maThuocTinh}">
+                            <td class="attribute-priority-cell">
+                                <input type="hidden" form="attributeOrderForm" name="ids" th:value="${item.thuocTinh.id}">
+                                <div class="attribute-priority-controls">
+                                    <span class="attribute-drag-indicator" aria-hidden="true">⠿</span>
+                                    <button class="attribute-button attribute-move-button" type="button" data-move="up"
+                                             th:disabled="${itemStat.first}"
+                                             th:attr="aria-label=${'Di chuyển ' + item.thuocTinh.tenThuocTinh + ' lên một vị trí'}"><span aria-hidden="true">↑</span></button>
+                                    <button class="attribute-button attribute-move-button" type="button" data-move="down"
+                                             th:disabled="${itemStat.last}"
+                                             th:attr="aria-label=${'Di chuyển ' + item.thuocTinh.tenThuocTinh + ' xuống một vị trí'}"><span aria-hidden="true">↓</span></button>
+                                </div>
+                            </td>
+                            <td>
+                                <a class="attribute-name attribute-definition-link" data-values-link th:href="@{/admin/thuoc-tinh-bien-the(tab='values',thuocTinhId=${item.thuocTinh.id})}" th:text="${item.thuocTinh.tenThuocTinh}">Tên</a>
+                                <code class="attribute-code" th:text="${item.thuocTinh.maThuocTinh}">code</code>
+                                <div class="attribute-badges">
+                                    <span th:if="${item.thuocTinh.anhHuongHinhAnh}" class="attribute-badge">Ảnh · lưu sau</span>
+                                </div>
+                            </td>
+                            <td class="attribute-product-count">
+                                <strong th:text="${item.soSanPham}">0</strong>
+                                <span>sản phẩm</span>
+                            </td>
+                            <td>
+                                <span th:if="${legacyAttribute}" class="attribute-status attribute-status-fixed"
+                                      aria-label="Đang dùng. SKU cố định, không thể tạm ngừng."
+                                      title="Màu sắc và kích thước được dùng cố định bởi các luồng SKU cũ">
+                                    <span>SKU cố định</span>
+                                </span>
+                                <form th:if="${!legacyAttribute}" method="post"
+                                      th:action="${item.thuocTinh.kichHoat} ? @{/admin/thuoc-tinh-bien-the/{id}/ngung(id=${item.thuocTinh.id})} : @{/admin/thuoc-tinh-bien-the/{id}/kich-hoat(id=${item.thuocTinh.id})}">
+                                    <button class="attribute-status" type="submit"
+                                            th:classappend="${!item.thuocTinh.kichHoat} ? ' inactive' : ''"
+                                            th:attr="aria-pressed=${item.thuocTinh.kichHoat},aria-label=${item.thuocTinh.kichHoat ? 'Đang dùng. Nhấn để tạm ngưng ' + item.thuocTinh.tenThuocTinh : 'Đã ngừng. Nhấn để kích hoạt ' + item.thuocTinh.tenThuocTinh},title=${item.thuocTinh.kichHoat ? 'Nhấn để tạm ngưng' : 'Nhấn để kích hoạt'}">
+                                        <span th:text="${item.thuocTinh.kichHoat} ? 'Đang dùng' : 'Đã ngừng'">Đang dùng</span>
+                                    </button>
+                                </form>
+                            </td>
+                            <td>
+                                <div class="attribute-row-actions">
+                                    <a class="attribute-link" data-edit-link th:href="@{/admin/thuoc-tinh-bien-the(editId=${item.thuocTinh.id})}"
+                                       th:attr="aria-label=${'Chỉnh sửa ' + item.thuocTinh.tenThuocTinh}">
+                                        <i class="fa-solid fa-pen-to-square text-[11px]" aria-hidden="true"></i><span>Sửa</span>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(danhSachThuocTinh)}">
+                            <td colspan="5" class="attribute-empty">Chưa có thuộc tính nào. Tạo mới để bắt đầu.</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <footer class="attribute-order-footer">
+                    <div>
+                        <p class="attribute-help">Thứ tự chỉ được lưu khi có thay đổi.</p>
+                        <p id="attributeOrderStatus" class="attribute-help" role="status" aria-live="polite">Chưa có thay đổi thứ tự.</p>
+                    </div>
+                    <div class="attribute-order-footer-actions">
+                        <button id="resetAttributeOrder" class="attribute-button" type="button" disabled>Đặt lại</button>
+                        <button id="saveAttributeOrder" class="attribute-button attribute-primary" type="submit"
+                                form="attributeOrderForm" disabled>Lưu thứ tự</button>
+                    </div>
+                </footer>
+            </section>
+
+            <section th:if="${activeTab == 'values'}" class="attribute-page" aria-label="Giá trị thuộc tính">
+                <section class="attribute-card attribute-filter-card" aria-labelledby="valueFilterTitle">
+                    <div class="attribute-filter-head">
+                        <div>
+                            <h2 id="valueFilterTitle">Bộ lọc giá trị</h2>
+                            <p class="attribute-help">Chọn thuộc tính để xem và quản lý các giá trị tương ứng.</p>
+                        </div>
+                        <i class="fa-solid fa-filter" aria-hidden="true"></i>
+                    </div>
+                    <form class="attribute-value-filter" method="get" action="/admin/thuoc-tinh-bien-the">
+                        <input type="hidden" name="tab" value="values">
+                        <div class="attribute-field">
+                            <label for="valueAttributeSelect">Thuộc tính</label>
+                            <select id="valueAttributeSelect" name="thuocTinhId">
+                                <option value="">Chọn thuộc tính</option>
+                                <option th:each="item : ${danhSachThuocTinh}" th:value="${item.thuocTinh.id}"
+                                        th:selected="${selectedAttribute != null and item.thuocTinh.id == selectedAttribute.id}"
+                                        th:text="${item.thuocTinh.tenThuocTinh + (!item.thuocTinh.kichHoat ? ' · Đã ngừng' : '')}">Tên thuộc tính</option>
+                            </select>
+                        </div>
+                        <div class="attribute-field">
+                            <label for="valueStatusSelect">Trạng thái</label>
+                            <select id="valueStatusSelect" name="valueStatus">
+                                <option value="all" th:selected="${valueStatus == 'all'}">Tất cả</option>
+                                <option value="active" th:selected="${valueStatus == 'active'}">Đang dùng</option>
+                                <option value="inactive" th:selected="${valueStatus == 'inactive'}">Đã ngừng</option>
+                            </select>
+                        </div>
+                        <div class="attribute-field">
+                            <label for="valueSearch">Tìm giá trị</label>
+                            <input id="valueSearch" name="q" type="search" maxlength="120" autocomplete="off"
+                                   placeholder="Nhập tên giá trị" th:value="${valueQuery}">
+                        </div>
+                        <button class="attribute-button attribute-primary" type="submit">Áp dụng lọc</button>
+                    </form>
+                </section>
+
+                <section class="attribute-card">
+                    <div class="attribute-values-table-wrap">
+                        <table class="attribute-table">
+                            <thead>
+                            <tr>
+                                <th scope="col">Thứ tự</th>
+                                <th scope="col">Giá trị</th>
+                                <th scope="col">Mã màu</th>
+                                <th scope="col">SKU đang sử dụng</th>
+                                <th scope="col">Trạng thái</th>
+                                <th scope="col">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${danhSachGiaTri}">
+                                <td class="attribute-priority-cell" th:text="${item.thuTu}">0</td>
+                                <td><span class="attribute-value-name" th:text="${item.giaTri}">Giá trị</span></td>
+                                <td>
+                                    <span th:if="${item.maMauHex != null}" class="attribute-value-code">
+                                        <span th:if="${item.maMauHex matches '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$'}"
+                                              class="attribute-color-swatch" aria-hidden="true"
+                                              th:style="|background-color: ${item.maMauHex}|"></span>
+                                        <span th:text="${item.maMauHex}">#FFFFFF</span>
+                                    </span>
+                                    <span th:if="${item.maMauHex == null}" class="attribute-help">—</span>
+                                </td>
+                                <td class="attribute-product-count">
+                                    <strong th:text="${valueSkuUsage[item.id]}">0</strong>
+                                    <span>SKU</span>
+                                </td>
+                                <td>
+                                    <form method="post" th:action="${item.kichHoat} ? @{/admin/thuoc-tinh-bien-the/gia-tri/{id}/ngung(id=${item.id})} : @{/admin/thuoc-tinh-bien-the/gia-tri/{id}/kich-hoat(id=${item.id})}">
+                                        <input type="hidden" name="thuocTinhId" th:value="${selectedAttribute.id}">
+                                        <input type="hidden" name="valueStatus" th:value="${valueStatus}">
+                                        <input type="hidden" name="q" th:value="${valueQuery}">
+                                        <input type="hidden" name="page" th:value="${valuePage}">
+                                        <button class="attribute-status" type="submit"
+                                                th:classappend="${!item.kichHoat} ? ' inactive' : ''"
+                                                th:attr="aria-pressed=${item.kichHoat},aria-label=${item.kichHoat ? 'Đang dùng. Nhấn để tạm ngưng ' + item.giaTri : 'Đã ngừng. Nhấn để kích hoạt ' + item.giaTri}">
+                                            <span th:text="${item.kichHoat} ? 'Đang dùng' : 'Đã ngừng'">Đang dùng</span>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <a class="attribute-link" th:href="@{/admin/thuoc-tinh-bien-the(tab='values',thuocTinhId=${selectedAttribute.id},valueStatus=${valueStatus},q=${valueQuery},page=${valuePage},editValueId=${item.id})}"
+                                       th:attr="aria-label=${'Chỉnh sửa giá trị ' + item.giaTri}">
+                                        <i class="fa-solid fa-pen-to-square text-[11px]" aria-hidden="true"></i><span>Sửa</span>
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(danhSachGiaTri)}">
+                                <td colspan="6" class="attribute-empty"
+                                    th:text="${selectedAttribute == null} ? 'Chưa có thuộc tính để quản lý giá trị. Hãy tạo thuộc tính ở tab đầu tiên.' : 'Không có giá trị phù hợp. Hãy thêm giá trị hoặc đổi bộ lọc.'">
+                                    Chưa có giá trị phù hợp.
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <footer class="attribute-pagination-footer">
+                        <span th:text="${'Đang hiển thị ' + valueRangeStart + '–' + valueRangeEnd + ' / ' + valueTotalCount + ' giá trị'}">Đang hiển thị 0–0 / 0 giá trị</span>
+                        <nav th:if="${valueTotalPages > 1}" class="attribute-pagination" aria-label="Phân trang giá trị thuộc tính">
+                            <a th:if="${valuePage > 0}" class="attribute-page-link"
+                               th:href="@{/admin/thuoc-tinh-bien-the(tab='values',thuocTinhId=${selectedAttributeId},valueStatus=${valueStatus},q=${valueQuery},page=${valuePage - 1})}"
+                               aria-label="Trang trước">‹</a>
+                            <span th:if="${valuePage == 0}" class="attribute-page-link disabled" aria-hidden="true">‹</span>
+                            <a th:each="pageNumber : ${#numbers.sequence(0, valueTotalPages - 1)}"
+                               class="attribute-page-link" th:classappend="${pageNumber == valuePage} ? ' active' : ''"
+                               th:href="@{/admin/thuoc-tinh-bien-the(tab='values',thuocTinhId=${selectedAttributeId},valueStatus=${valueStatus},q=${valueQuery},page=${pageNumber})}"
+                               th:attr="aria-current=${pageNumber == valuePage} ? 'page' : null"
+                               th:text="${pageNumber + 1}">1</a>
+                            <a th:if="${valuePage + 1 < valueTotalPages}" class="attribute-page-link"
+                               th:href="@{/admin/thuoc-tinh-bien-the(tab='values',thuocTinhId=${selectedAttributeId},valueStatus=${valueStatus},q=${valueQuery},page=${valuePage + 1})}"
+                               aria-label="Trang tiếp">›</a>
+                            <span th:if="${valuePage + 1 >= valueTotalPages}" class="attribute-page-link disabled" aria-hidden="true">›</span>
+                        </nav>
+                    </footer>
+                </section>
+
+                <dialog id="valueFormDialog" class="attribute-dialog" aria-labelledby="valueFormTitle"
+                        th:attr="data-open-on-load=${valueFormMo}">
+                    <div class="attribute-dialog-panel">
+                        <header class="attribute-dialog-header">
+                            <div>
+                                <h2 id="valueFormTitle" th:text="${valueDangSua} ? 'Chỉnh sửa giá trị' : 'Thêm giá trị thuộc tính'">Thêm giá trị thuộc tính</h2>
+                                <p th:if="${selectedAttribute != null}" th:text="${'Thuộc tính: ' + selectedAttribute.tenThuocTinh}">Thuộc tính</p>
+                            </div>
+                            <button class="attribute-dialog-close" type="button" data-dialog-close aria-label="Đóng biểu mẫu">×</button>
+                        </header>
+                        <div class="attribute-dialog-content">
+                            <form id="attributeValueForm" class="attribute-form attribute-value-form" th:object="${valueForm}"
+                                  th:action="${valueDangSua} ? @{/admin/thuoc-tinh-bien-the/gia-tri/sua/{id}(id=${editValueId})} : @{/admin/thuoc-tinh-bien-the/gia-tri/tao}"
+                                  th:attr="data-create-action=@{/admin/thuoc-tinh-bien-the/gia-tri/tao}"
+                                  method="post">
+                                <input type="hidden" name="thuocTinhId" th:value="${selectedAttributeId}">
+                                <input type="hidden" name="valueStatus" th:value="${valueStatus}">
+                                <input type="hidden" name="q" th:value="${valueQuery}">
+                                <input type="hidden" name="page" th:value="${valuePage}">
+                                <ul th:if="${#fields.hasGlobalErrors()}" class="attribute-errors full-width" role="alert">
+                                    <li th:each="error : ${#fields.globalErrors()}" th:text="${error}">Dữ liệu chưa hợp lệ.</li>
+                                </ul>
+                                <div class="attribute-field full-width">
+                                    <label for="valueName">Giá trị <span aria-hidden="true">*</span></label>
+                                    <input id="valueName" type="text" th:field="*{giaTri}" maxlength="120" required>
+                                    <span class="attribute-errors" th:if="${#fields.hasErrors('giaTri')}" th:errors="*{giaTri}"></span>
+                                </div>
+                                <div class="attribute-field">
+                                    <label for="valueColor">Mã màu hex (không bắt buộc)</label>
+                                    <div class="attribute-color-input-group">
+                                        <input id="valueColorPicker" class="attribute-color-picker" type="color"
+                                               value="#ffffff" aria-label="Chọn màu">
+                                        <input id="valueColor" type="text" th:field="*{maMauHex}" maxlength="9"
+                                               pattern="#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})"
+                                               placeholder="#RRGGBB" aria-describedby="valueColorHelp">
+                                    </div>
+                                    <span class="attribute-help" id="valueColorHelp">Có thể dùng với mọi loại thuộc tính; hỗ trợ #RGB, #RGBA, #RRGGBB và #RRGGBBAA. Để trống nếu không dùng màu.</span>
+                                    <span class="attribute-errors" th:if="${#fields.hasErrors('maMauHex')}" th:errors="*{maMauHex}"></span>
+                                </div>
+                                <div class="attribute-field">
+                                    <label for="valueOrder">Thứ tự</label>
+                                    <input id="valueOrder" type="number" th:field="*{thuTu}" min="0" required>
+                                    <span class="attribute-errors" th:if="${#fields.hasErrors('thuTu')}" th:errors="*{thuTu}"></span>
+                                </div>
+                                <label class="attribute-option full-width">
+                                    <input id="valueActive" type="checkbox" th:field="*{kichHoat}">
+                                    <span><strong>Đang sử dụng</strong><br><span class="attribute-help">Có thể khôi phục lại sau; giá trị không bị xóa.</span></span>
+                                </label>
+                                <div class="attribute-actions full-width">
+                                    <button class="attribute-button attribute-primary" type="submit">
+                                        <span th:text="${valueDangSua} ? 'Lưu thay đổi' : 'Thêm giá trị'">Thêm giá trị</span>
+                                    </button>
+                                    <button class="attribute-button" type="button" data-dialog-close>Đóng</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </dialog>
+            </section>
+        </section>
+
+        <dialog th:if="${activeTab == 'definitions'}" id="attributeFormDialog" class="attribute-dialog" aria-labelledby="attributeFormTitle"
+                th:attr="data-open-on-load=${formMo},data-edit-id=${dangSua ? form.id : ''}">
+            <div class="attribute-dialog-panel">
+                <header class="attribute-dialog-header">
+                    <div>
+                        <h2 id="attributeFormTitle" th:text="${dangSua} ? 'Chỉnh sửa thuộc tính' : 'Thêm thuộc tính'">Thêm thuộc tính</h2>
+                        <p>Nhập thông tin thuộc tính. Mã thuộc tính không thể đổi sau khi tạo.</p>
+                    </div>
+                    <button class="attribute-dialog-close" type="button" data-dialog-close aria-label="Đóng biểu mẫu">×</button>
+                </header>
+                <div class="attribute-dialog-content">
+                    <form id="attributeDefinitionForm" class="attribute-form" th:object="${form}"
+                          th:action="${dangSua} ? @{/admin/thuoc-tinh-bien-the/sua/{id}(id=${form.id})} : @{/admin/thuoc-tinh-bien-the/tao}"
+                          th:attr="data-create-action=@{/admin/thuoc-tinh-bien-the/tao}"
+                          method="post">
+                        <ul th:if="${#fields.hasGlobalErrors()}" class="attribute-errors" role="alert">
+                            <li th:each="error : ${#fields.globalErrors()}" th:text="${error}">Dữ liệu chưa hợp lệ.</li>
+                        </ul>
+                        <div class="attribute-field">
+                            <label for="attributeCode">Mã thuộc tính</label>
+                            <input id="attributeCode" type="text" th:field="*{maThuocTinh}" maxlength="80"
+                                   pattern="[A-Za-z][A-Za-z0-9_-]{0,79}" th:disabled="${dangSua}"
+                                   aria-describedby="attributeCodeHelp" placeholder="Để trống để tự tạo">
+                            <span class="attribute-help" id="attributeCodeHelp"
+                                  th:text="${dangSua} ? 'Mã đã tạo không thể thay đổi.' : 'Để trống để tự tạo mã từ tên. Mã chỉ gồm chữ, số, “-” hoặc “_” và bắt đầu bằng chữ.'">Để trống để tự tạo mã từ tên.</span>
+                            <span class="attribute-errors" th:if="${#fields.hasErrors('maThuocTinh')}" th:errors="*{maThuocTinh}"></span>
+                        </div>
+                        <input id="attributeCodeHidden" type="hidden" name="maThuocTinh"
+                               th:value="*{maThuocTinh}" th:disabled="${!dangSua}">
+                        <div class="attribute-field">
+                            <label for="attributeName">Tên thuộc tính <span aria-hidden="true">*</span></label>
+                            <input id="attributeName" type="text" th:field="*{tenThuocTinh}" maxlength="120" required>
+                            <span class="attribute-errors" th:if="${#fields.hasErrors('tenThuocTinh')}" th:errors="*{tenThuocTinh}"></span>
+                        </div>
+                        <div class="attribute-options" aria-label="Trạng thái và metadata tích hợp tương lai">
+                            <label class="attribute-option">
+                                <input type="checkbox" th:field="*{kichHoat}"
+                                       th:disabled="${dangSua and (#strings.toLowerCase(form.maThuocTinh) == 'mausac' or #strings.toLowerCase(form.maThuocTinh) == 'kichthuoc')}">
+                                <span><strong>Đang sử dụng</strong><br><span class="attribute-help">Có thể ngừng và khôi phục mà không xóa dữ liệu. Màu sắc và kích thước luôn được giữ hoạt động.</span></span>
+                            </label>
+                            <label class="attribute-option">
+                                <input type="checkbox" th:field="*{anhHuongHinhAnh}">
+                                <span><strong>Ảnh hưởng chọn ảnh SKU (tích hợp sau)</strong><br><span class="attribute-help">Hiện chỉ lưu metadata; chưa ảnh hưởng hiển thị hoặc ảnh dự phòng.</span></span>
+                            </label>
+                        </div>
+                        <div class="attribute-actions">
+                            <button class="attribute-button attribute-primary" type="submit">
+                                <span th:text="${dangSua} ? 'Lưu thay đổi' : 'Tạo thuộc tính'">Tạo thuộc tính</span>
+                            </button>
+                            <button class="attribute-button" type="button" data-dialog-close>Đóng</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+
+        <dialog th:if="${activeTab == 'definitions'}" id="attributeOrderDialog" class="attribute-dialog attribute-order-dialog" aria-labelledby="attributeOrderDialogTitle"
+                aria-describedby="attributeOrderDialogDescription">
+            <div class="attribute-dialog-panel">
+                <header class="attribute-dialog-header">
+                    <div>
+                        <h2 id="attributeOrderDialogTitle">Xác nhận thay đổi thứ tự</h2>
+                        <p id="attributeOrderDialogDescription">Kiểm tra vị trí đã lưu và vị trí mới trước khi lưu.</p>
+                    </div>
+                    <button class="attribute-dialog-close" type="button" data-dialog-close aria-label="Đóng xác nhận">×</button>
+                </header>
+                <div class="attribute-dialog-content">
+                    <div class="attribute-comparison-grid">
+                        <section class="attribute-comparison-panel" aria-labelledby="attributeSavedOrderTitle">
+                            <h3 id="attributeSavedOrderTitle">Đã lưu</h3>
+                            <div class="attribute-confirm-table-wrap" role="region" aria-label="Thứ tự đã lưu, có thể cuộn" tabindex="0">
+                                <table class="attribute-confirm-table">
+                                    <thead><tr><th scope="col">Vị trí</th><th scope="col">Thuộc tính</th></tr></thead>
+                                    <tbody id="attributeSavedOrderRows"></tbody>
+                                </table>
+                            </div>
+                        </section>
+                        <section class="attribute-comparison-panel" aria-labelledby="attributeNewOrderTitle">
+                            <h3 id="attributeNewOrderTitle">Thứ tự mới</h3>
+                            <div class="attribute-confirm-table-wrap" role="region" aria-label="Thứ tự mới, có thể cuộn" tabindex="0">
+                                <table class="attribute-confirm-table">
+                                    <thead><tr><th scope="col">Vị trí</th><th scope="col">Thuộc tính</th></tr></thead>
+                                    <tbody id="attributeNewOrderRows"></tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+                <footer class="attribute-dialog-footer">
+                    <button class="attribute-button" type="button" data-dialog-close>Hủy</button>
+                    <button id="confirmAttributeOrder" class="attribute-button attribute-primary" type="button">Xác nhận lưu thứ tự</button>
+                </footer>
+            </div>
+        </dialog>
+    </th:block>
+</th:block>
+<script>
+    (() => {
+        const colorPicker = document.getElementById("valueColorPicker");
+        const colorInput = document.getElementById("valueColor");
+        const validHex = /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+        const pickerHex = hex => {
+            const digits = hex.slice(1);
+            if (digits.length === 3 || digits.length === 4) {
+                return `#${[...digits.slice(0, 3)].map(digit => digit + digit).join("")}`;
+            }
+            return `#${digits.slice(0, 6)}`;
+        };
+        const syncColorPicker = value => {
+            const hex = value.trim();
+            colorPicker.value = validHex.test(hex) ? pickerHex(hex) : "#ffffff";
+        };
+        if (colorPicker && colorInput) {
+            syncColorPicker(colorInput.value);
+            colorInput.addEventListener("input", () => syncColorPicker(colorInput.value));
+            colorPicker.addEventListener("input", () => {
+                colorInput.value = colorPicker.value.toUpperCase();
+            });
+        }
+
+        const list = document.querySelector("[data-attribute-order-list]");
+        const rows = () => list ? [...list.querySelectorAll("tr[data-attribute-id]")] : [];
+        const dialogReturnFocus = new WeakMap();
+        document.querySelectorAll("dialog").forEach(dialog => dialog.addEventListener("close", () => {
+            const opener = dialogReturnFocus.get(dialog);
+            if (opener && opener.isConnected) opener.focus();
+            dialogReturnFocus.delete(dialog);
+        }));
+        const openDialog = (dialog, opener, focusTarget) => {
+            dialogReturnFocus.set(dialog, opener);
+            dialog.showModal();
+            if (focusTarget) focusTarget.focus();
+        };
+        document.querySelectorAll("[data-dialog-close]").forEach(button => button.addEventListener("click", () => {
+            button.closest("dialog").close();
+        }));
+        if (list) {
+        const formDialog = document.getElementById("attributeFormDialog");
+        const createButton = document.getElementById("openAttributeCreate");
+        const definitionForm = document.getElementById("attributeDefinitionForm");
+        const focusForm = () => {
+            const field = formDialog.querySelector('input:not([type="hidden"]):not([readonly]):not([disabled])');
+            (field || formDialog.querySelector("button")).focus();
+        };
+        const resetFormForCreate = () => {
+            definitionForm.reset();
+            definitionForm.action = definitionForm.dataset.createAction;
+            document.getElementById("attributeFormTitle").textContent = "Thêm thuộc tính";
+            definitionForm.querySelector('button[type="submit"] span').textContent = "Tạo thuộc tính";
+
+            const codeInput = document.getElementById("attributeCode");
+            const hiddenCode = document.getElementById("attributeCodeHidden");
+            codeInput.disabled = false;
+            codeInput.value = "";
+            hiddenCode.value = "";
+            hiddenCode.disabled = true;
+            document.getElementById("attributeCodeHelp").textContent =
+                "Để trống để tự tạo mã từ tên. Mã chỉ gồm chữ, số, “-” hoặc “_” và bắt đầu bằng chữ.";
+            definitionForm.querySelector('[name="tenThuocTinh"]').value = "";
+
+            const active = definitionForm.querySelector('[name="kichHoat"]');
+            const image = definitionForm.querySelector('[name="anhHuongHinhAnh"]');
+            active.disabled = false;
+            active.checked = true;
+            image.disabled = false;
+            image.checked = false;
+            definitionForm.querySelectorAll(".attribute-errors").forEach(error => {
+                error.textContent = "";
+                error.hidden = true;
+            });
+            document.querySelector(".attribute-alert.error")?.setAttribute("hidden", "");
+        };
+        createButton.addEventListener("click", () => {
+            resetFormForCreate();
+            openDialog(formDialog, createButton);
+            focusForm();
+        });
+        if (formDialog.dataset.openOnLoad === "true") {
+            const editOpener = rows().find(row => row.dataset.attributeId === formDialog.dataset.editId)
+                ?.querySelector("[data-edit-link]");
+            openDialog(formDialog, editOpener || createButton);
+            focusForm();
+        }
+        const search = document.getElementById("attributeSearch");
+        const searchStatus = document.getElementById("attributeSearchStatus");
+        const tableWrap = document.querySelector(".attribute-table-wrap");
+        let searchTimeout;
+        const normalize = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .replace(/đ/g, "d").toLocaleLowerCase("vi").trim();
+        search.addEventListener("input", () => {
+            window.clearTimeout(searchTimeout);
+            rows().forEach(row => row.classList.remove("attribute-search-match"));
+            const query = normalize(search.value);
+            if (!query) {
+                searchStatus.textContent = "";
+                return;
+            }
+            const match = rows().find(row =>
+                normalize(row.dataset.attributeName).includes(query)
+                || normalize(row.dataset.attributeCode).includes(query));
+            if (!match) {
+                searchStatus.textContent = `Không tìm thấy thuộc tính khớp với “${search.value.trim()}”.`;
+                return;
+            }
+            searchStatus.textContent = `Đã tìm thấy ${match.dataset.attributeName} (${match.dataset.attributeCode}).`;
+            match.classList.add("attribute-search-match");
+            const wrapRect = tableWrap.getBoundingClientRect();
+            const rowRect = match.getBoundingClientRect();
+            tableWrap.scrollTo({
+                top: Math.max(0, tableWrap.scrollTop + rowRect.top - wrapRect.top - 48),
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+            });
+            searchTimeout = window.setTimeout(() => match.classList.remove("attribute-search-match"), 1800);
+        });
+
+        const orderForm = document.getElementById("attributeOrderForm");
+        const orderDialog = document.getElementById("attributeOrderDialog");
+        const savedComparisonRows = document.getElementById("attributeSavedOrderRows");
+        const newComparisonRows = document.getElementById("attributeNewOrderRows");
+        const saveButton = document.getElementById("saveAttributeOrder");
+        const resetButton = document.getElementById("resetAttributeOrder");
+        const orderStatus = document.getElementById("attributeOrderStatus");
+        const savedIds = rows().map(row => row.dataset.attributeId);
+        let pointerGesture = null;
+        let allowOrderSubmit = false;
+        const orderChanged = () => rows().some((row, index) => row.dataset.attributeId !== savedIds[index]);
+        const updateButtons = () => {
+            rows().forEach((row, index, all) => {
+                row.querySelector('[data-move="up"]').disabled = index === 0;
+                row.querySelector('[data-move="down"]').disabled = index === all.length - 1;
+            });
+            const changed = orderChanged();
+            saveButton.disabled = !changed;
+            resetButton.disabled = !changed;
+        };
+        const announcePosition = row => {
+            orderStatus.textContent = orderChanged()
+                ? `${row.dataset.attributeName} ở vị trí ${rows().indexOf(row) + 1}. Thứ tự chưa được lưu.`
+                : "Thứ tự đã trở về như đã lưu; không có thay đổi.";
+        };
+        const renderOrderComparison = () => {
+            const rowById = new Map(rows().map(row => [row.dataset.attributeId, row]));
+            const fillRows = (target, ids) => target.replaceChildren(...ids.map((id, index) => {
+                const row = rowById.get(id);
+                const comparisonRow = document.createElement("tr");
+                const positionCell = document.createElement("td");
+                positionCell.textContent = String(index + 1);
+                const nameCell = document.createElement("td");
+                nameCell.append(document.createTextNode(row.dataset.attributeName));
+                const code = document.createElement("code");
+                code.className = "attribute-confirm-code";
+                code.textContent = row.dataset.attributeCode;
+                nameCell.appendChild(code);
+                comparisonRow.append(positionCell, nameCell);
+                return comparisonRow;
+            }));
+            fillRows(savedComparisonRows, savedIds);
+            fillRows(newComparisonRows, rows().map(row => row.dataset.attributeId));
+        };
+
+        list.addEventListener("click", event => {
+            const button = event.target.closest("[data-move]");
+            const row = button && button.closest("tr[data-attribute-id]");
+            if (!row) return;
+            if (button.dataset.move === "up" && row.previousElementSibling) {
+                list.insertBefore(row, row.previousElementSibling);
+            } else if (button.dataset.move === "down" && row.nextElementSibling) {
+                list.insertBefore(row.nextElementSibling, row);
+            }
+            updateButtons();
+            announcePosition(row);
+        });
+        resetButton.addEventListener("click", () => {
+            const rowById = new Map(rows().map(row => [row.dataset.attributeId, row]));
+            savedIds.forEach(id => list.appendChild(rowById.get(id)));
+            updateButtons();
+            orderStatus.textContent = "Chưa có thay đổi thứ tự.";
+        });
+        const finishPointerGesture = (event, navigate) => {
+            if (!pointerGesture || pointerGesture.pointerId !== event.pointerId) return;
+            const gesture = pointerGesture;
+            pointerGesture = null;
+            gesture.row.classList.remove("dragging");
+            if (gesture.reordered) {
+                updateButtons();
+                announcePosition(gesture.row);
+            } else if (navigate && !gesture.moved && gesture.link) {
+                window.location.href = gesture.link.href;
+            }
+        };
+        list.addEventListener("pointerdown", event => {
+            const row = event.target.closest("tr[data-attribute-id]");
+            if (!row) return;
+            if (event.pointerType !== "mouse" || event.button !== 0 || !event.isPrimary) return;
+            const link = row.querySelector("a[data-values-link]");
+            const action = event.target.closest("button,input,select,textarea,form,a:not([data-values-link]),[role='button'],[role='link'],[tabindex]:not([tabindex='-1']),[contenteditable]:not([contenteditable='false'])");
+            if (action && row.contains(action) && action !== link) return;
+            pointerGesture = {
+                row,
+                link,
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                moved: false,
+                reordered: false
+            };
+            // Capture on the stationary list: the dragged row is reparented within it.
+            list.setPointerCapture?.(event.pointerId);
+            event.preventDefault();
+        });
+        list.addEventListener("pointermove", event => {
+            const gesture = pointerGesture;
+            if (!gesture || gesture.pointerId !== event.pointerId) return;
+            if (!gesture.moved && Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > 5) {
+                gesture.moved = true;
+                gesture.row.classList.add("dragging");
+            }
+            if (!gesture.moved) return;
+            const listRect = list.getBoundingClientRect();
+            if (event.clientX < listRect.left || event.clientX > listRect.right
+                || event.clientY < listRect.top || event.clientY > listRect.bottom) return;
+            const currentRows = rows();
+            const remainingRows = currentRows.filter(row => row !== gesture.row);
+            const before = remainingRows.find(row => {
+                const rect = row.getBoundingClientRect();
+                return event.clientY < rect.top + rect.height / 2;
+            }) || null;
+            const currentIndex = currentRows.indexOf(gesture.row);
+            const nextIndex = before ? remainingRows.indexOf(before) : remainingRows.length;
+            if (currentIndex === nextIndex) return;
+            list.insertBefore(gesture.row, before);
+            gesture.reordered = true;
+        });
+        list.addEventListener("pointerup", event => finishPointerGesture(event, true));
+        list.addEventListener("pointercancel", event => finishPointerGesture(event, false));
+        list.addEventListener("lostpointercapture", event => finishPointerGesture(event, false));
+        orderForm.addEventListener("submit", event => {
+            if (allowOrderSubmit) {
+                allowOrderSubmit = false;
+                return;
+            }
+            event.preventDefault();
+            if (!orderChanged()) return;
+            renderOrderComparison();
+            openDialog(orderDialog, saveButton, orderDialog.querySelector(".attribute-dialog-footer [data-dialog-close]"));
+        });
+        document.getElementById("confirmAttributeOrder").addEventListener("click", () => {
+            orderDialog.close();
+            allowOrderSubmit = true;
+            orderForm.requestSubmit(saveButton);
+        });
+        updateButtons();
+        }
+
+        const valueDialog = document.getElementById("valueFormDialog");
+        if (valueDialog) {
+            const valueForm = document.getElementById("attributeValueForm");
+            const valueCreateButtons = document.querySelectorAll("[data-value-create]");
+            const resetValueForm = () => {
+                valueForm.reset();
+                valueForm.action = valueForm.dataset.createAction;
+                document.getElementById("valueFormTitle").textContent = "Thêm giá trị thuộc tính";
+                valueForm.querySelector('button[type="submit"] span').textContent = "Thêm giá trị";
+                document.getElementById("valueName").value = "";
+                document.getElementById("valueColor").value = "";
+                syncColorPicker("");
+                document.getElementById("valueOrder").value = "0";
+                document.getElementById("valueActive").checked = true;
+                valueForm.querySelectorAll(".attribute-errors").forEach(error => {
+                    error.textContent = "";
+                    error.hidden = true;
+                });
+                document.querySelector(".attribute-alert.error")?.setAttribute("hidden", "");
+            };
+            valueCreateButtons.forEach(button => button.addEventListener("click", () => {
+                resetValueForm();
+                openDialog(valueDialog, button, document.getElementById("valueName"));
+            }));
+            if (valueDialog.dataset.openOnLoad === "true") {
+                openDialog(valueDialog, document.getElementById("openValueCreate"),
+                    valueDialog.querySelector('input:not([type="hidden"]):not([disabled])'));
+            }
+        }
+    })();
+</script>
+</body>
+</html>

@@ -3,40 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chỉnh sửa Vai trò | SIMPLAIN STORE</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Chỉnh sửa vai trò — Simplain Studio</title>
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: var(--font-sans); }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-slate-800 flex flex-col min-h-screen">
-
-    <!-- Top Announcement Bar -->
-    <div class="bg-slate-900 text-slate-300 text-xs py-2 text-center font-medium tracking-wide">
-        Hệ thống Quản trị SIMPLAIN STORE &bull; Cập nhật thông tin Vai trò
-    </div>
-
-    <!-- Thanh Menu Điều hướng Đa Chức năng dùng chung -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('vai-tro')}"></div>
-
-    <!-- Main Container -->
-    <main class="lg:pl-64 flex-grow w-full p-4 sm:p-6 lg:p-8">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::vaiTroDetailContent}, 'vai-tro')}">
+    <th:block th:fragment="vaiTroDetailContent">
+    <div class="hr-admin-page hr-role-detail">
         <div class="max-w-3xl mx-auto space-y-6">
 
             <!-- Card Chỉnh sửa -->
-            <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
+            <div class="hr-detail-card bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-8 space-y-6">
 
-                <div class="flex items-center justify-between border-b border-slate-100 pb-5">
+                <div class="hr-detail-header flex items-center justify-between border-b border-slate-100 pb-5">
                     <div class="flex items-center gap-3.5">
-                        <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-lg font-bold shadow-xs">
-                            <i class="fa-solid fa-shield-halved"></i>
-                        </div>
                         <div>
                             <span class="text-[10px] font-bold uppercase tracking-wider text-blue-700 bg-blue-50 border border-blue-100 px-2.5 py-0.5 rounded-full inline-block mb-1">Cập nhật Vai trò</span>
-                            <h1 class="text-xl font-black text-slate-900 tracking-tight" th:text="'Chỉnh sửa: ' + ${vaiTro.tenVaiTro}">Chỉnh sửa Vai trò</h1>
-                            <p class="text-xs text-slate-500 font-medium mt-0.5">ID vai trò: <span class="font-mono font-bold text-slate-700" th:text="${vaiTro.id}">1</span></p>
+                            <h1 class="hr-detail-title text-xl font-black text-slate-900 tracking-tight" th:text="'Chỉnh sửa: ' + ${vaiTro.tenVaiTro}">Chỉnh sửa Vai trò</h1>
+                            <p class="hr-detail-meta text-xs text-slate-500 font-medium mt-0.5">ID vai trò: <span class="font-mono font-bold text-slate-700" th:text="${vaiTro.id}">1</span></p>
                         </div>
                     </div>
                     <a href="/admin/vai-tro/hien-thi" class="btn-outline font-bold text-xs px-3.5 py-2 rounded-xl flex items-center gap-1.5 shadow-xs transition">
@@ -46,8 +38,7 @@
                 </div>
 
                 <!-- Thẻ cảnh báo số nhân viên đang sử dụng -->
-                <div th:if="${soNhanVien > 0}" class="p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start text-xs text-amber-900 shadow-xs">
-                    <i class="fa-solid fa-users text-sm mr-2.5 mt-0.5 text-amber-600 flex-shrink-0"></i>
+                <div th:if="${soNhanVien > 0}" class="hr-alert-warning p-4 rounded-2xl bg-amber-50 border border-amber-200 flex items-start text-xs text-amber-900 shadow-xs">
                     <div>
                         <span class="font-bold">LƯU Ý RÀNG BUỘC (US03):</span>
                         Đang có <strong th:text="${soNhanVien}">1</strong> nhân viên trong hệ thống được gán vai trò này. Vai trò này KHÔNG THỂ xóa vĩnh viễn cho đến khi tất cả nhân viên được chuyển sang vai trò khác.
@@ -55,13 +46,13 @@
                 </div>
 
                 <!-- Alert Thông báo Lỗi -->
-                <div th:if="${thongBaoLoi}" class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center shadow-xs">
+                <div th:if="${thongBaoLoi}" class="hr-alert p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center shadow-xs">
                     <i class="fa-solid fa-circle-exclamation text-sm mr-2 text-rose-500"></i>
                     <span th:text="${thongBaoLoi}"></span>
                 </div>
 
                 <!-- Form cập nhật -->
-                <form th:action="@{'/admin/vai-tro/sua/' + ${vaiTro.id}}" th:object="${vaiTroRequest}" method="post" class="space-y-4">
+                <form th:action="@{'/admin/vai-tro/sua/' + ${vaiTro.id}}" th:object="${vaiTroRequest}" method="post" class="hr-detail-form space-y-4">
                     
                     <input type="hidden" th:field="*{id}">
 
@@ -153,7 +144,8 @@
                                         </div>
                                         <div class="text-xs min-w-0">
                                             <div class="font-bold text-slate-800 flex items-center gap-1.5">
-                                                <i th:class="${cn.icon} + ' text-blue-600 text-[11px]'"></i>
+                                                <i th:if="${cn.icon != null and !#strings.contains(cn.icon, 'user') and !#strings.contains(cn.icon, 'shield')}"
+                                                   th:class="${cn.icon} + ' text-blue-600 text-[11px]'"></i>
                                                 <span th:text="${cn.tenChucNang}">Tên chức năng</span>
                                             </div>
                                             <p class="text-[10px] text-slate-500 mt-0.5 leading-snug" th:text="${cn.moTa}">Mô tả chức năng</p>
@@ -193,7 +185,9 @@
 
             </div>
         </div>
-    </main>
+    </div>
+    </th:block>
+    </th:block>
 
 </body>
 </html>

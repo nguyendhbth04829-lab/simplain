@@ -7,6 +7,8 @@
     <title th:text="${sanPham.tenSanPham + ' | SIMPLAIN STORE'}">Chi tiết sản phẩm | SIMPLAIN STORE</title>
     <!-- Tailwind CSS CDN -->
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
+    <link rel="stylesheet" th:href="@{/css/image-gallery-viewer.css(v=6)}">
+    <script th:src="@{/js/image-gallery-viewer.js(v=5)}" defer></script>
     <!-- Font Awesome 6 -->
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
     <style>
@@ -212,8 +214,11 @@
                     <img id="anhChinhDisplay"
                          th:src="${anhChinhHienThi}"
                          th:alt="${sanPham.tenSanPham}"
+                         role="button" tabindex="0" data-image-gallery-trigger
+                         th:attr="data-gallery-src=${anhChinhHienThi},data-gallery-title=${sanPham.tenSanPham},aria-label=${'Mở thư viện ảnh ' + sanPham.tenSanPham}"
+                         title="Mở thư viện ảnh"
                          th:classappend="${vUrl != null and !#strings.isEmpty(vUrl)} ? 'hidden' : ''"
-                         class="w-full h-full object-contain max-h-[620px] transition-all duration-300 group-hover:scale-105 z-10 bg-neutral-100">
+                         class="w-full h-full object-contain max-h-[620px] transition-all duration-300 group-hover:scale-105 z-10 bg-neutral-100 cursor-zoom-in focus-visible:outline focus-visible:outline-3 focus-visible:outline-blue-500">
 
                     <!-- Nút Chuyển Lùi (Prev) -->
                     <button type="button"
@@ -947,6 +952,11 @@
                     title: 'Ảnh đại diện'
                 });
             }
+            if (mainImg) {
+                mainImg.dataset.galleryItems = JSON.stringify(danhSachTatCaMedia
+                    .filter(media => media.type === 'image')
+                    .map(media => ({src: media.url, title: media.title || 'Ảnh sản phẩm', alt: media.title || 'Ảnh sản phẩm'})));
+            }
 
             // 4. Mặc định: Nếu có Video thì xem Video đầu tiên; Nếu không thì xem Ảnh đầu tiên
             if (danhSachTatCaMedia.length > 0 && danhSachTatCaMedia[0].type === 'video') {
@@ -1026,6 +1036,13 @@
             // 2. Hiển thị ảnh sản phẩm với hiệu ứng mượt
             const img = document.getElementById('anhChinhDisplay');
             if (img) {
+                img.dataset.gallerySrc = imgSrc;
+                if (!danhSachTatCaMedia.some(media => media.type === 'image' && media.url === imgSrc)) {
+                    danhSachTatCaMedia.push({type: 'image', url: imgSrc, title: img.alt || 'Ảnh sản phẩm'});
+                }
+                img.dataset.galleryItems = JSON.stringify(danhSachTatCaMedia
+                    .filter(media => media.type === 'image')
+                    .map(media => ({src: media.url, title: media.title || 'Ảnh sản phẩm', alt: media.title || 'Ảnh sản phẩm'})));
                 img.classList.remove('hidden');
                 img.classList.add('opacity-40');
                 setTimeout(() => {

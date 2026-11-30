@@ -31,6 +31,8 @@ public interface HinhAnhRepository extends JpaRepository<HinhAnh, Long> {
 
     List<HinhAnh> findByMaSanPhamIdInAndMaBienTheIdIsNullOrderByLaAnhDaiDienDescThuTuAscIdAsc(List<Long> maSanPhamIds);
 
+    List<HinhAnh> findByMaSanPhamIdInOrderByLaAnhDaiDienDescThuTuAscIdAsc(List<Long> maSanPhamIds);
+
     /**
      * Lấy danh sách hình ảnh cấp sản phẩm theo thứ tự hiển thị.
      */

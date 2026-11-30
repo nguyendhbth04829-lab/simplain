@@ -156,6 +156,9 @@ public class NhanVienService {
         if (!jwtUtil.validateToken(token)) {
             throw new IllegalArgumentException("JWT Token quản trị không hợp lệ hoặc đã hết hạn");
         }
+        if (!"NHAN_VIEN".equals(jwtUtil.extractAllClaims(token).get("userType"))) {
+            throw new IllegalArgumentException("JWT Token không phải là phiên đăng nhập nhân viên");
+        }
 
         String username = jwtUtil.extractSubject(token);
         NhanVien nhanVien = nhanVienRepository.findByTenDangNhap(username)
@@ -166,6 +169,9 @@ public class NhanVienService {
         }
 
         VaiTro vaiTro = nhanVien.getVaiTro();
+        if (vaiTro == null || (vaiTro.getTrangThai() != null && vaiTro.getTrangThai() == 0)) {
+            throw new IllegalStateException("Vai trò của nhân viên không hợp lệ hoặc đã bị vô hiệu hóa");
+        }
         List<String> danhSachQuyen = layDanhSachQuyenTheoVaiTro(vaiTro);
 
         return XacThucNhanVienResponse.builder()

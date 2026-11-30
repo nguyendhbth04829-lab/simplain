@@ -2,141 +2,291 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đăng nhập CMS | SIMPLAIN STORE - Hệ thống Quản trị</title>
-    <!-- Tailwind CSS CDN -->
-    <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
-    <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Đăng nhập quản trị | Simplain</title>
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        :root {
+            color-scheme: light;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: #172033;
+            background: #fff;
+            font-synthesis: none;
+            text-rendering: optimizeLegibility;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            display: grid;
+            grid-template-rows: 1fr auto;
+            background: #fff;
+        }
+
+        .brand {
+            position: absolute;
+            top: 20px;
+            left: clamp(20px, 5vw, 64px);
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border: 1px solid #d9dee7;
+            border-radius: 8px;
+            color: #111827;
+            text-decoration: none;
+        }
+
+        .brand-mark {
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .store-link {
+            position: absolute;
+            top: 18px;
+            right: clamp(20px, 5vw, 64px);
+            display: inline-flex;
+            align-items: center;
+            min-height: 36px;
+            padding: 0 12px;
+            border: 1px solid #d9dee7;
+            border-radius: 7px;
+            background: #fff;
+            color: #172033;
+            font-size: 13px;
+            font-weight: 550;
+            text-decoration: none;
+        }
+
+        .store-link:hover {
+            border-color: #aeb9c8;
+            background: #f8fafc;
+        }
+
+        main {
+            display: grid;
+            place-items: center;
+            padding: 80px 20px 48px;
+            background: #fff;
+        }
+
+        .login-content {
+            width: min(100%, 360px);
+        }
+
+        .heading {
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0;
+            color: #172033;
+            font-size: 24px;
+            font-weight: 680;
+            letter-spacing: -.035em;
+            line-height: 1.25;
+        }
+
+        .intro {
+            margin: 8px 0 0;
+            color: #657287;
+            font-size: 14px;
+            line-height: 1.55;
+            text-align: center;
+        }
+
+        .notice {
+            margin: 0 0 22px;
+            padding: 12px 14px;
+            border: 1px solid #f1c7c7;
+            border-radius: 8px;
+            background: #fff7f7;
+            color: #9c2929;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .notice.success {
+            border-color: #b9e3ce;
+            background: #f3fbf6;
+            color: #236344;
+        }
+
+        form { display: grid; gap: 22px; }
+
+        .field { display: grid; gap: 8px; }
+
+        label {
+            color: #344156;
+            font-size: 13px;
+            font-weight: 620;
+        }
+
+        input {
+            width: 100%;
+            min-height: 46px;
+            padding: 0 13px;
+            border: 1px solid #cbd4e0;
+            border-radius: 7px;
+            outline: none;
+            background: #fff;
+            color: #172033;
+            font: inherit;
+            font-size: 14px;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+
+        input::placeholder { color: #8b97a8; }
+
+        input:hover { border-color: #a8b5c6; }
+
+        input:focus {
+            border-color: #1769e0;
+            box-shadow: 0 0 0 3px rgb(23 105 224 / 17%);
+        }
+
+        input[aria-invalid="true"] { border-color: #bd3434; }
+
+        .password-wrap { position: relative; }
+
+        .password-wrap input { padding-right: 68px; }
+
+        .password-toggle {
+            position: absolute;
+            inset: 0 8px 0 auto;
+            min-width: 48px;
+            padding: 0 7px;
+            border: 0;
+            background: transparent;
+            color: #1769e0;
+            font: inherit;
+            font-size: 12px;
+            font-weight: 650;
+            cursor: pointer;
+        }
+
+        button:focus-visible, a:focus-visible {
+            outline: 3px solid rgb(23 105 224 / 35%);
+            outline-offset: 3px;
+        }
+
+        .field-error {
+            margin: 0;
+            color: #a72c2c;
+            font-size: 12px;
+            line-height: 1.45;
+        }
+
+        .submit-button {
+            min-height: 46px;
+            margin-top: 3px;
+            border: 1px solid #1769e0;
+            border-radius: 7px;
+            background: #1769e0;
+            color: #fff;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 650;
+            cursor: pointer;
+            transition: background-color .15s ease, border-color .15s ease;
+        }
+
+        .submit-button:hover {
+            border-color: #1256bb;
+            background: #1256bb;
+        }
+
+        .submit-button:active { background: #10499e; }
+
+        footer {
+            padding: 20px;
+            color: #8490a0;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        @media (max-width: 480px) {
+            .brand { top: 16px; left: 16px; }
+            .store-link { top: 14px; right: 16px; }
+            main { padding: 72px 20px 32px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { transition-duration: .01ms !important; }
+        }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-neutral-800 flex flex-col min-h-screen">
+<body>
+    <a class="brand" th:href="@{/cua-hang}" aria-label="Simplain">
+        <span class="brand-mark" aria-hidden="true">S</span>
+    </a>
+    <a class="store-link" th:href="@{/cua-hang}">Quay lại cửa hàng</a>
 
-    <!-- Header CMS (Xanh Than & Trắng) -->
-    <header class="border-b border-slate-800 bg-[#0a192f]">
-        <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <span class="text-xl font-black tracking-widest uppercase text-white">SIMPLAIN<span class="text-blue-500">.</span></span>
-                <span class="text-[10px] font-bold bg-blue-600 text-white px-2 py-0.5 rounded tracking-wider uppercase shadow-xs shadow-blue-500/30">CMS PORTAL</span>
+    <main>
+        <section class="login-content" aria-labelledby="login-title">
+            <div class="heading">
+                <h1 id="login-title">Đăng nhập quản trị</h1>
+                <p class="intro">Dành cho nhân viên và quản trị viên Simplain.</p>
             </div>
-            <div class="flex items-center space-x-4 text-xs font-medium">
-                <a href="/cua-hang" class="text-slate-300 hover:text-white transition flex items-center gap-1.5 font-semibold">
-                    <i class="fa-solid fa-store text-xs text-blue-400"></i>
-                    <span>Cửa hàng Simplain</span>
-                </a>
+
+            <div class="notice" th:if="${loiKhoaTaiKhoan != null}" role="alert" aria-live="polite">
+                <strong>Tài khoản chưa thể đăng nhập.</strong>
+                <span th:text="${loiKhoaTaiKhoan}"></span>
             </div>
-        </div>
-    </header>
-
-    <!-- Main Content -->
-    <main class="flex-grow flex items-center justify-center py-12 px-4">
-        <div class="w-full max-w-md">
-
-            <!-- Card Đăng nhập CMS (Trắng & Xanh Than Tinh Tế) -->
-            <div class="bg-white rounded-3xl shadow-xl border border-slate-200 p-8 sm:p-10">
-
-                <div class="text-center mb-8">
-                    <div class="w-14 h-14 bg-[#0a192f] text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-700 shadow-md">
-                        <i class="fa-solid fa-shield-halved text-2xl"></i>
-                    </div>
-                    <h1 class="text-2xl font-black uppercase tracking-tight text-[#0f172a]">Đăng nhập Quản trị</h1>
-                    <p class="text-xs text-slate-500 mt-1">Cổng đăng nhập dành riêng cho Ban Quản trị &amp; Nhân viên SIMPLAIN</p>
-                </div>
-
-                <!-- Alert Thông báo tài khoản bị khóa -->
-                <div th:if="${loiKhoaTaiKhoan != null}" class="mb-5 p-4 rounded-xl bg-red-50 border border-red-200 flex items-start text-red-800 text-xs shadow-xs animate-pulse">
-                    <i class="fa-solid fa-lock text-base mr-3 mt-0.5 text-red-600 flex-shrink-0"></i>
-                    <div>
-                        <span class="font-bold block text-red-700">TRUY CẬP BỊ TỪ CHỐI</span>
-                        <span th:text="${loiKhoaTaiKhoan}"></span>
-                    </div>
-                </div>
-
-                <!-- Alert Thông báo lỗi thông thường -->
-                <div th:if="${loiDangNhap != null and loiKhoaTaiKhoan == null}" class="mb-5 p-3.5 rounded-xl bg-red-50 border border-red-200 flex items-start text-red-800 text-xs">
-                    <i class="fa-solid fa-circle-exclamation text-sm mr-2.5 mt-0.5 text-red-600 flex-shrink-0"></i>
-                    <span th:text="${loiDangNhap}"></span>
-                </div>
-
-                <!-- Alert Thông báo khi đăng xuất -->
-                <div th:if="${param.dangXuat}" class="mb-5 p-3.5 rounded-xl bg-slate-100 border border-slate-300 flex items-start text-slate-800 text-xs">
-                    <i class="fa-solid fa-circle-check text-sm mr-2.5 mt-0.5 text-emerald-600 flex-shrink-0"></i>
-                    <span>Bạn đã đăng xuất phiên quản trị CMS thành công.</span>
-                </div>
-
-                <!-- Form Đăng nhập CMS -->
-                <form th:object="${dangNhapRequest}" th:action="@{/admin/dang-nhap}" method="post" class="space-y-4">
-                    
-                    <!-- Tên đăng nhập -->
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                            Tên đăng nhập / Mã nhân viên / Email <span class="text-red-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                                <i class="fa-solid fa-user-shield text-sm"></i>
-                            </span>
-                            <input type="text" th:field="*{tenDangNhap}" placeholder="Nhập username, mã nhân viên hoặc email..."
-                                   class="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none text-sm transition">
-                        </div>
-                        <p class="text-red-500 text-xs mt-1" th:if="${#fields.hasErrors('tenDangNhap')}" th:errors="*{tenDangNhap}"></p>
-                    </div>
-
-                    <!-- Mật khẩu -->
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                            Mật khẩu <span class="text-red-500">*</span>
-                        </label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                                <i class="fa-solid fa-key text-sm"></i>
-                            </span>
-                            <input type="password" id="matKhauCms" th:field="*{matKhau}" placeholder="Nhập mật khẩu CMS..."
-                                   class="w-full pl-10 pr-10 py-3 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none text-sm transition">
-                            <button type="button" onclick="togglePasswordCms()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-[#0f172a]">
-                                <i class="fa-regular fa-eye text-xs" id="iconEyeCms"></i>
-                            </button>
-                        </div>
-                        <p class="text-red-500 text-xs mt-1" th:if="${#fields.hasErrors('matKhau')}" th:errors="*{matKhau}"></p>
-                    </div>
-
-                    <!-- Nút Đăng nhập -->
-                    <button type="submit"
-                            class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 px-4 rounded-xl uppercase tracking-wider text-sm transition duration-200 shadow-md shadow-blue-500/25 mt-4 flex items-center justify-center cursor-pointer">
-                        <i class="fa-solid fa-arrow-right-to-bracket mr-2 text-xs"></i>
-                        <span>ĐĂNG NHẬP HỆ THỐNG CMS</span>
-                    </button>
-                </form>
-
-                <!-- Hướng dẫn tài khoản demo có sẵn -->
-                <div class="mt-6 pt-5 border-t border-neutral-200 text-[11px] text-neutral-500 space-y-1">
-                    <span class="font-bold text-neutral-800 block uppercase tracking-wider">Tài khoản thử nghiệm hệ thống:</span>
-                    <p>&bull; Quản trị viên: <code class="bg-neutral-100 px-1.5 py-0.5 rounded text-neutral-800 font-mono font-semibold">superadmin</code> / <code class="bg-neutral-100 px-1.5 py-0.5 rounded text-neutral-800 font-mono font-semibold">hashed_pass_123</code></p>
-                    <p>&bull; Chăm sóc khách hàng: <code class="bg-neutral-100 px-1.5 py-0.5 rounded text-neutral-800 font-mono font-semibold">cskh_01</code> / <code class="bg-neutral-100 px-1.5 py-0.5 rounded text-neutral-800 font-mono font-semibold">hashed_pass_456</code></p>
-                </div>
-
+            <div class="notice" th:if="${loiDangNhap != null and loiKhoaTaiKhoan == null}" role="alert" aria-live="polite"
+                 th:text="${loiDangNhap}"></div>
+            <div class="notice success" th:if="${param.dangXuat}" role="status" aria-live="polite">
+                Bạn đã đăng xuất khỏi phiên quản trị.
             </div>
-            
-            <p class="text-center text-[11px] text-neutral-400 mt-6">
-                &copy; 2026 SIMPLAIN STORE. Hệ thống Quản trị Phân quyền Role-based CMS.
-            </p>
-        </div>
+
+            <form th:object="${dangNhapRequest}" th:action="@{/admin/dang-nhap}" method="post">
+                <input type="hidden" name="redirect" th:value="${redirect}">
+
+                <div class="field">
+                    <label for="tenDangNhap">Tên đăng nhập, mã nhân viên hoặc email</label>
+                    <input id="tenDangNhap" type="text" th:field="*{tenDangNhap}"
+                           autocomplete="username" placeholder="Nhập thông tin đăng nhập"
+                           th:attr="aria-invalid=${#fields.hasErrors('tenDangNhap')}, aria-describedby=${#fields.hasErrors('tenDangNhap') ? 'tenDangNhap-error' : null}">
+                    <p class="field-error" id="tenDangNhap-error" role="alert"
+                       th:if="${#fields.hasErrors('tenDangNhap')}" th:errors="*{tenDangNhap}"></p>
+                </div>
+
+                <div class="field">
+                    <label for="matKhau">Mật khẩu</label>
+                    <div class="password-wrap">
+                        <input id="matKhau" type="password" th:field="*{matKhau}"
+                               autocomplete="current-password" placeholder="Nhập mật khẩu"
+                               th:attr="aria-invalid=${#fields.hasErrors('matKhau')}, aria-describedby=${#fields.hasErrors('matKhau') ? 'matKhau-error' : null}">
+                        <button class="password-toggle" id="password-toggle" type="button"
+                                aria-controls="matKhau" aria-pressed="false" onclick="togglePassword()">
+                            <span id="password-toggle-label">Hiện</span>
+                        </button>
+                    </div>
+                    <p class="field-error" id="matKhau-error" role="alert"
+                       th:if="${#fields.hasErrors('matKhau')}" th:errors="*{matKhau}"></p>
+                </div>
+
+                <button class="submit-button" type="submit">Đăng nhập</button>
+            </form>
+        </section>
     </main>
 
+    <footer>&copy; 2026 Simplain. Khu vực dành riêng cho nhân viên.</footer>
+
     <script>
-        function togglePasswordCms() {
-            const pwd = document.getElementById('matKhauCms');
-            const icon = document.getElementById('iconEyeCms');
-            if (pwd.type === 'password') {
-                pwd.type = 'text';
-                icon.classList.remove('fa-eye');
-                icon.classList.add('fa-eye-slash');
-            } else {
-                pwd.type = 'password';
-                icon.classList.remove('fa-eye-slash');
-                icon.classList.add('fa-eye');
-            }
+        function togglePassword() {
+            const password = document.getElementById('matKhau');
+            const button = document.getElementById('password-toggle');
+            const label = document.getElementById('password-toggle-label');
+            const visible = password.type === 'password';
+            password.type = visible ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(visible));
+            label.textContent = visible ? 'Ẩn' : 'Hiện';
         }
     </script>
 </body>

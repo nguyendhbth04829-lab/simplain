@@ -41,7 +41,7 @@
                        class="px-3 py-2 rounded-xl transition">
                         Tất cả sản phẩm
                     </a>
-                    <a th:each="dm, iter : ${danhSachDanhMuc}"
+                    <a th:each="dm, iter : ${danhSachDanhMucGoc}"
                        th:if="${iter.index < 4}"
                        th:href="@{/cua-hang(maDanhMucId=${dm.id})}"
                        th:text="${dm.tenDanhMuc}"
@@ -647,7 +647,7 @@
                                            th:checked="${maDanhMucId != null and maDanhMucId == dm.id}"
                                            onchange="this.form.submit()"
                                            class="accent-blue-600">
-                                    <span th:text="${dm.maDanhMucCha != null ? '↳ ' + dm.tenDanhMuc : dm.tenDanhMuc}">Áo Polo Nam</span>
+                                     <span th:text="${dm.duongDanPhanCap}">Thời trang › Nam › Áo Polo</span>
                                 </span>
                             </label>
                         </div>

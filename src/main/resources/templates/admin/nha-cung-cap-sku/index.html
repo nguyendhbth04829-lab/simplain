@@ -9,6 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <th:block th:replace="~{admin/nha-cung-cap-sku/content :: styles}"></th:block>
+    <link rel="stylesheet" th:href="@{/css/image-gallery-viewer.css(v=6)}">
     <style>
         #cfToast{position:fixed;right:20px;bottom:20px;z-index:1000;display:none;padding:9px 15px;border-radius:6px;background:#0f172a;color:#fff;font-size:12.5px;font-weight:500;box-shadow:0 8px 20px rgba(0,0,0,.2)}
     </style>
@@ -25,6 +26,7 @@
         window.cfToastTimer=setTimeout(()=>element.style.display='none',3200);
     }
 </script>
+<script th:src="@{/js/image-gallery-viewer.js(v=5)}"></script>
 <th:block th:replace="~{admin/nha-cung-cap-sku/content :: scripts}"></th:block>
 </body>
 </html>

@@ -15,6 +15,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.util.UriComponentsBuilder;
 import vn.fpoly.simplain.dto.ThemNhanhBienTheRequest;
 import vn.fpoly.simplain.entity.BienTheSanPham;
 import vn.fpoly.simplain.service.BienTheSanPhamService;
@@ -23,7 +24,9 @@ import vn.fpoly.simplain.service.MauSacService;
 import vn.fpoly.simplain.service.SanPhamService;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -61,38 +64,60 @@ public class BienTheSanPhamController {
     }
 
     /**
-     * Hiển thị danh sách biến thể SKU có phân trang, tìm kiếm và lọc theo sản phẩm, màu sắc, kích thước, trạng thái.
+     * Hiển thị danh sách SKU có phân trang, tìm kiếm và lọc theo sản phẩm, catalog options, trạng thái.
      */
     @GetMapping("/hien-thi")
     public String hienThi(Model model,
                           @RequestParam(defaultValue = "0") Integer page,
+                          @RequestParam(defaultValue = "6") Integer size,
                           @RequestParam(required = false) String tuKhoa,
                           @RequestParam(required = false) Long maSanPhamId,
-                          @RequestParam(required = false) Long maMauSacId,
-                          @RequestParam(required = false) Long maKichThuocId,
+                          @RequestParam(name = "thuocTinhOptionLoc", required = false) List<Long> thuocTinhOptionLoc,
                           @RequestParam(required = false) Boolean kichHoat) {
         if (page == null || page < 0) {
             page = 0;
         }
-        int size = 6;
+        size = Math.max(1, Math.min(10, size == null ? 6 : size));
+        Map<String, Long> selectedAttributeFilters = bienTheService.chuanHoaThuocTinhLoc(thuocTinhOptionLoc);
+        List<Long> selectedOptionIds = new ArrayList<>(selectedAttributeFilters.values());
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<BienTheSanPham> bienThePage = bienTheService.layDanhSachPhanTrang(
-                tuKhoa, maSanPhamId, maMauSacId, maKichThuocId, kichHoat, pageable);
+                tuKhoa, maSanPhamId, selectedOptionIds, kichHoat, pageable);
+
+        var listSanPham = sanPhamService.layTatCaKemAnhDaiDien();
+        Map<Long, String> anhSanPhamTheoId = new HashMap<>();
+        listSanPham.forEach(product -> anhSanPhamTheoId.put(product.getId(), product.getAnhDaiDienUrl()));
+        bienThePage.getContent().forEach(sku ->
+                sku.setAnhSanPhamUrl(anhSanPhamTheoId.get(sku.getMaSanPhamId())));
 
         model.addAttribute("listBienThe", bienThePage.getContent());
         model.addAttribute("pageData", bienThePage);
-        model.addAttribute("listSanPham", sanPhamService.layTatCa());
+        model.addAttribute("listSanPham", listSanPham);
+        model.addAttribute("tenSanPhamLoc", listSanPham.stream()
+                .filter(product -> maSanPhamId != null && maSanPhamId.equals(product.getId()))
+                .map(product -> product.getTenSanPham()).findFirst().orElse(null));
         model.addAttribute("listMauSac", mauSacService.layTatCa());
         model.addAttribute("listKichThuoc", kichThuocService.layTatCa());
-        model.addAttribute("listThuocTinhBienThe", bienTheService.layDanhSachThuocTinhTuyChinh());
 
         if (!model.containsAttribute("bienThe")) {
             BienTheSanPham formMacDinh = new BienTheSanPham();
             if (maSanPhamId != null) {
                 formMacDinh.setMaSanPhamId(maSanPhamId);
             }
+            formMacDinh.setGiaBan(null);
+            formMacDinh.setGiaGoc(BigDecimal.ZERO);
+            formMacDinh.setSoLuong(0);
+            formMacDinh.setKichHoat(true);
             model.addAttribute("bienThe", formMacDinh);
         }
+        napThuocTinhSku(model, Map.of());
+        BienTheSanPham form = (BienTheSanPham) model.getAttribute("bienThe");
+        Map<String, Long> optionsToRender = new LinkedHashMap<>();
+        if (form != null && form.getGiaTriThuocTinhOptionIds() != null) {
+            optionsToRender.putAll(form.getGiaTriThuocTinhOptionIds());
+        }
+        optionsToRender.putAll(selectedAttributeFilters);
+        napThuocTinhTaoSku(model, optionsToRender);
 
         model.addAttribute("tongBienThe", bienTheService.demTongBienThe());
         model.addAttribute("tongTonKho", bienTheService.tinhTongTonKho());
@@ -100,14 +125,30 @@ public class BienTheSanPhamController {
         model.addAttribute("tongHinhAnh", bienTheService.demTongHinhAnh());
 
         model.addAttribute("page", page);
+        model.addAttribute("pageSize", size);
         model.addAttribute("totalPages", bienThePage.getTotalPages());
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("maSanPhamLoc", maSanPhamId);
-        model.addAttribute("maMauSacLoc", maMauSacId);
-        model.addAttribute("maKichThuocLoc", maKichThuocId);
+        model.addAttribute("thuocTinhOptionLoc", selectedOptionIds);
         model.addAttribute("kichHoatLoc", kichHoat);
+        model.addAttribute("previousPageUrl", lienKetTrangSku(page - 1, size, tuKhoa, maSanPhamId,
+                selectedOptionIds, kichHoat));
+        model.addAttribute("nextPageUrl", lienKetTrangSku(page + 1, size, tuKhoa, maSanPhamId,
+                selectedOptionIds, kichHoat));
 
         return "admin/bien-the/hien-thi";
+    }
+
+    private String lienKetTrangSku(int targetPage, int size, String tuKhoa, Long maSanPhamId,
+                                   List<Long> selectedOptionIds, Boolean kichHoat) {
+        UriComponentsBuilder link = UriComponentsBuilder.fromPath("/admin/bien-the/hien-thi")
+                .queryParam("page", targetPage)
+                .queryParam("size", size);
+        if (tuKhoa != null) link.queryParam("tuKhoa", tuKhoa);
+        if (maSanPhamId != null) link.queryParam("maSanPhamId", maSanPhamId);
+        selectedOptionIds.forEach(optionId -> link.queryParam("thuocTinhOptionLoc", optionId));
+        if (kichHoat != null) link.queryParam("kichHoat", kichHoat);
+        return link.build().encode().toUriString();
     }
 
     /**
@@ -118,12 +159,17 @@ public class BienTheSanPhamController {
                       BindingResult result,
                       @RequestParam(value = "filesAnh", required = false) MultipartFile[] filesAnh,
                       @RequestParam(value = "duongDanAnhUrl", required = false) String duongDanAnhUrl,
-                      Model model,
-                      RedirectAttributes redirectAttributes,
-                      @RequestParam(defaultValue = "0") Integer page) {
+                       Model model,
+                       RedirectAttributes redirectAttributes,
+                       @RequestParam(defaultValue = "0") Integer page,
+                       @RequestParam(defaultValue = "6") Integer size,
+                       @RequestParam(defaultValue = "3") Integer wizardStep,
+                      @RequestParam(required = false) Long maSanPhamLoc) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu biến thể SKU chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
-            return hienThi(model, page, null, null, null, null, null);
+            model.addAttribute("wizardStep", result.hasFieldErrors("maSanPhamId") ? 1
+                    : result.hasFieldErrors("maMauSacId") || result.hasFieldErrors("maKichThuocId") ? 2 : wizardStep);
+            return hienThi(model, page, size, null, maSanPhamLoc, null, null);
         }
 
         try {
@@ -134,7 +180,12 @@ public class BienTheSanPhamController {
             return "redirect:/admin/bien-the/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
-            return hienThi(model, page, null, null, null, null, null);
+            String message = e.getMessage();
+            int step = message != null && message.contains("Sản phẩm") ? 1
+                    : message != null && (message.contains("Giá bán") || message.contains("Mã SKU")
+                    || message.contains("Mã vạch") || message.contains("tồn kho") || message.contains("Giá gốc")) ? 3 : 2;
+            model.addAttribute("wizardStep", step);
+            return hienThi(model, page, size, null, maSanPhamLoc, null, null);
         }
     }
 
@@ -151,7 +202,7 @@ public class BienTheSanPhamController {
             model.addAttribute("listSanPham", sanPhamService.layTatCa());
             model.addAttribute("listMauSac", mauSacService.layTatCa());
             model.addAttribute("listKichThuoc", kichThuocService.layTatCa());
-            model.addAttribute("listThuocTinhBienThe", bienTheService.layDanhSachThuocTinhTuyChinh());
+            napThuocTinhEditSku(model, bt.getGiaTriThuocTinhOptionIds());
             return "admin/bien-the/view";
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
@@ -259,17 +310,21 @@ public class BienTheSanPhamController {
     /**
      * Đổi nhanh trạng thái Kích hoạt (Đang mở bán / Tạm ngừng) của biến thể SKU.
      */
-    @GetMapping("/doi-trang-thai")
-    public String doiTrangThai(@RequestParam Long id, RedirectAttributes redirectAttributes) {
+    @PostMapping("/doi-trang-thai")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> doiTrangThai(@RequestParam Long id) {
         try {
             BienTheSanPham bt = bienTheService.doiTrangThai(id);
-            String trangThaiText = Boolean.TRUE.equals(bt.getKichHoat()) ? "ĐANG MỞ BÁN" : "TẠM NGỪNG";
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Đã chuyển trạng thái biến thể SKU [" + bt.getMaSku() + "] sang: " + trangThaiText);
+            return ResponseEntity.ok(Map.of(
+                    "kichHoat", Boolean.TRUE.equals(bt.getKichHoat()),
+                    "maSku", bt.getMaSku() == null ? "" : bt.getMaSku()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    e.getMessage() == null ? "Không thể cập nhật trạng thái SKU." : e.getMessage()));
         } catch (Exception e) {
-            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("message", "Không thể cập nhật trạng thái SKU."));
         }
-        return "redirect:/admin/bien-the/hien-thi";
     }
 
     /**
@@ -290,18 +345,53 @@ public class BienTheSanPhamController {
         model.addAttribute("listSanPham", sanPhamService.layTatCa());
         model.addAttribute("listMauSac", mauSacService.layTatCa());
         model.addAttribute("listKichThuoc", kichThuocService.layTatCa());
-        model.addAttribute("listThuocTinhBienThe", bienTheService.layDanhSachThuocTinhTuyChinh());
+        Map<String, Long> linkedOptions = Map.of();
         if (bienTheId != null) {
             try {
                 BienTheSanPham hienTai = bienTheService.layTheoId(bienTheId);
+                linkedOptions = hienTai.getGiaTriThuocTinhOptionIds();
                 BienTheSanPham formModel = (BienTheSanPham) model.getAttribute("bienThe");
                 if (formModel != null) {
                     formModel.setDanhSachHinhAnh(hienTai.getDanhSachHinhAnh());
                     formModel.setAnhDaiDienUrl(hienTai.getAnhDaiDienUrl());
+                    Map<String, Long> submittedOptions = new HashMap<>(
+                            formModel.getGiaTriThuocTinhOptionIds() == null
+                                    ? Map.of() : formModel.getGiaTriThuocTinhOptionIds());
+                    hienTai.getGiaTriThuocTinhOptionIds().forEach((code, valueId) -> {
+                        if (!submittedOptions.containsKey(code)) submittedOptions.put(code, valueId);
+                    });
+                    formModel.setGiaTriThuocTinhOptionIds(submittedOptions);
                 }
             } catch (Exception ignored) {
             }
         }
+        napThuocTinhEditSku(model, linkedOptions);
+    }
+
+    private void napThuocTinhSku(Model model, Map<String, Long> linkedOptions) {
+        var definitions = bienTheService.layThuocTinhTuyChonSku();
+        model.addAttribute("listThuocTinhTuyChon", definitions);
+        model.addAttribute("giaTriThuocTinhTuyChon",
+                bienTheService.layGiaTriTuyChonSku(definitions, linkedOptions));
+    }
+
+    private void napThuocTinhEditSku(Model model, Map<String, Long> linkedOptions) {
+        var definitions = bienTheService.layThuocTinhTaoSku().stream()
+                .filter(definition -> !"mauSac".equalsIgnoreCase(definition.getMaThuocTinh())
+                        && !"kichThuoc".equalsIgnoreCase(definition.getMaThuocTinh()))
+                .toList();
+        model.addAttribute("listThuocTinhTuyChon", definitions);
+        model.addAttribute("giaTriThuocTinhTuyChon",
+                bienTheService.layGiaTriTuyChonSku(definitions, linkedOptions));
+    }
+
+    private void napThuocTinhTaoSku(Model model, Map<String, Long> selectedOptions) {
+        var definitions = bienTheService.layThuocTinhTaoSku();
+        var valuesByAttribute = bienTheService.layGiaTriTaoSku(definitions, selectedOptions);
+        model.addAttribute("listThuocTinhTaoSku", definitions);
+        model.addAttribute("giaTriThuocTinhTaoSku", valuesByAttribute);
+        model.addAttribute("coNhomThuocTinhTaoSku",
+                valuesByAttribute.values().stream().anyMatch(values -> values != null && !values.isEmpty()));
     }
 
     /**
@@ -336,22 +426,30 @@ public class BienTheSanPhamController {
     }
 
     /**
-     * API Tự động sinh mã SKU và Mã vạch Barcode theo Sản phẩm + Màu sắc + Kích thước.
-     * Endpoint: GET /admin/bien-the/api/sinh-ma?maSanPhamId=...&maMauSacId=...&maKichThuocId=...
+     * API sinh SKU từ sản phẩm và mọi catalog option đã chọn, kèm mã vạch Barcode.
+     * Option IDs use giaTriThuocTinhOptionIds[attributeCode]=catalogValueId.
      */
     @GetMapping("/api/sinh-ma")
     @ResponseBody
     public ResponseEntity<Map<String, String>> apiSinhMaTuDong(
             @RequestParam(required = false) Long maSanPhamId,
             @RequestParam(required = false) Long maMauSacId,
-            @RequestParam(required = false) Long maKichThuocId) {
-        String sku = bienTheService.sinhMaSkuTuDong(maSanPhamId, maMauSacId, maKichThuocId);
-        String barcode = bienTheService.sinhMaVachBarcodeTuDong(sku);
-
-        Map<String, String> res = new HashMap<>();
-        res.put("sku", sku);
-        res.put("barcode", barcode);
-        return ResponseEntity.ok(res);
+            @RequestParam(required = false) Long maKichThuocId,
+            @RequestParam Map<String, String> requestParameters) {
+        try {
+            Map<String, Long> selectedOptions = new HashMap<>();
+            requestParameters.forEach((name, value) -> {
+                String prefix = "giaTriThuocTinhOptionIds[";
+                if (!name.startsWith(prefix) || !name.endsWith("]") || value == null || value.isBlank()) return;
+                String code = name.substring(prefix.length(), name.length() - 1);
+                selectedOptions.put(code, Long.valueOf(value));
+            });
+            String sku = bienTheService.sinhMaSkuTheoThuocTinh(
+                    maSanPhamId, maMauSacId, maKichThuocId, selectedOptions);
+            return ResponseEntity.ok(Map.of("sku", sku, "barcode", bienTheService.sinhMaVachBarcodeTuDong(sku)));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
+        }
     }
 
     /**

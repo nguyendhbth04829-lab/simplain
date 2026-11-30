@@ -4,22 +4,81 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Sản phẩm | SIMPLAIN CMS</title>
-    <!-- Tailwind CSS CDN -->
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
-    <!-- Font Awesome 6 -->
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
+        .product-admin-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+        .product-admin-page .product-page-header { align-items: flex-start; }
+        .product-admin-page .product-page-title { color: var(--cf-text-primary); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+        .product-admin-page .product-page-subtitle { color: var(--cf-text-muted); font-size: 13px; }
+        .product-admin-page .product-filter-card,
+        .product-admin-page .product-table-card {
+            background: var(--cf-white);
+            border-color: var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+            box-shadow: none;
+        }
+        .product-admin-page .product-table-card th {
+            background: #fcfdfe;
+            border-bottom: 1px solid var(--cf-border);
+            color: var(--cf-text-muted);
+            font-weight: 600;
+        }
+        .product-admin-page .btn-navy, .product-admin-page .btn-black, .product-admin-page .btn-primary,
+        .product-page-modal .btn-navy, .product-page-modal .btn-black, .product-page-modal .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid var(--cf-blue) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-blue) !important;
+            color: #fff !important;
+            font-weight: 600;
+            box-shadow: none !important;
+            text-decoration: none;
+            transition: background .15s ease;
+        }
+        .product-admin-page .btn-navy:hover, .product-admin-page .btn-black:hover, .product-admin-page .btn-primary:hover,
+        .product-page-modal .btn-navy:hover, .product-page-modal .btn-black:hover, .product-page-modal .btn-primary:hover {
+            border-color: var(--cf-blue-hover) !important;
+            background: var(--cf-blue-hover) !important;
+            color: #fff !important;
+        }
+        .product-admin-page .btn-outline, .product-page-modal .btn-outline {
+            border: 1px solid var(--cf-border-dark) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-white) !important;
+            color: var(--cf-text-secondary) !important;
+            box-shadow: none !important;
+        }
+        .product-admin-page .btn-outline:hover, .product-page-modal .btn-outline:hover {
+            background: #f9fafb !important;
+            color: var(--cf-text-primary) !important;
+        }
+        .product-admin-page .error, .product-page-modal .error {
+            color: #ef4444;
+            font-size: 0.72rem;
+            font-weight: 600;
+            margin-top: 0.25rem;
+            display: block;
+        }
+        .product-page-modal { position: fixed; inset: 0; z-index: 1200; }
+        .product-page-modal:not(#modalZoomAnhList) > div {
+            border-color: var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+        }
+        @media (max-width: 640px) {
+            .product-admin-page .product-page-header { flex-direction: column; }
+            .product-admin-page .product-page-header > button { align-self: stretch; }
+        }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-neutral-800 flex flex-col min-h-screen">
-
-    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('san-pham')}"></div>
-
-    <!-- Main Content Area: Căn lề trái 64 (256px) tương ứng chiều rộng Sidebar -->
-    <main class="lg:pl-64 flex-grow p-4 sm:p-6 lg:p-8 space-y-6">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::productPageContent}, 'san-pham')}">
+    <th:block th:fragment="productPageContent">
+    <div class="product-admin-page">
 
         <!-- Thông báo Thành công / Lỗi -->
         <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
@@ -39,16 +98,16 @@
         </div>
 
         <!-- 1. PAGE HEADER: Title bên trái + Nút Đen "+ Thêm sản phẩm" bên phải -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="product-page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center text-lg border border-neutral-800">
                     <i class="fa-solid fa-shirt"></i>
                 </div>
                 <div>
-                    <h1 class="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
+                    <h1 class="product-page-title text-xl sm:text-2xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
                         <span>Quản lý sản phẩm</span>
                     </h1>
-                    <p class="text-xs text-neutral-500 mt-0.5">Quản lý danh mục hàng hóa, phân loại sản phẩm, chất liệu và form dáng</p>
+                    <p class="product-page-subtitle text-xs text-neutral-500 mt-0.5">Quản lý danh mục hàng hóa, phân loại sản phẩm, chất liệu và form dáng</p>
                 </div>
             </div>
 
@@ -62,7 +121,7 @@
         </div>
 
         <!-- 2. CARD BỘ LỌC TÌM KIẾM (Thu phóng được, giống chính xác ảnh thiết kế) -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
+        <div class="product-filter-card bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
             
             <!-- Tiêu đề bộ lọc có nút thu gọn -->
             <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleBoLoc()">
@@ -186,7 +245,7 @@
             </div>
 
             <!-- 3. DATA TABLE CARD: Bảng dữ liệu sản phẩm chuẩn theo ảnh giao diện mẫu -->
-            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="product-table-card bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
                 
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs border-collapse">
@@ -387,14 +446,12 @@
 
         </form>
 
-    </main>
-
     <!-- =========================================================================
          4. MODAL FORM: THÊM MỚI SẢN PHẨM (PHONG CÁCH POPUP CHUYÊN NGHIỆP)
          ========================================================================= -->
     <div id="modalThemSanPham"
          data-modal
-         class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+         class="product-page-modal fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
         
         <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col max-h-[90vh]">
             
@@ -473,7 +530,7 @@
                                 <option value="">-- Chọn danh mục --</option>
                                 <option th:each="dm : ${listDanhMuc}"
                                         th:value="${dm.id}"
-                                        th:text="${(dm.maDanhMucCha != null ? '↳ ' : '• ') + dm.tenDanhMuc}"></option>
+                                        th:text="${dm.duongDanPhanCap}"></option>
                             </select>
                             <span class="error" th:if="${#fields.hasErrors('maDanhMucId')}" th:errors="*{maDanhMucId}"></span>
                         </div>
@@ -687,7 +744,7 @@
          5. MODAL POPUP: QUẢN LÝ BỘ SƯU TẬP ẢNH SẢN PHẨM (ẢNH BÌA & ẢNH PHỤ CHUẨN SÀN TMĐT)
          ========================================================================= -->
     <div id="modalQuanLyAlbumAnh"
-         class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+         class="product-page-modal fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
         
         <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col max-h-[92vh]">
             
@@ -842,17 +899,66 @@
     </div>
 
     <!-- Modal Xem phóng to hình ảnh (Lightbox) -->
-    <div id="modalZoomAnhList" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4" onclick="dongZoomAnhList()">
+    <div id="modalZoomAnhList" class="product-page-modal fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4" onclick="dongZoomAnhList()">
         <div class="relative max-w-4xl max-h-[90vh] bg-transparent rounded-2xl overflow-hidden flex flex-col items-center" onclick="event.stopPropagation()">
             <button type="button" onclick="dongZoomAnhList()" class="absolute top-3 right-3 text-white bg-black/60 hover:bg-black p-2.5 rounded-full transition cursor-pointer z-10">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
-            <img id="imgZoomTargetList" src="" alt="Ảnh sản phẩm phóng to" class="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl">
+        <img id="imgZoomTargetList" src="" alt="Ảnh sản phẩm phóng to" class="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl">
         </div>
+    </div>
     </div>
 
     <!-- Script tương tác Modal & Helpers & Bulk Actions -->
     <script>
+        // The shell scrolls inside .cf-main; keep overlays under body so they cover the viewport.
+        ['modalThemSanPham', 'modalQuanLyAlbumAnh', 'modalZoomAnhList'].forEach(id => {
+            const modal = document.getElementById(id);
+            if (modal) document.body.appendChild(modal);
+        });
+
+        function toggleBoLoc() {
+            const content = document.getElementById('boLocContent');
+            const icon = document.getElementById('boLocIcon');
+            if (!content) return;
+            const dangMo = !content.classList.contains('hidden');
+            content.classList.toggle('hidden', dangMo);
+            if (icon) icon.className = dangMo
+                ? 'fa-solid fa-chevron-down text-xs text-slate-400'
+                : 'fa-solid fa-chevron-up text-xs text-slate-400';
+        }
+
+        let productPageModalZIndex = 1200;
+        function moModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            document.body.appendChild(modal);
+            modal.style.zIndex = String(++productPageModalZIndex);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function dongModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('[data-modal]').forEach(modal => {
+                    if (!modal.classList.contains('hidden')) {
+                        modal.classList.add('hidden');
+                        modal.classList.remove('flex');
+                        document.body.style.overflow = '';
+                    }
+                });
+            }
+        });
+
         // Xử lý Thao tác hàng loạt (Bulk Actions)
         function toggleSelectAll(masterCheckbox) {
             const checkboxes = document.querySelectorAll('.item-checkbox');
@@ -1085,6 +1191,8 @@
             if (title) title.innerText = tenSp || 'Bộ sưu tập hình ảnh';
 
             if (modal) {
+                document.body.appendChild(modal);
+                modal.style.zIndex = String(++productPageModalZIndex);
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
             }
@@ -1105,6 +1213,8 @@
             const modal = document.getElementById('modalZoomAnhList');
             if (img && modal) {
                 img.src = url;
+                document.body.appendChild(modal);
+                modal.style.zIndex = String(++productPageModalZIndex);
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
             }
@@ -1484,5 +1594,7 @@
         });
     </script>
 
+    </th:block>
+    </th:block>
 </body>
 </html>

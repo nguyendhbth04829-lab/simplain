@@ -48,6 +48,8 @@ public class SanPhamService {
     private final KichThuocRepository kichThuocRepository;
     private final ChatLieuRepository chatLieuRepository;
     private final FormDangRepository formDangRepository;
+    private final ThuocTinhBienTheRepository thuocTinhBienTheRepository;
+    private final BienTheSanPhamThuocTinhRepository bienTheSanPhamThuocTinhRepository;
     private final JdbcTemplate jdbcTemplate;
 
     @Autowired
@@ -60,6 +62,8 @@ public class SanPhamService {
                           KichThuocRepository kichThuocRepository,
                           ChatLieuRepository chatLieuRepository,
                           FormDangRepository formDangRepository,
+                          ThuocTinhBienTheRepository thuocTinhBienTheRepository,
+                          BienTheSanPhamThuocTinhRepository bienTheSanPhamThuocTinhRepository,
                           JdbcTemplate jdbcTemplate) {
         this.sanPhamRepository = sanPhamRepository;
         this.danhMucRepository = danhMucRepository;
@@ -70,6 +74,8 @@ public class SanPhamService {
         this.kichThuocRepository = kichThuocRepository;
         this.chatLieuRepository = chatLieuRepository;
         this.formDangRepository = formDangRepository;
+        this.thuocTinhBienTheRepository = thuocTinhBienTheRepository;
+        this.bienTheSanPhamThuocTinhRepository = bienTheSanPhamThuocTinhRepository;
         this.jdbcTemplate = jdbcTemplate;
     }
 
@@ -85,9 +91,13 @@ public class SanPhamService {
                                               Pageable pageable) {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
         String formDangChuan = (formDang != null && !formDang.isBlank()) ? formDang.trim() : null;
+        boolean locTheoDanhMuc = maDanhMucId != null;
+        List<Long> danhSachDanhMucId = locTheoDanhMuc
+                ? layDanhMucVaHauDue(maDanhMucId)
+                : List.of(-1L);
 
         Page<SanPham> pageData = sanPhamRepository.timKiemPhanTrang(
-                tuKhoaChuan, maDanhMucId, maBoSuuTapId, formDangChuan, kichHoat, pageable);
+                tuKhoaChuan, locTheoDanhMuc, danhSachDanhMucId, maBoSuuTapId, formDangChuan, kichHoat, pageable);
 
         lamGiauThongTinHienThi(pageData.getContent());
         return pageData;
@@ -147,22 +157,8 @@ public class SanPhamService {
             throw new IllegalArgumentException("Khoảng giá lọc không hợp lệ: 'Giá từ' không được lớn hơn 'Giá đến'!");
         }
 
-        // Hỗ trợ lọc theo Danh mục Cha hoặc Danh mục Con:
-        // Nếu khách hàng chọn 1 danh mục Cha, tự động lấy cả sản phẩm của danh mục Cha lẫn các danh mục Con trực thuộc
         boolean locTheoDanhMuc = (maDanhMucId != null);
-        List<Long> danhSachDanhMucId = new ArrayList<>();
-        if (locTheoDanhMuc) {
-            danhSachDanhMucId.add(maDanhMucId);
-            List<DanhMuc> danhMucCon = danhMucRepository.findByMaDanhMucChaOrderByThuTuHienThiAsc(maDanhMucId);
-            for (DanhMuc dmCon : danhMucCon) {
-                if (dmCon.getId() != null && !danhSachDanhMucId.contains(dmCon.getId())) {
-                    danhSachDanhMucId.add(dmCon.getId());
-                }
-            }
-        } else {
-            // Danh sách giả để tránh lỗi cú pháp IN () rỗng trên SQL Server khi locTheoDanhMuc = false
-            danhSachDanhMucId.add(-1L);
-        }
+        List<Long> danhSachDanhMucId = locTheoDanhMuc ? layDanhMucVaHauDue(maDanhMucId) : List.of(-1L);
 
         // Thiết lập tiêu chí sắp xếp trên Grid sản phẩm
         Sort sort = taoSortStorefront(sapXep);
@@ -182,6 +178,24 @@ public class SanPhamService {
 
         lamGiauThongTinHienThi(pageData.getContent());
         return pageData;
+    }
+
+    private List<Long> layDanhMucVaHauDue(Long danhMucId) {
+        List<DanhMuc> tatCa = danhMucRepository.findAll();
+        Map<Long, List<DanhMuc>> conTheoCha = tatCa.stream()
+                .filter(dm -> dm.getMaDanhMucCha() != null)
+                .collect(Collectors.groupingBy(DanhMuc::getMaDanhMucCha));
+        LinkedHashSet<Long> ids = new LinkedHashSet<>();
+        Deque<Long> canDuyet = new ArrayDeque<>();
+        canDuyet.add(danhMucId);
+        while (!canDuyet.isEmpty()) {
+            Long id = canDuyet.removeFirst();
+            if (!ids.add(id)) continue;
+            for (DanhMuc con : conTheoCha.getOrDefault(id, Collections.emptyList())) {
+                if (con.getId() != null && !ids.contains(con.getId())) canDuyet.addLast(con.getId());
+            }
+        }
+        return new ArrayList<>(ids);
     }
 
     private Sort taoSortStorefront(String sapXep) {
@@ -218,6 +232,10 @@ public class SanPhamService {
 
         Map<Long, KichThuoc> mapKichThuoc = kichThuocRepository.findAll().stream()
                 .collect(Collectors.toMap(KichThuoc::getId, k -> k, (a, b) -> a));
+        List<ThuocTinhBienThe> danhSachThuocTinh = thuocTinhBienTheRepository
+                .findByKichHoatTrueOrderByThuTuAscIdAsc().stream()
+                .filter(definition -> laThuocTinhLegacy(definition.getMaThuocTinh()))
+                .toList();
 
         for (SanPham sp : danhSachSanPham) {
             if (sp.getMaDanhMucId() != null) {
@@ -277,10 +295,26 @@ public class SanPhamService {
                         .build());
             }
             sp.setDanhSachHinhAnh(danhSachAnhSp);
+            sp.setDanhSachThuocTinhBienThe(danhSachThuocTinh);
 
             // Sắp xếp biến thể theo ID tăng dần để biến thể mặc định luôn ổn định
             List<BienTheSanPham> bienTheSapXep = new ArrayList<>(bienTheKichHoat);
             bienTheSapXep.sort(Comparator.comparing(BienTheSanPham::getId));
+            List<Long> bienTheIds = bienTheSapXep.stream().map(BienTheSanPham::getId).toList();
+            Map<Long, Map<String, String>> giaTriTheoSku = new HashMap<>();
+            Map<Long, Map<String, String>> maMauTheoSku = new HashMap<>();
+            if (!bienTheIds.isEmpty()) {
+                for (BienTheSanPhamThuocTinh value : bienTheSanPhamThuocTinhRepository.findByBienThe_IdIn(bienTheIds)) {
+                    Long skuId = value.getBienThe().getId();
+                    String code = value.getThuocTinh().getMaThuocTinh();
+                    if (!laThuocTinhLegacy(code)) continue;
+                    giaTriTheoSku.computeIfAbsent(skuId, ignored -> new LinkedHashMap<>()).put(code, value.getGiaTri());
+                    if (value.getMaMauHex() != null) {
+                        maMauTheoSku.computeIfAbsent(skuId, ignored -> new LinkedHashMap<>()).put(code, value.getMaMauHex());
+                    }
+                }
+            }
+            Map<Long, String> anhChinhTheoSku = new HashMap<>();
 
             // Tập hợp danh sách Màu sắc, Kích thước duy nhất và làm giàu từng biến thể SKU (US11)
             Map<Long, MauSac> mauDuyNhat = new LinkedHashMap<>();
@@ -311,18 +345,66 @@ public class SanPhamService {
                     bt.setMaKichThuoc("SIZE#" + bt.getMaKichThuocId());
                 }
 
+                Map<String, String> displayValues = new LinkedHashMap<>();
+                Map<String, String> displayColors = new LinkedHashMap<>();
+                for (ThuocTinhBienThe definition : danhSachThuocTinh) {
+                    String code = definition.getMaThuocTinh();
+                    String value = giaTriTheoSku.getOrDefault(bt.getId(), Map.of()).get(code);
+                    if (value == null && "mauSac".equalsIgnoreCase(code)) value = bt.getTenMauSac();
+                    if (value == null && "kichThuoc".equalsIgnoreCase(code)) value = bt.getTenKichThuoc();
+                    displayValues.put(code, value == null ? "" : value);
+
+                    String color = maMauTheoSku.getOrDefault(bt.getId(), Map.of()).get(code);
+                    if (color == null && "mauSac".equalsIgnoreCase(code) && laMaHexHopLe(bt.getMaMauHex())) {
+                        color = bt.getMaMauHex();
+                    }
+                    if (color != null && !color.isBlank()) displayColors.put(code, color);
+                }
+                bt.setGiaTriThuocTinh(displayValues);
+                bt.setMaMauGiaTriThuocTinh(displayColors);
+
                 List<HinhAnh> dsAnhBienThe = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bt.getId());
                 bt.setDanhSachHinhAnh(dsAnhBienThe);
-                if (!dsAnhBienThe.isEmpty() && dsAnhBienThe.get(0).getDuongDanAnh() != null && !dsAnhBienThe.get(0).getDuongDanAnh().isBlank()) {
-                    bt.setAnhDaiDienUrl(dsAnhBienThe.get(0).getDuongDanAnh());
-                } else {
-                    bt.setAnhDaiDienUrl(sp.getAnhDaiDienUrl());
+                String anhSku = dsAnhBienThe.stream().map(HinhAnh::getDuongDanAnh)
+                        .filter(url -> url != null && !url.isBlank()).findFirst().orElse(null);
+                bt.setAnhDaiDienUrl(anhSku);
+                if (anhSku != null) anhChinhTheoSku.put(bt.getId(), anhSku);
+            }
+            for (BienTheSanPham bt : bienTheSapXep) {
+                if (bt.getAnhDaiDienUrl() == null) {
+                    String fallback = chonAnhTheoMauSac(bt, bienTheSapXep, anhChinhTheoSku);
+                    bt.setAnhDaiDienUrl(fallback != null ? fallback : sp.getAnhDaiDienUrl());
                 }
             }
             sp.setDanhSachMauSac(new ArrayList<>(mauDuyNhat.values()));
             sp.setDanhSachKichThuoc(new ArrayList<>(sizeDuyNhat.values()));
             sp.setDanhSachBienThe(bienTheSapXep);
         }
+    }
+
+    // Called only after the exact SKU image is absent; current fallback uses fixed color IDs.
+    static String chonAnhTheoMauSac(BienTheSanPham target,
+                                    List<BienTheSanPham> variants,
+                                    Map<Long, String> exactImages) {
+        if (target == null || target.getMaMauSacId() == null || variants == null || exactImages == null) return null;
+        return variants.stream()
+                .filter(variant -> !Objects.equals(variant.getId(), target.getId()))
+                .filter(variant -> Objects.equals(variant.getMaMauSacId(), target.getMaMauSacId()))
+                .filter(variant -> exactImages.get(variant.getId()) != null
+                        && !exactImages.get(variant.getId()).isBlank())
+                .sorted(Comparator.comparing(BienTheSanPham::getId, Comparator.nullsLast(Long::compareTo)))
+                .map(variant -> exactImages.get(variant.getId()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static boolean laThuocTinhLegacy(String code) {
+        return "mauSac".equalsIgnoreCase(code) || "kichThuoc".equalsIgnoreCase(code);
+    }
+
+    private boolean laMaHexHopLe(String value) {
+        return value != null && value.trim().matches(
+                "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$");
     }
 
     /**
@@ -379,6 +461,36 @@ public class SanPhamService {
     @Transactional(readOnly = true)
     public List<SanPham> layTatCa() {
         return sanPhamRepository.findAll();
+    }
+
+    /**
+     * Lấy danh sách sản phẩm kèm ảnh đại diện để hiển thị bộ chọn SKU.
+     */
+    @Transactional(readOnly = true)
+    public List<SanPham> layTatCaKemAnhDaiDien() {
+        List<SanPham> sanPhams = sanPhamRepository.findAll();
+        if (sanPhams.isEmpty()) {
+            return sanPhams;
+        }
+
+        List<Long> sanPhamIds = sanPhams.stream().map(SanPham::getId).toList();
+        Map<Long, List<HinhAnh>> anhTheoSanPham = hinhAnhRepository
+                .findByMaSanPhamIdInOrderByLaAnhDaiDienDescThuTuAscIdAsc(sanPhamIds).stream()
+                .collect(Collectors.groupingBy(HinhAnh::getMaSanPhamId));
+
+        for (SanPham sanPham : sanPhams) {
+            List<HinhAnh> danhSachAnh = anhTheoSanPham.getOrDefault(sanPham.getId(), List.of());
+            HinhAnh anhDaiDien = danhSachAnh.stream()
+                    .filter(anh -> anh.getMaBienTheId() == null)
+                    .findFirst()
+                    .orElse(danhSachAnh.isEmpty() ? null : danhSachAnh.get(0));
+            sanPham.setAnhDaiDienUrl(anhDaiDien != null
+                    && anhDaiDien.getDuongDanAnh() != null
+                    && !anhDaiDien.getDuongDanAnh().isBlank()
+                    ? anhDaiDien.getDuongDanAnh()
+                    : ANH_MAC_DINH_STOREFRONT);
+        }
+        return sanPhams;
     }
 
     /**

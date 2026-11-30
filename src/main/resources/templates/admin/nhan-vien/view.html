@@ -3,36 +3,28 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chỉnh sửa Nhân viên | SIMPLAIN STORE</title>
-    <!-- Tailwind CSS CDN -->
+    <title>Chỉnh sửa nhân viên — Simplain Studio</title>
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: var(--font-sans); }
     </style>
 </head>
-<body class="bg-neutral-50 text-neutral-800 flex flex-col min-h-screen">
-
-    <!-- Top Announcement Bar -->
-    <div class="bg-black text-white text-xs py-2 text-center font-medium tracking-wide">
-        Hệ thống Quản trị SIMPLAIN STORE &bull; Cập nhật thông tin Nhân sự &amp; Phân quyền Vai trò
-    </div>
-
-    <!-- Thanh Menu Điều hướng Đa Chức năng dùng chung -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('nhan-vien')}"></div>
-
-    <!-- Main Container -->
-    <main class="lg:pl-64 flex-grow w-full p-4 sm:p-6 lg:p-8 bg-[#f8fafc]">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::nhanVienDetailContent}, 'nhan-vien')}">
+    <th:block th:fragment="nhanVienDetailContent">
+    <div class="hr-admin-page hr-employee-detail">
         <div class="w-full space-y-6">
 
         <!-- Card Thông tin & Form chỉnh sửa -->
-        <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-10 space-y-6">
+        <div class="hr-detail-card bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-10 space-y-6">
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-5 gap-4">
+            <div class="hr-detail-header flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-5 gap-4">
                 <div class="flex items-center space-x-4">
-                    <div class="w-14 h-14 rounded-2xl bg-slate-900 text-white flex items-center justify-center text-xl font-black shadow-sm">
-                        <span th:text="${#strings.substring(nhanVien.hoTen, 0, 1)}">N</span>
-                    </div>
                     <div>
                         <div class="flex items-center gap-2">
                             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full inline-block">Hồ sơ Nhân sự (US04)</span>
@@ -45,8 +37,8 @@
                                 Tạm ngưng
                             </span>
                         </div>
-                        <h1 class="text-2xl font-black text-slate-900 tracking-tight mt-1" th:text="${nhanVien.hoTen}">Họ và Tên Nhân Viên</h1>
-                        <p class="text-xs text-slate-500">
+                        <h1 class="hr-detail-title text-2xl font-black text-slate-900 tracking-tight mt-1" th:text="${nhanVien.hoTen}">Họ và Tên Nhân Viên</h1>
+                        <p class="hr-detail-meta text-xs text-slate-500">
                             Mã NV: <span class="font-mono font-bold text-slate-800" th:text="${nhanVien.maNhanVien}">NV001</span> &bull;
                             Username: <span class="font-mono font-bold text-slate-800" th:text="${nhanVien.tenDangNhap}">superadmin</span> &bull;
                             ID: <span class="font-mono" th:text="${nhanVien.id}">1</span>
@@ -65,13 +57,13 @@
             </div>
 
             <!-- Alert Thông báo Lỗi -->
-            <div th:if="${thongBaoLoi}" class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center">
+            <div th:if="${thongBaoLoi}" class="hr-alert p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center">
                 <i class="fa-solid fa-circle-exclamation text-base mr-2 text-red-500 flex-shrink-0"></i>
                 <span th:text="${thongBaoLoi}"></span>
             </div>
 
             <!-- Form cập nhật -->
-            <form th:action="@{'/admin/nhan-vien/sua/' + ${nhanVien.id}}" th:object="${nhanVienRequest}" method="post" class="space-y-5">
+            <form th:action="@{'/admin/nhan-vien/sua/' + ${nhanVien.id}}" th:object="${nhanVienRequest}" method="post" class="hr-detail-form space-y-5">
                 
                 <input type="hidden" th:field="*{id}">
 
@@ -149,7 +141,7 @@
                     <div class="relative">
                         <input type="password" id="inputMatKhauSua" th:field="*{matKhau}" placeholder="Để trống nếu không muốn đổi mật khẩu"
                                class="w-full pl-3.5 pr-9 py-2 rounded-lg border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-xs transition bg-white">
-                        <button type="button" onclick="togglePasswordVisibility('inputMatKhauSua', 'eyeSuaIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black">
+                        <button type="button" aria-label="Hiện hoặc ẩn mật khẩu" onclick="togglePasswordVisibility('inputMatKhauSua', 'eyeSuaIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black">
                             <i id="eyeSuaIcon" class="fa-regular fa-eye text-xs"></i>
                         </button>
                     </div>
@@ -193,7 +185,9 @@
 
         </div>
         </div>
-    </main>
+    </div>
+    </th:block>
+    </th:block>
 
     <script>
         function togglePasswordVisibility(inputId, iconId) {

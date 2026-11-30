@@ -8,16 +8,160 @@
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
     <!-- Font Awesome 6 -->
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
-        /* Hiệu ứng xoay chevron khi mở rộng */
-        .rotate-chevron { transform: rotate(180deg); }
-        /* Đường kẻ phân nhánh cây */
-        .tree-line-branch {
-            position: relative;
+        .category-admin-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; width: 100%; color: var(--cf-text-secondary); font-size: 14px; }
+        .category-admin-page .category-page-title { color: var(--cf-text-primary); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+        .category-admin-page .category-page-subtitle { color: var(--cf-text-muted); font-size: 13px; }
+        .category-admin-page .category-stat-card,
+        .category-admin-page .category-filter-card,
+        .category-admin-page .category-tree-card,
+        .category-admin-page .category-table-card {
+            border-color: var(--cf-border) !important;
+            border-radius: var(--cf-radius-lg) !important;
+            box-shadow: none !important;
         }
-        .tree-line-branch::before {
+        .category-admin-page .category-root-tag {
+            background: var(--cf-blue-soft) !important;
+            color: var(--cf-blue) !important;
+            border: 1px solid var(--cf-blue-border);
+        }
+        .category-admin-page .bg-blue-600 { background-color: var(--cf-blue) !important; }
+        .category-admin-page .text-blue-600 { color: var(--cf-blue) !important; }
+        .category-admin-page .border-blue-600 { border-color: var(--cf-blue) !important; }
+        .category-admin-page .hover\:bg-blue-700:hover { background-color: var(--cf-blue-hover) !important; }
+        .category-admin-page .category-view-tab {
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 12px;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius);
+            background: var(--cf-white);
+            color: var(--cf-text-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            transition: background .15s ease, color .15s ease, border-color .15s ease;
+        }
+        .category-admin-page .category-view-tab:hover { background: #f9fafb; color: var(--cf-text-primary); }
+        .category-admin-page .category-view-tab.active {
+            border-color: var(--cf-blue);
+            background: var(--cf-blue);
+            color: var(--cf-white);
+        }
+        .category-admin-page .btn-navy,
+        .category-admin-page .btn-black,
+        .category-admin-page .btn-primary,
+        .category-modal .btn-navy,
+        .category-modal .btn-black,
+        .category-modal .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid var(--cf-blue) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-blue) !important;
+            color: #fff !important;
+            font-weight: 600;
+            box-shadow: none !important;
+            text-decoration: none;
+            transition: background .15s ease;
+        }
+        .category-admin-page .btn-navy:hover,
+        .category-admin-page .btn-black:hover,
+        .category-admin-page .btn-primary:hover,
+        .category-modal .btn-navy:hover,
+        .category-modal .btn-black:hover,
+        .category-modal .btn-primary:hover {
+            border-color: var(--cf-blue-hover) !important;
+            background: var(--cf-blue-hover) !important;
+            color: #fff !important;
+        }
+        .category-admin-page .btn-outline,
+        .category-modal .btn-outline {
+            border: 1px solid var(--cf-border-dark) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-white) !important;
+            color: var(--cf-text-secondary) !important;
+            box-shadow: none !important;
+        }
+        .category-admin-page .btn-outline:hover,
+        .category-modal .btn-outline:hover { background: #f9fafb !important; color: var(--cf-text-primary) !important; }
+        .category-admin-page .error,
+        .category-modal .error { color: #ef4444; font-size: 12px; font-weight: 600; margin-top: .25rem; display: block; }
+        .category-admin-page .status-badge-active,
+        .category-admin-page .status-badge-inactive {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 8px;
+            border: 1px solid;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .category-admin-page .status-badge-toggle { cursor: pointer; font: inherit; }
+        .category-admin-page .status-badge-toggle:focus-visible { outline: 2px solid var(--cf-blue); outline-offset: 2px; }
+        .category-admin-page .status-badge-toggle:disabled { cursor: wait; opacity: .7; }
+        .category-admin-page .status-badge-active { border-color: var(--cf-green-border); background: var(--cf-green-soft); color: var(--cf-green); }
+        .category-admin-page .status-badge-inactive { border-color: var(--cf-border); background: #f3f4f6; color: var(--cf-text-muted); }
+        .category-admin-page .pulse-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+        .category-admin-page input[type="checkbox"],
+        .category-admin-page input[type="radio"] { accent-color: var(--cf-blue); }
+        .category-admin-page .category-table-card th {
+            background: #fcfdfe;
+            border-bottom: 1px solid var(--cf-border);
+            color: var(--cf-text-muted);
+            font-weight: 600;
+        }
+        .category-modal { position: fixed; inset: 0; z-index: 1200; }
+        .category-modal-panel {
+            max-height: calc(100vh - 32px);
+            max-height: calc(100dvh - 32px);
+            overflow-y: auto !important;
+            border-color: var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+        }
+        .category-modal-header { align-items: flex-start; gap: 16px; padding-top: 24px !important; padding-bottom: 20px !important; }
+        .category-modal-close {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            place-items: center;
+            margin-top: -4px;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+        .category-modal-close:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        .category-level-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .category-level-choice { min-width: 0; align-items: flex-start !important; }
+        .category-admin-page [class~="text-xs"], .category-modal [class~="text-xs"] { font-size: 13px !important; }
+        .category-admin-page [class~="text-sm"], .category-modal [class~="text-sm"] { font-size: 15px !important; }
+        .category-admin-page [class~="text-[10px]"], .category-modal [class~="text-[10px]"] { font-size: 11px !important; }
+        .category-admin-page [class~="text-[11px]"], .category-modal [class~="text-[11px]"] { font-size: 12px !important; }
+        .category-admin-page [class~="text-[12px]"], .category-modal [class~="text-[12px]"] { font-size: 13px !important; }
+        .category-admin-page [class~="text-[9px]"], .category-modal [class~="text-[9px]"] { font-size: 10px !important; }
+        .category-admin-page .category-input { border-color: var(--cf-border-dark); border-radius: var(--cf-radius) !important; }
+        .category-modal .category-input { border-color: var(--cf-border-dark); border-radius: var(--cf-radius) !important; }
+        .category-modal input[type="checkbox"],
+        .category-modal input[type="radio"] { accent-color: var(--cf-blue); }
+        .category-admin-page .category-input:focus {
+            border-color: var(--cf-blue) !important;
+            box-shadow: 0 0 0 2px rgba(0, 81, 195, .15) !important;
+            outline: none;
+        }
+        .category-modal .category-input:focus {
+            border-color: var(--cf-blue) !important;
+            box-shadow: 0 0 0 2px rgba(0, 81, 195, .15) !important;
+            outline: none;
+        }
+        .category-admin-page .tree-line-branch { position: relative; }
+        .category-admin-page .tree-line-branch::before {
             content: '';
             position: absolute;
             left: -20px;
@@ -26,14 +170,65 @@
             height: 2px;
             background-color: #cbd5e1;
         }
+        .category-tree-node { min-width: 0; }
+        .category-tree-card {
+            display: flex;
+            min-width: 0;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+            background: #fff;
+        }
+        .category-tree-card:hover { border-color: var(--cf-border-dark); background: #fcfdff; }
+        .category-tree-card.category-tree-match {
+            border-color: #f59e0b;
+            background: #fffbeb;
+            box-shadow: inset 3px 0 #f59e0b;
+        }
+        .category-tree-card.category-tree-match .category-tree-name { color: #b45309; }
+        .category-tree-main { display: flex; min-width: 0; align-items: center; gap: 10px; }
+        .category-tree-toggle {
+            display: grid;
+            width: 30px;
+            height: 30px;
+            flex: 0 0 30px;
+            place-items: center;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius);
+            background: #fff;
+            color: var(--cf-text-muted);
+        }
+        .category-tree-toggle:disabled { border-color: transparent; background: transparent; cursor: default; }
+        .category-tree-copy { min-width: 0; }
+        .category-tree-name { display: flex; min-width: 0; align-items: center; gap: 8px; color: var(--cf-text-primary); font-size: 14px; font-weight: 650; }
+        .category-tree-slug, .category-tree-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .category-tree-slug { color: var(--cf-text-muted); font-size: 12px; }
+        .category-tree-path { color: #94a3b8; font-size: 10px; }
+        .category-tree-priority { color: var(--cf-text-muted); font-size: 11px; white-space: nowrap; }
+        .category-tree-actions { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+        .category-tree-children { display: grid; gap: 8px; margin: 8px 0 0 22px; padding-left: 14px; border-left: 1px solid var(--cf-border-dark); }
+        .category-tree-children[hidden] { display: none !important; }
+        .category-orphan-group { display: grid; gap: 8px; padding: 12px; border: 1px dashed #f59e0b; border-radius: var(--cf-radius-lg); background: #fffbeb; }
+        .category-orphan-heading { color: #92400e; font-size: 13px; font-weight: 700; }
+        @media (max-width: 640px) {
+            .category-admin-page .category-page-header { align-items: flex-start; flex-direction: column; }
+            .category-admin-page .category-page-header > div:last-child { width: 100%; }
+            .category-admin-page .category-page-header > div:last-child button { width: 100%; }
+            .category-admin-page .category-stat-card { padding: 12px !important; }
+            .category-level-options { grid-template-columns: 1fr; }
+            .category-tree-card { align-items: flex-start; flex-direction: column; }
+            .category-tree-actions { width: 100%; justify-content: flex-start; padding-left: 40px; }
+            .category-tree-children { margin-left: 10px; padding-left: 10px; }
+        }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-neutral-800 flex flex-col min-h-screen">
-
-    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('danh-muc')}"></div>
-
-    <main class="lg:pl-64 flex-grow p-4 sm:p-6 lg:p-8 space-y-6">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::categoryPageContent}, 'danh-muc')}">
+    <th:block th:fragment="categoryPageContent">
+    <div class="category-admin-page">
 
         <!-- Thông báo Thành công / Lỗi -->
         <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
@@ -51,28 +246,31 @@
             </div>
             <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
+        <div id="categoryStatusAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div id="categoryEditSuccess" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800" role="status" aria-live="polite"></div>
+        <div id="categoryHierarchyState" hidden aria-hidden="true">
+            <span th:each="dm : ${listTatCa}" data-category-state
+                  th:attr="data-category-id=${dm.id},data-category-parent-id=${dm.maDanhMucCha},data-category-active=${dm.kichHoat}"></span>
+        </div>
 
-        <!-- 1. PAGE HEADER: Title + Nút "+ Thêm danh mục" -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+         <!-- 1. PAGE HEADER: Title + Nút Thêm danh mục -->
+        <div class="category-page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-neutral-900 text-white flex items-center justify-center text-lg border border-neutral-800 shadow-xs">
-                    <i class="fa-solid fa-folder-tree"></i>
-                </div>
                 <div>
-                    <h1 class="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
+                    <h1 class="category-page-title text-xl sm:text-2xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
                         <span>Quản lý danh mục sản phẩm</span>
                     </h1>
-                    <p class="text-xs text-neutral-500 mt-0.5">Cấu trúc phân cấp Cha - Con: Danh mục Gốc (Cấp 1) và Danh mục Trực thuộc (Cấp 2)</p>
+                    <p class="category-page-subtitle text-xs text-neutral-500 mt-0.5">Tối đa 3 cấp: Danh mục gốc → danh mục con → danh mục cháu</p>
                 </div>
             </div>
 
-            <!-- Nút "+ Thêm danh mục" -->
+            <!-- Nút Thêm danh mục -->
             <div class="flex items-center gap-2 self-start sm:self-auto">
                 <button type="button"
                         onclick="moModalThemGoc()"
                         class="btn-navy font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs flex items-center gap-2 cursor-pointer transition">
                     <i class="fa-solid fa-plus"></i>
-                    <span>+ Thêm danh mục</span>
+                    <span>Thêm danh mục</span>
                 </button>
             </div>
         </div>
@@ -80,7 +278,7 @@
         <!-- 2. THỐNG KÊ PHÂN CẤP TỔNG QUAN (METRIC CARDS) -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" th:if="${thongKePhanCap != null}">
             <!-- Tổng số danh mục -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+            <div class="category-stat-card bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-base flex-shrink-0">
                     <i class="fa-solid fa-layer-group"></i>
                 </div>
@@ -91,7 +289,7 @@
             </div>
 
             <!-- Danh mục Gốc Cấp 1 -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+            <div class="category-stat-card bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-base flex-shrink-0">
                     <i class="fa-solid fa-folder"></i>
                 </div>
@@ -102,18 +300,18 @@
             </div>
 
             <!-- Danh mục Con Cấp 2 -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+            <div class="category-stat-card bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base flex-shrink-0">
                     <i class="fa-solid fa-sitemap"></i>
                 </div>
                 <div class="min-w-0">
-                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Danh mục Con</div>
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Danh mục cấp 2 & 3</div>
                     <div class="text-xl font-black text-amber-600" th:text="${thongKePhanCap['soCon']}">0</div>
                 </div>
             </div>
 
             <!-- Đang hoạt động -->
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+            <div class="category-stat-card bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base flex-shrink-0">
                     <i class="fa-solid fa-circle-check"></i>
                 </div>
@@ -125,7 +323,7 @@
         </div>
 
         <!-- 3. BỘ LỌC TÌM KIẾM -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
+        <div class="category-filter-card bg-white rounded-2xl border border-slate-200/90 shadow-2xs p-5 space-y-4">
             <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleBoLoc()">
                 <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
                     <i class="fa-solid fa-filter text-blue-600"></i>
@@ -138,7 +336,10 @@
 
             <form id="boLocContent" action="/admin/danh-muc/hien-thi" method="get" class="space-y-4 pt-2">
                 <input type="hidden" name="cheDoXem" th:value="${cheDoXem}">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <input type="hidden" name="maDanhMucCha" th:if="${maDanhMucChaLoc != null}" th:value="${maDanhMucChaLoc}">
+                <input type="hidden" name="size" th:value="${pageSize}">
+                <input type="hidden" name="showOthers" value="true" th:if="${cheDoXem != 'cay' and showOthers}">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Từ khóa tìm kiếm</label>
@@ -156,13 +357,23 @@
                         </select>
                     </div>
 
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Cấp danh mục</label>
+                        <select name="capDo" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 font-medium transition">
+                            <option value="" th:selected="${capDoLoc == null}">Tất cả cấp</option>
+                            <option value="1" th:selected="${capDoLoc == 1}">Cấp 1</option>
+                            <option value="2" th:selected="${capDoLoc == 2}">Cấp 2</option>
+                            <option value="3" th:selected="${capDoLoc == 3}">Cấp 3</option>
+                        </select>
+                    </div>
+
                     <div class="flex items-end gap-2">
                         <button type="submit"
                                 class="btn-navy font-bold text-xs px-5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer transition">
                             <i class="fa-solid fa-filter text-xs"></i>
                             <span>Lọc</span>
                         </button>
-                        <a th:href="@{/admin/danh-muc/hien-thi(cheDoXem=${cheDoXem})}"
+                        <a th:href="@{/admin/danh-muc/hien-thi(cheDoXem=${cheDoXem}, showOthers=${showOthers})}"
                            class="btn-outline font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs transition">
                             <i class="fa-solid fa-xmark text-xs"></i>
                             <span>Bỏ lọc</span>
@@ -170,21 +381,27 @@
                     </div>
 
                 </div>
+                <label th:if="${cheDoXem == 'cay'}" class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                    <input type="checkbox" name="showOthers" value="true" th:checked="${showOthers}"
+                           onchange="this.form.requestSubmit()">
+                    <span>Hiện các danh mục khác</span>
+                </label>
             </form>
         </div>
 
+        <div id="categoryListing" th:fragment="categoryListing">
         <!-- 4. CHUYỂN ĐỔI CHẾ ĐỘ XEM: DẠNG CÂY PHÂN CẤP (TREE) vs BẢNG DỮ LIỆU (TABLE) -->
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-200 pb-2">
             <div class="flex items-center gap-2">
                 <!-- Tab Cây phân cấp -->
-                <a th:href="@{/admin/danh-muc/hien-thi(cheDoXem='cay', ten=${ten}, kichHoat=${kichHoatLoc})}"
-                   th:class="${cheDoXem == 'cay'} ? 'px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 text-white shadow-xs flex items-center gap-2' : 'px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition'">
+                <a th:href="@{/admin/danh-muc/hien-thi(cheDoXem='cay', ten=${ten}, kichHoat=${kichHoatLoc}, maDanhMucCha=${maDanhMucChaLoc}, capDo=${capDoLoc}, showOthers=${showOthers}, size=${pageSize})}"
+                   th:class="${cheDoXem == 'cay'} ? 'category-view-tab active' : 'category-view-tab'">
                     <i class="fa-solid fa-folder-tree"></i>
                     <span>Cấu trúc Phân cấp (Tree View)</span>
                 </a>
                 <!-- Tab Bảng dữ liệu phẳng -->
-                <a th:href="@{/admin/danh-muc/hien-thi(cheDoXem='bang', ten=${ten}, kichHoat=${kichHoatLoc})}"
-                   th:class="${cheDoXem == 'bang'} ? 'px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 text-white shadow-xs flex items-center gap-2' : 'px-4 py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-2 transition'">
+                <a th:href="@{/admin/danh-muc/hien-thi(cheDoXem='bang', ten=${ten}, kichHoat=${kichHoatLoc}, maDanhMucCha=${maDanhMucChaLoc}, capDo=${capDoLoc}, showOthers=${showOthers}, size=${pageSize})}"
+                   th:class="${cheDoXem == 'bang'} ? 'category-view-tab active' : 'category-view-tab'">
                     <i class="fa-solid fa-table-list"></i>
                     <span>Bảng Dữ Liệu (Table View)</span>
                 </a>
@@ -205,193 +422,27 @@
             </div>
         </div>
 
+        <!-- Cảnh báo tác động của danh mục cha tạm ngưng (hiện ở cả hai chế độ xem) -->
+        <div id="pausedParentWarning"
+             th:class="${coDanhMucTamNgungCoHauDue} ? 'bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-2xl flex items-center gap-2 text-xs font-medium' : 'bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded-2xl flex items-center gap-2 text-xs font-medium hidden'"
+             th:attr="aria-hidden=${!coDanhMucTamNgungCoHauDue}"
+             role="note">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm" aria-hidden="true"></i>
+            <span>Khi danh mục cha tạm ngưng, toàn bộ danh mục con/cháu sẽ bị ẩn khỏi cửa hàng, kể cả khi chúng vẫn đang hoạt động.</span>
+        </div>
+
         <!-- =========================================================================
              5. CHẾ ĐỘ 1: CẤU TRÚC CÂY PHÂN CẤP CHA - CON (TREE VIEW)
              ========================================================================= -->
-        <div th:if="${cheDoXem == 'cay'}" class="space-y-4">
-
-            <!-- Thông báo gợi ý cách dùng -->
-            <div class="bg-blue-50/70 border border-blue-200 text-blue-900 px-4 py-3 rounded-2xl flex items-center justify-between text-xs font-medium">
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-circle-info text-blue-600 text-sm"></i>
-                    <span>
-                        <strong>Mẹo quản lý:</strong> Bấm vào dòng Danh mục Gốc để ẩn/hiện danh mục con trực thuộc. Bấm nút <strong>"+ Thêm con"</strong> để tạo nhanh danh mục con gán trực tiếp cho danh mục cha tương ứng.
-                    </span>
-                </div>
-            </div>
+        <div th:if="${cheDoXem == 'cay'}" id="categoryTree" class="space-y-4"
+             th:attr="data-filter-active=${coBoLocDanhMuc},data-show-others=${showOthers}">
 
             <!-- Danh sách Cây Danh mục -->
             <div class="space-y-3">
 
-                <!-- Vòng lặp các Danh mục Gốc (Cấp 1) -->
-                <div th:each="goc : ${cayDanhMuc}" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden transition hover:border-slate-300">
-                    
-                    <!-- Hàng Danh mục Gốc (Cha) -->
-                    <div class="p-4 sm:p-4.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white">
-                        
-                        <!-- Cột Trái: Nút Chevron + Icon Folder + Tên + Badges -->
-                        <div class="flex items-center gap-3 min-w-0">
-                            <!-- Nút toggle đóng/mở con -->
-                            <button type="button"
-                                    th:data-goc-id="${goc.id}"
-                                    onclick="toggleCayDanhMuc(this.getAttribute('data-goc-id'))"
-                                    class="w-7 h-7 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-500 hover:text-slate-800 flex items-center justify-center transition flex-shrink-0 cursor-pointer"
-                                    title="Thu gọn / Mở rộng danh mục con">
-                                <i th:id="'chevron-' + ${goc.id}" class="fa-solid fa-chevron-down text-xs transition-transform duration-200"></i>
-                            </button>
-
-                            <!-- Folder Icon -->
-                            <div class="w-10 h-10 rounded-xl bg-neutral-900 text-white flex items-center justify-center text-sm font-bold flex-shrink-0 shadow-xs">
-                                <i class="fa-solid fa-folder"></i>
-                            </div>
-
-                            <!-- Tên & Slug -->
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="font-black text-slate-900 text-sm sm:text-base hover:text-blue-600 transition" th:text="${goc.tenDanhMuc}">Áo Nam</span>
-                                    <span class="bg-neutral-900 text-white px-2.5 py-0.5 rounded-full font-bold text-[10px] uppercase tracking-wider inline-flex items-center gap-1">
-                                        <i class="fa-solid fa-layer-group text-[9px]"></i>
-                                        <span>Cấp 1 (Gốc)</span>
-                                    </span>
-                                    <span th:if="${goc.thuTuHienThi > 0}" class="text-[11px] font-mono font-semibold text-slate-400" th:text="'#' + ${goc.thuTuHienThi}">#0</span>
-                                </div>
-                                <div class="flex items-center gap-3 text-xs mt-1 text-slate-500 flex-wrap">
-                                    <span class="font-mono text-slate-400 text-[11px]" th:text="'/' + ${goc.duongDanSlug}">/ao-nam</span>
-                                    <span class="text-slate-300">•</span>
-                                    <span class="inline-flex items-center gap-1 text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md font-bold text-[11px]">
-                                        <i class="fa-solid fa-sitemap text-[10px]"></i>
-                                        <span th:text="${#lists.size(goc.danhMucConList)} + ' danh mục con'">0 con</span>
-                                    </span>
-                                    <span class="text-slate-300">•</span>
-                                    <span class="inline-flex items-center gap-1 text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md font-semibold text-[11px]">
-                                        <i class="fa-solid fa-box text-[10px]"></i>
-                                        <span th:text="${goc.soSanPham} + ' sản phẩm'">0 sản phẩm</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Cột Phải: Trạng thái + Nút Thao Tác -->
-                        <div class="flex items-center gap-2 self-end sm:self-auto flex-wrap">
-                            <!-- Trạng thái -->
-                            <span th:if="${goc.kichHoat}" class="status-badge-active">
-                                <span class="pulse-dot bg-emerald-500"></span>
-                                Còn hoạt động
-                            </span>
-                            <span th:unless="${goc.kichHoat}" class="status-badge-inactive">
-                                <span class="pulse-dot bg-neutral-400"></span>
-                                Tạm ngưng
-                            </span>
-
-                            <!-- Nút "+ Thêm con" (1-Click tiện lợi) -->
-                            <button type="button"
-                                    th:data-id="${goc.id}"
-                                    th:data-ten="${goc.tenDanhMuc}"
-                                    onclick="moModalThemCon(this.getAttribute('data-id'), this.getAttribute('data-ten'))"
-                                    class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
-                                    title="Tạo danh mục con trực thuộc danh mục này">
-                                <i class="fa-solid fa-plus text-[10px]"></i>
-                                <span>+ Thêm con</span>
-                            </button>
-
-                            <!-- Nút Sửa -->
-                            <a th:href="@{/admin/danh-muc/view(id=${goc.id})}"
-                               class="btn-outline px-3 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 transition"
-                               title="Chỉnh sửa danh mục gốc">
-                                <i class="fa-solid fa-pen-to-square text-[11px]"></i>
-                                <span>Sửa</span>
-                            </a>
-
-                            <!-- Nút Tạm ngưng / Kích hoạt -->
-                            <a th:href="@{/admin/danh-muc/doi-trang-thai(id=${goc.id})}"
-                               th:class="${goc.kichHoat} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
-                               th:title="${goc.kichHoat} ? 'Tạm ngưng hoạt động' : 'Kích hoạt danh mục'"
-                               class="px-2.5 py-1.5 rounded-xl font-bold text-xs flex items-center gap-1 transition">
-                                <i th:class="${goc.kichHoat} ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]'"></i>
-                                <span th:text="${goc.kichHoat} ? 'Tạm ngưng' : 'Kích hoạt'"></span>
-                            </a>
-                        </div>
-
-                    </div>
-
-                    <!-- Vùng Danh mục con trực thuộc (Collapsible Container) -->
-                    <div th:id="'children-' + ${goc.id}" class="border-t border-slate-100 bg-slate-50/60 p-4 sm:pl-12 sm:pr-6 space-y-2.5">
-                        
-                        <!-- Lặp danh mục con -->
-                        <div th:each="con, iterStat : ${goc.danhMucConList}"
-                             class="tree-line-branch bg-white rounded-xl p-3 sm:p-3.5 border border-slate-200/80 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:border-blue-300 transition">
-                            
-                            <!-- Nhánh & Chi tiết Danh mục con -->
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold flex-shrink-0 border border-blue-100">
-                                    <i class="fa-solid fa-tag"></i>
-                                </div>
-                                <div class="min-w-0">
-                                    <div class="flex items-center gap-2 flex-wrap">
-                                        <span class="font-bold text-slate-800 text-xs sm:text-sm" th:text="${con.tenDanhMuc}">Áo Polo Nam</span>
-                                        <span class="bg-slate-100 text-slate-700 border border-slate-200 px-2 py-0.5 rounded-md font-semibold text-[10px]">
-                                            Cấp 2 (Con)
-                                        </span>
-                                        <span th:if="${con.thuTuHienThi > 0}" class="text-[10px] font-mono text-slate-400" th:text="'#' + ${con.thuTuHienThi}">#0</span>
-                                    </div>
-                                    <div class="flex items-center gap-2.5 text-[11px] text-slate-500 mt-0.5">
-                                        <span class="font-mono text-slate-400 truncate" th:text="'/' + ${con.duongDanSlug}">/ao-polo-nam</span>
-                                        <span class="text-slate-300">•</span>
-                                        <span class="inline-flex items-center gap-1 text-slate-600">
-                                            <i class="fa-solid fa-box text-[9px] text-slate-400"></i>
-                                            <span th:text="${con.soSanPham} + ' sản phẩm'">0 sản phẩm</span>
-                                        </span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Thao tác cho Danh mục con -->
-                            <div class="flex items-center gap-2 self-end sm:self-auto">
-                                <span th:if="${con.kichHoat}" class="status-badge-active text-[10px]">
-                                    <span class="pulse-dot bg-emerald-500"></span>
-                                    Còn hoạt động
-                                </span>
-                                <span th:unless="${con.kichHoat}" class="status-badge-inactive text-[10px]">
-                                    <span class="pulse-dot bg-neutral-400"></span>
-                                    Tạm ngưng
-                                </span>
-
-                                <a th:href="@{/admin/danh-muc/view(id=${con.id})}"
-                                   class="btn-outline px-2.5 py-1 rounded-lg font-bold text-xs flex items-center gap-1 transition"
-                                   title="Chỉnh sửa danh mục con">
-                                    <i class="fa-solid fa-pen-to-square text-[10px]"></i>
-                                    <span>Sửa</span>
-                                </a>
-
-                                <a th:href="@{/admin/danh-muc/doi-trang-thai(id=${con.id})}"
-                                   th:class="${con.kichHoat} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
-                                   class="px-2 py-1 rounded-lg font-bold text-xs flex items-center gap-1 transition">
-                                    <i th:class="${con.kichHoat} ? 'fa-solid fa-pause text-[9px]' : 'fa-solid fa-play text-[9px]'"></i>
-                                    <span th:text="${con.kichHoat} ? 'Tạm ngưng' : 'Kích hoạt'"></span>
-                                </a>
-                            </div>
-
-                        </div>
-
-                        <!-- Nếu chưa có danh mục con -->
-                        <div th:if="${#lists.isEmpty(goc.danhMucConList)}" class="py-3 px-4 rounded-xl border border-dashed border-slate-200 bg-white/70 text-slate-400 text-xs flex items-center justify-between">
-                            <span class="italic flex items-center gap-1.5">
-                                <i class="fa-regular fa-folder-open text-slate-300"></i>
-                                Chưa có danh mục con trực thuộc.
-                            </span>
-                            <button type="button"
-                                    th:data-id="${goc.id}"
-                                    th:data-ten="${goc.tenDanhMuc}"
-                                    onclick="moModalThemCon(this.getAttribute('data-id'), this.getAttribute('data-ten'))"
-                                    class="text-blue-600 hover:text-blue-800 font-bold text-xs flex items-center gap-1 cursor-pointer">
-                                <i class="fa-solid fa-plus text-[10px]"></i>
-                                <span>Thêm danh mục con đầu tiên</span>
-                            </button>
-                        </div>
-
-                    </div>
-
-                </div>
+                <th:block th:each="goc : ${cayDanhMuc}">
+                    <th:block th:replace="~{admin/danh-muc/fragments/tree-node :: node(node=${goc})}"></th:block>
+                </th:block>
 
                 <!-- Nếu không có danh mục nào -->
                 <div th:if="${#lists.isEmpty(cayDanhMuc)}" class="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400">
@@ -401,7 +452,7 @@
                     <button type="button" onclick="moModalThemGoc()"
                             class="mt-4 btn-navy text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs inline-flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-plus"></i>
-                        <span>+ Thêm danh mục mới</span>
+                        <span>Thêm danh mục mới</span>
                     </button>
                 </div>
 
@@ -447,7 +498,9 @@
                 </div>
 
                 <!-- Bảng dữ liệu Danh mục -->
-                <div class="bg-white rounded-2xl border border-neutral-200 shadow-xs overflow-hidden">
+                <div class="category-table-card bg-white rounded-2xl border border-neutral-200 shadow-xs overflow-hidden"
+                     data-responsive-category-pagination
+                     th:attr="data-page=${page},data-page-size=${pageSize},data-total-results=${pageData.totalElements}">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs border-collapse">
                             <thead>
@@ -457,10 +510,8 @@
                                                class="rounded border-neutral-300 text-black focus:ring-black cursor-pointer"
                                                title="Chọn tất cả trên trang này">
                                     </th>
-                                    <th class="py-3.5 px-2 w-8 text-center text-neutral-400">⠿</th>
                                     <th class="py-3.5 px-4 font-bold">Tên danh mục</th>
                                     <th class="py-3.5 px-4">Phân cấp (Cha / Con)</th>
-                                    <th class="py-3.5 px-4 text-center">Thứ tự ưu tiên</th>
                                     <th class="py-3.5 px-4 text-center">Sản phẩm</th>
                                     <th class="py-3.5 px-4 text-center">Trạng thái</th>
                                     <th class="py-3.5 px-4 text-right">Thao tác</th>
@@ -468,7 +519,8 @@
                             </thead>
 
                             <tbody class="divide-y divide-neutral-100 text-neutral-700">
-                                <tr th:each="dm : ${listDanhMuc}" class="hover:bg-neutral-50 transition group items-center">
+                                <tr th:each="dm, stat : ${listDanhMuc}" class="hover:bg-neutral-50 transition group items-center"
+                                    th:attr="data-category-row-id=${dm.id},data-category-parent-id=${dm.maDanhMucCha},data-record-index=${page * pageSize + stat.index}">
                                     
                                     <!-- Checkbox -->
                                     <td class="py-3.5 px-3 text-center">
@@ -476,91 +528,72 @@
                                                class="item-checkbox rounded border-neutral-300 text-black focus:ring-black cursor-pointer">
                                     </td>
 
-                                    <!-- Drag handle -->
-                                    <td class="py-3.5 px-2 text-center text-neutral-300 group-hover:text-neutral-600 cursor-grab">
-                                        <i class="fa-solid fa-ellipsis-vertical"></i><i class="fa-solid fa-ellipsis-vertical"></i>
-                                    </td>
-
-                                    <!-- Cột Tên danh mục: Icon + Tên + Slug -->
+                                    <!-- Cột Tên danh mục: Tên + Slug + Đường dẫn đầy đủ -->
                                     <td class="py-3.5 px-4 max-w-xs">
-                                        <div class="flex items-center gap-3">
-                                            <div class="w-9 h-9 rounded-lg bg-neutral-100 text-neutral-800 border border-neutral-200 flex items-center justify-center flex-shrink-0 text-xs">
-                                                <i class="fa-solid fa-folder"></i>
-                                            </div>
-                                            <div class="min-w-0">
-                                                <div class="font-bold text-neutral-900 truncate hover:text-black transition flex items-center gap-1.5">
-                                                    <span th:if="${dm.maDanhMucCha != null}" class="text-neutral-400 font-mono">↳</span>
-                                                    <span th:text="${dm.tenDanhMuc}">Áo Polo Nam</span>
+                                        <div class="min-w-0">
+                                <div class="font-bold text-neutral-900 truncate hover:text-black transition flex items-center gap-1.5">
+                                    <span data-category-name-text th:text="${dm.tenDanhMuc}">Áo Polo Nam</span>
+                                </div>
+                                <div class="text-[11px] text-neutral-400 mt-0.5 truncate" data-category-slug-text th:text="${dm.duongDanSlug}">
+                                    ao-polo-nam
                                                 </div>
-                                                <div class="text-[11px] text-neutral-400 font-mono mt-0.5 truncate" th:text="'/' + ${dm.duongDanSlug}">
-                                                    /ao-polo-nam
-                                                </div>
+                                            <div class="text-[11px] text-neutral-500 mt-0.5 break-words" data-category-path
+                                                 th:attr="title=${dm.duongDanPhanCap}" th:text="${dm.duongDanPhanCap}">
+                                                Thời trang › Nam › Áo Polo
                                             </div>
                                         </div>
                                     </td>
 
                                     <!-- Cột Phân cấp -->
-                                    <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <td class="py-3.5 px-4">
                                         <span th:if="${dm.maDanhMucCha != null}"
                                               class="border border-neutral-200 bg-neutral-50 text-neutral-700 px-2.5 py-0.5 rounded-full font-medium text-[11px] inline-flex items-center gap-1">
                                             <i class="fa-solid fa-sitemap text-[9px] text-neutral-500"></i>
-                                            <span>Cha: <strong th:text="${dm.tenDanhMucCha != null ? dm.tenDanhMucCha : ('#' + dm.maDanhMucCha)}">Áo Nam</strong></span>
+                                            <span data-category-parent-name th:text="'Cấp ' + ${dm.capDo} + ' · Cha: ' + ${dm.tenDanhMucCha != null ? dm.tenDanhMucCha : ('#' + dm.maDanhMucCha)}">Cấp 2 · Cha: Áo Nam</span>
                                         </span>
                                         <span th:if="${dm.maDanhMucCha == null}"
-                                              class="bg-neutral-900 text-white px-2.5 py-0.5 rounded-full font-bold text-[11px] inline-flex items-center gap-1">
+                                              class="category-root-tag bg-neutral-900 text-white px-2.5 py-0.5 rounded-full font-bold text-[11px] inline-flex items-center gap-1">
                                             <i class="fa-solid fa-layer-group text-[9px]"></i>
-                                            <span>Danh mục gốc (Cấp 1)</span>
+                                            <span th:text="'Danh mục gốc (Cấp ' + ${dm.capDo} + ')'">Danh mục gốc (Cấp 1)</span>
                                         </span>
-                                    </td>
-
-                                    <!-- Thứ tự ưu tiên -->
-                                    <td class="py-3.5 px-4 text-center whitespace-nowrap font-mono font-bold text-neutral-700" th:text="${dm.thuTuHienThi}">
-                                        0
                                     </td>
 
                                     <!-- Số lượng sản phẩm -->
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                         <span class="inline-flex items-center gap-1 text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full font-bold text-[11px]">
-                                            <i class="fa-solid fa-box text-[9px] text-slate-400"></i>
                                             <span th:text="${dm.soSanPham}">0</span>
                                         </span>
                                     </td>
 
                                     <!-- Cột Trạng thái -->
                                     <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                        <span th:if="${dm.kichHoat}" class="status-badge-active">
-                                            <span class="pulse-dot bg-emerald-500"></span>
-                                            Còn hoạt động
-                                        </span>
-                                        <span th:unless="${dm.kichHoat}" class="status-badge-inactive">
-                                            <span class="pulse-dot bg-neutral-400"></span>
-                                            Tạm ngưng
-                                        </span>
+                                        <button type="button" class="status-badge-toggle"
+                                                th:classappend="${dm.kichHoat} ? ' status-badge-active' : ' status-badge-inactive'"
+                                                data-category-status-toggle
+                                                th:attr="data-status-url=@{/admin/danh-muc/api/trang-thai},data-category-id=${dm.id},data-category-name=${dm.tenDanhMuc},aria-pressed=${dm.kichHoat},aria-label=${dm.kichHoat ? 'Còn hoạt động. Nhấn để tạm ngưng: ' + dm.tenDanhMuc : 'Tạm ngưng. Nhấn để kích hoạt: ' + dm.tenDanhMuc}">
+                                            <span th:class="${dm.kichHoat} ? 'pulse-dot bg-emerald-500' : 'pulse-dot bg-slate-400'" data-status-dot aria-hidden="true"></span>
+                                            <span data-status-label th:text="${dm.kichHoat} ? 'Còn hoạt động' : 'Tạm ngưng'">Còn hoạt động</span>
+                                        </button>
                                     </td>
 
                                     <!-- Cột Thao tác -->
                                     <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                         <div class="inline-flex items-center gap-1.5">
-                                            <a th:href="@{/admin/danh-muc/view(id=${dm.id})}"
+                                            <button type="button" data-category-edit
+                                               th:attr="data-category-edit-id=${dm.id},data-category-name=${dm.tenDanhMuc},data-category-slug=${dm.duongDanSlug},data-category-parent-id=${dm.maDanhMucCha},data-category-parent-name=${dm.tenDanhMucCha},data-category-level=${dm.capDo},data-category-priority=${dm.thuTuHienThi},data-category-active=${dm.kichHoat},aria-label=${'Sửa danh mục ' + dm.tenDanhMuc}"
+                                               onclick="moModalSua(this)"
                                                class="btn-outline px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 shadow-2xs transition"
                                                title="Chỉnh sửa danh mục">
                                                 <i class="fa-solid fa-pen-to-square text-[11px]"></i>
                                                 <span>Sửa</span>
-                                            </a>
-                                            <a th:href="@{/admin/danh-muc/doi-trang-thai(id=${dm.id})}"
-                                               th:class="${dm.kichHoat} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
-                                               th:title="${dm.kichHoat} ? 'Tạm ngưng hoạt động danh mục này' : 'Kích hoạt danh mục này'"
-                                               class="px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 shadow-2xs transition">
-                                                <i th:class="${dm.kichHoat} ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]'"></i>
-                                                <span th:text="${dm.kichHoat} ? 'Tạm ngưng' : 'Kích hoạt'"></span>
-                                            </a>
+                                            </button>
                                         </div>
                                     </td>
 
                                 </tr>
 
                                 <tr th:if="${listDanhMuc.empty}">
-                                    <td colspan="8" class="py-12 text-center text-slate-400">
+                                    <td colspan="6" class="py-12 text-center text-slate-400">
                                         <i class="fa-solid fa-folder-open text-3xl mb-2 block text-slate-300"></i>
                                         Không có danh mục nào phù hợp. Bấm <strong>+ Thêm danh mục</strong> ở trên để tạo mới!
                                     </td>
@@ -570,18 +603,19 @@
                     </div>
 
                     <!-- Phân trang Table View -->
-                    <div class="px-5 py-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500" th:if="${totalPages > 1}">
+                    <div class="px-5 py-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500"
+                         data-category-pagination th:if="${totalPages > 1}">
                         <div>
                             Trang <span class="font-bold text-slate-900" th:text="${page + 1}">1</span> / <span th:text="${totalPages}">1</span>
                         </div>
                         <div class="flex items-center gap-1">
                             <a th:if="${page > 0}"
-                               th:href="@{/admin/danh-muc/hien-thi(cheDoXem='bang', page=${page - 1}, ten=${ten}, kichHoat=${kichHoatLoc})}"
+                               th:href="@{/admin/danh-muc/hien-thi(cheDoXem='bang', page=${page - 1}, size=${pageSize}, ten=${ten}, kichHoat=${kichHoatLoc}, maDanhMucCha=${maDanhMucChaLoc}, capDo=${capDoLoc}, showOthers=${showOthers})}"
                                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
                                 &larr; Trước
                             </a>
                             <a th:if="${page < totalPages - 1}"
-                               th:href="@{/admin/danh-muc/hien-thi(cheDoXem='bang', page=${page + 1}, ten=${ten}, kichHoat=${kichHoatLoc})}"
+                               th:href="@{/admin/danh-muc/hien-thi(cheDoXem='bang', page=${page + 1}, size=${pageSize}, ten=${ten}, kichHoat=${kichHoatLoc}, maDanhMucCha=${maDanhMucChaLoc}, capDo=${capDoLoc}, showOthers=${showOthers})}"
                                class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
                                 Sau &rarr;
                             </a>
@@ -594,30 +628,26 @@
 
         </div>
 
-    </main>
+        </div>
 
     <!-- =========================================================================
          7. MODAL FORM: THÊM MỚI DANH MỤC (HỖ TRỢ TẠO GỐC & TẠO CON 1-CLICK)
          ========================================================================= -->
     <div id="modalThemDanhMuc"
          data-modal
-         class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+         class="category-modal fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
         
-        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col">
+        <div class="category-modal-panel bg-white rounded-3xl shadow-2xl max-w-lg w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col">
             
-            <div class="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-sm font-bold">
-                        <i class="fa-solid fa-folder-tree"></i>
-                    </div>
-                    <div>
-                        <h3 id="modalThemTitle" class="text-sm font-black uppercase tracking-wide text-slate-900">Thêm mới danh mục</h3>
-                        <p id="modalThemSubtitle" class="text-[11px] text-slate-500">Thiết lập danh mục gốc hoặc danh mục con trực thuộc</p>
-                    </div>
+            <div class="category-modal-header px-6 pt-6 pb-5 border-b border-slate-100 flex justify-between bg-slate-50/50">
+                <div class="min-w-0">
+                    <h3 id="modalThemTitle" class="text-sm font-black uppercase tracking-wide text-slate-900">Thêm mới danh mục</h3>
+                    <p id="modalThemSubtitle" class="text-[11px] text-slate-500">Tạo danh mục gốc hoặc danh mục đến cấp 3</p>
                 </div>
                 <button type="button"
                         onclick="dongModal('modalThemDanhMuc')"
-                        class="text-slate-400 hover:text-slate-900 p-1.5 rounded-lg hover:bg-slate-100 transition focus:outline-none">
+                        class="category-modal-close text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition"
+                        aria-label="Đóng">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
@@ -626,48 +656,78 @@
             <div id="bannerThemConNhanh" class="hidden bg-blue-50 px-6 py-2.5 border-b border-blue-100 text-xs text-blue-800 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i class="fa-solid fa-sitemap text-blue-600"></i>
-                    <span>Tạo danh mục con trực thuộc: <strong id="tenDanhMucChaText" class="font-bold text-blue-900">Áo Nam</strong></span>
+                    <span>Tạo danh mục trực thuộc: <strong id="tenDanhMucChaText" class="font-bold text-blue-900">Áo Nam</strong></span>
                 </div>
                 <button type="button" onclick="chuyenVeThemGoc()" class="text-blue-600 hover:text-blue-900 text-[11px] underline font-semibold">
                     Đổi thành Cấp 1
                 </button>
             </div>
 
-            <form th:object="${danhMuc}" action="/admin/danh-muc/add" method="post" class="space-y-4 p-6" novalidate>
+            <div id="categoryEditError" class="hidden mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700" role="alert"></div>
+            <form id="categoryForm" data-mode="add" th:object="${danhMuc}" action="/admin/danh-muc/add" method="post" class="space-y-4 p-6">
+                <input type="hidden" id="editCategoryId" name="id" disabled>
+                <input type="hidden" id="editMaDanhMucCha" th:field="*{maDanhMucCha}" disabled>
                 
-                <!-- Chọn Cấp bậc Phân cấp: Cấp 1 (Gốc) vs Cấp 2 (Con) -->
+                <!-- Chọn cấp tạo danh mục -->
+                <div id="categoryHierarchyEditor">
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Cấp độ phân loại danh mục</label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <label id="labelCapGoc" class="p-3 rounded-xl border border-blue-600 bg-blue-50/50 flex items-center gap-2.5 cursor-pointer transition">
-                            <input type="radio" name="capDoPhanLoai" id="radioCapGoc" value="goc" checked onchange="thayDoiCapDo('goc')" class="text-blue-600 focus:ring-blue-500">
+                    <div class="category-level-options grid gap-2">
+                        <label id="labelCap1" class="category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition"
+                               th:class="${capDoPhanLoaiDaChon == '1' or (capDoPhanLoaiDaChon == null and danhMuc.maDanhMucCha == null)} ? 'category-level-choice p-3 rounded-xl border border-blue-600 bg-blue-50/50 flex gap-2.5 cursor-pointer transition' : 'category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition'">
+                            <input type="radio" name="capDoPhanLoai" id="radioCap1" value="1"
+                                   th:checked="${capDoPhanLoaiDaChon == '1' or (capDoPhanLoaiDaChon == null and danhMuc.maDanhMucCha == null)}"
+                                   onchange="thayDoiCapDo(this.value)" class="mt-0.5 text-blue-600 focus:ring-blue-500">
                             <div>
-                                <div class="text-xs font-bold text-slate-900">Danh mục Gốc</div>
-                                <div class="text-[10px] text-slate-500">Cấp 1 &bull; Đứng độc lập</div>
+                                <div class="text-xs font-bold text-slate-900">Danh mục cấp 1</div>
+                                <div class="text-[10px] text-slate-500">Đứng độc lập</div>
                             </div>
                         </label>
-                        <label id="labelCapCon" class="p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex items-center gap-2.5 cursor-pointer transition">
-                            <input type="radio" name="capDoPhanLoai" id="radioCapCon" value="con" onchange="thayDoiCapDo('con')" class="text-blue-600 focus:ring-blue-500">
+                        <label id="labelCap2" class="category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition"
+                               th:class="${capDoPhanLoaiDaChon == '2'} ? 'category-level-choice p-3 rounded-xl border border-blue-600 bg-blue-50/50 flex gap-2.5 cursor-pointer transition' : 'category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition'">
+                            <input type="radio" name="capDoPhanLoai" id="radioCap2" value="2"
+                                   th:checked="${capDoPhanLoaiDaChon == '2'}"
+                                   onchange="thayDoiCapDo(this.value)" class="mt-0.5 text-blue-600 focus:ring-blue-500">
                             <div>
-                                <div class="text-xs font-bold text-slate-900">Danh mục Con</div>
-                                <div class="text-[10px] text-slate-500">Cấp 2 &bull; Có cha quản lý</div>
+                                <div class="text-xs font-bold text-slate-900">Danh mục cấp 2</div>
+                                <div class="text-[10px] text-slate-500">Cha cấp 1</div>
+                            </div>
+                        </label>
+                        <label id="labelCap3" class="category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition"
+                               th:class="${capDoPhanLoaiDaChon == '3'} ? 'category-level-choice p-3 rounded-xl border border-blue-600 bg-blue-50/50 flex gap-2.5 cursor-pointer transition' : 'category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition'">
+                            <input type="radio" name="capDoPhanLoai" id="radioCap3" value="3"
+                                   th:checked="${capDoPhanLoaiDaChon == '3'}"
+                                   onchange="thayDoiCapDo(this.value)" class="mt-0.5 text-blue-600 focus:ring-blue-500">
+                            <div>
+                                <div class="text-xs font-bold text-slate-900">Danh mục cấp 3</div>
+                                <div class="text-[10px] text-slate-500">Cha cấp 2</div>
                             </div>
                         </label>
                     </div>
                 </div>
 
-                <!-- Chọn Danh mục cha (Chỉ hiện khi chọn Cấp 2) -->
+                <!-- Chọn cha đúng cấp cho cấp danh mục đã chọn -->
                 <div id="vungChonDanhMucCha" class="hidden">
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Chọn Danh mục cha trực thuộc <span class="text-rose-500 font-bold">*</span>
+                        Chọn danh mục cha <span class="text-rose-500 font-bold">*</span>
                     </label>
-                    <select id="selectDanhMucCha" th:field="*{maDanhMucCha}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                    <select id="selectDanhMucCha" th:field="*{maDanhMucCha}" required class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
                         <option value="">-- Chọn danh mục cha --</option>
-                        <option th:each="dmGoc : ${listDanhMucGoc}"
-                                th:value="${dmGoc.id}"
-                                th:text="'📁 ' + ${dmGoc.tenDanhMuc} + ' (ID: ' + ${dmGoc.id} + ')'"></option>
+                        <option th:each="dmCha : ${listDanhMucChaChoPhep}"
+                                th:value="${dmCha.id}"
+                                th:attr="data-cap-do=${dmCha.capDo}"
+                                th:text="'Cấp ' + ${dmCha.capDo} + ' · ' + ${dmCha.duongDanPhanCap} + ' (ID: ' + ${dmCha.id} + ')'"></option>
                     </select>
+                    <p id="capDoDuKien" class="text-[11px] text-blue-700 mt-1.5" aria-live="polite">Chọn danh mục cha để xem cấp dự kiến.</p>
                     <span class="error" th:if="${#fields.hasErrors('maDanhMucCha')}" th:errors="*{maDanhMucCha}"></span>
+                </div>
+                </div>
+
+                <div data-edit-only hidden>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Thứ tự ưu tiên hiển thị</label>
+                    <input type="number" id="editPriority" name="thuTuHienThi" min="0" max="9999" value="0" disabled
+                           class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-xs font-mono text-slate-800 transition font-medium">
+                    <span class="error" data-field-error="thuTuHienThi" aria-live="polite"></span>
                 </div>
 
                 <!-- Tên danh mục -->
@@ -675,8 +735,9 @@
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tên danh mục <span class="text-rose-500 font-bold">*</span></label>
                     <input type="text" id="tenDanhMucInput" th:field="*{tenDanhMuc}" oninput="tuDongTaoSlugDanhMuc(this.value)"
                            placeholder="VD: Áo Polo Thể Thao Nam"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                           class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
                     <span class="error" th:if="${#fields.hasErrors('tenDanhMuc')}" th:errors="*{tenDanhMuc}"></span>
+                    <span class="error" data-field-error="tenDanhMuc" aria-live="polite"></span>
                 </div>
 
                 <!-- Đường dẫn Slug -->
@@ -687,16 +748,9 @@
                     </div>
                     <input type="text" id="duongDanSlugInput" th:field="*{duongDanSlug}"
                            placeholder="VD: ao-polo-the-thao-nam"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                           class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
                     <span class="error" th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}"></span>
-                </div>
-
-                <!-- Thứ tự hiển thị -->
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Thứ tự ưu tiên hiển thị</label>
-                    <input type="number" th:field="*{thuTuHienThi}" min="0" max="9999"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                    <span class="error" th:if="${#fields.hasErrors('thuTuHienThi')}" th:errors="*{thuTuHienThi}"></span>
+                    <span class="error" data-field-error="duongDanSlug" aria-live="polite"></span>
                 </div>
 
                 <!-- Checkbox Trạng thái -->
@@ -715,7 +769,7 @@
                             class="btn-outline font-semibold text-xs px-4 py-2.5 rounded-xl cursor-pointer">
                         Hủy
                     </button>
-                    <button type="submit"
+                    <button id="categoryFormSubmit" type="submit"
                             class="btn-navy font-bold text-xs px-6 py-2.5 rounded-xl shadow-xs hover:shadow flex items-center gap-1.5 cursor-pointer">
                         <i class="fa-solid fa-check"></i>
                         <span>Lưu danh mục</span>
@@ -728,96 +782,144 @@
 
     </div>
 
+    <button th:if="${editDanhMuc != null}" id="categoryEditOnLoad" type="button" hidden
+            th:attr="data-category-edit-id=${editDanhMuc.id},data-category-name=${editDanhMuc.tenDanhMuc},data-category-slug=${editDanhMuc.duongDanSlug},data-category-parent-id=${editDanhMuc.maDanhMucCha},data-category-parent-name=${editDanhMuc.tenDanhMucCha},data-category-level=${editDanhMuc.capDo},data-category-priority=${editDanhMuc.thuTuHienThi},data-category-active=${editDanhMuc.kichHoat}"
+            aria-hidden="true"></button>
+
+    <script th:src="@{/js/category-status-toggle.js}" src="/js/category-status-toggle.js"></script>
+
     <!-- JAVASCRIPT ĐIỀU KHIỂN CÂY PHÂN CẤP, TỰ TẠO SLUG & BULK ACTIONS -->
     <script>
-        // 1. Thu gọn / Mở rộng Danh mục con trong Cây phân cấp
-        function toggleCayDanhMuc(gocId) {
-            const container = document.getElementById('children-' + gocId);
-            const chevron = document.getElementById('chevron-' + gocId);
-            if (!container) return;
-            if (container.classList.contains('hidden')) {
-                container.classList.remove('hidden');
-                if (chevron) chevron.classList.remove('rotate-chevron');
-            } else {
-                container.classList.add('hidden');
-                if (chevron) chevron.classList.add('rotate-chevron');
+        function moModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            if (modal.parentElement !== document.body) document.body.appendChild(modal);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function dongModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        function xoaLoiModalDanhMuc() {
+            const errorBox = document.getElementById('categoryEditError');
+            if (errorBox) {
+                errorBox.textContent = '';
+                errorBox.classList.add('hidden');
             }
+            const success = document.getElementById('categoryEditSuccess');
+            if (success) {
+                success.textContent = '';
+                success.classList.add('hidden');
+            }
+            document.querySelectorAll('[data-field-error]').forEach(error => error.textContent = '');
         }
 
-        function moRongTatCa() {
-            document.querySelectorAll('[id^="children-"]').forEach(el => el.classList.remove('hidden'));
-            document.querySelectorAll('[id^="chevron-"]').forEach(el => el.classList.remove('rotate-chevron'));
-        }
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('[data-modal]').forEach(modal => {
+                    if (!modal.classList.contains('hidden')) dongModal(modal.id);
+                });
+            }
+        });
 
-        function thuGonTatCa() {
-            document.querySelectorAll('[id^="children-"]').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('[id^="chevron-"]').forEach(el => el.classList.add('rotate-chevron'));
-        }
-
-        // 2. Chuyển đổi Radio Cấp 1 (Gốc) vs Cấp 2 (Con)
-        function thayDoiCapDo(cap) {
+        // 2. Chọn cấp danh mục và lọc cha theo đúng cấp liền trên.
+        function thayDoiCapDo(capDo) {
+            const cap = Number(capDo);
+            if (![1, 2, 3].includes(cap)) return;
             const vungCha = document.getElementById('vungChonDanhMucCha');
             const selectCha = document.getElementById('selectDanhMucCha');
-            const labelGoc = document.getElementById('labelCapGoc');
-            const labelCon = document.getElementById('labelCapCon');
+            const placeholder = selectCha?.options?.[0];
             const bannerThemCon = document.getElementById('bannerThemConNhanh');
 
-            if (cap === 'con') {
-                if (vungCha) vungCha.classList.remove('hidden');
-                if (labelCon) {
-                    labelCon.classList.add('border-blue-600', 'bg-blue-50/50');
-                    labelCon.classList.remove('border-slate-200');
-                }
-                if (labelGoc) {
-                    labelGoc.classList.remove('border-blue-600', 'bg-blue-50/50');
-                    labelGoc.classList.add('border-slate-200');
-                }
-            } else {
-                if (vungCha) vungCha.classList.add('hidden');
-                if (selectCha) selectCha.value = '';
-                if (bannerThemCon) bannerThemCon.classList.add('hidden');
-                if (labelGoc) {
-                    labelGoc.classList.add('border-blue-600', 'bg-blue-50/50');
-                    labelGoc.classList.remove('border-slate-200');
-                }
-                if (labelCon) {
-                    labelCon.classList.remove('border-blue-600', 'bg-blue-50/50');
-                    labelCon.classList.add('border-slate-200');
+            for (let level = 1; level <= 3; level++) {
+                const radio = document.getElementById('radioCap' + level);
+                const label = document.getElementById('labelCap' + level);
+                if (radio) radio.checked = level === cap;
+                if (label) {
+                    if (level === cap) {
+                        label.classList.add('border-blue-600', 'bg-blue-50/50');
+                        label.classList.remove('border-slate-200');
+                    } else {
+                        label.classList.remove('border-blue-600', 'bg-blue-50/50');
+                        label.classList.add('border-slate-200');
+                    }
                 }
             }
+            if (vungCha) vungCha.classList.toggle('hidden', cap === 1);
+            if (selectCha) {
+                selectCha.required = cap > 1;
+                for (const option of selectCha.options) {
+                    const matches = cap > 1 && Number(option.dataset.capDo || 0) === cap - 1;
+                    option.hidden = Boolean(option.value) && !matches;
+                    option.disabled = Boolean(option.value) && !matches;
+                    if (option.value && !matches && option.value === selectCha.value) selectCha.value = '';
+                }
+                if (cap === 1) selectCha.value = '';
+            }
+            if (placeholder) placeholder.textContent = cap === 3
+                ? '-- Chọn danh mục cấp 2 --'
+                : '-- Chọn danh mục cấp 1 --';
+            if (cap === 1 && bannerThemCon) bannerThemCon.classList.add('hidden');
+            capNhatCapDoDuKien(cap);
         }
+
+        function capNhatCapDoDuKien(capDaChon) {
+            const selectCha = document.getElementById('selectDanhMucCha');
+            const selected = selectCha?.selectedOptions?.[0];
+            const cap = Number(capDaChon || [1, 2, 3].find(level => document.getElementById('radioCap' + level)?.checked) || 1);
+            const capDoDuKien = document.getElementById('capDoDuKien');
+            const title = document.getElementById('modalThemTitle');
+            if (capDoDuKien) {
+                capDoDuKien.textContent = selected?.value
+                    ? `Danh mục mới sẽ ở cấp ${cap}.`
+                    : cap === 1
+                        ? 'Danh mục cấp 1 không cần danh mục cha.'
+                        : `Chọn danh mục cấp ${cap - 1} làm cha để tạo danh mục cấp ${cap}.`;
+            }
+            if (title) title.textContent = `Thêm danh mục cấp ${cap}`;
+            return cap;
+        }
+
+        document.getElementById('selectDanhMucCha')?.addEventListener('change', capNhatCapDoDuKien);
 
         // 3. Mở Modal thêm Danh mục Gốc
         function moModalThemGoc() {
-            const radioGoc = document.getElementById('radioCapGoc');
-            if (radioGoc) {
-                radioGoc.checked = true;
-                thayDoiCapDo('goc');
-            }
+            chuanBiModalThem();
+            thayDoiCapDo('1');
             const banner = document.getElementById('bannerThemConNhanh');
             if (banner) banner.classList.add('hidden');
             document.getElementById('modalThemTitle').innerText = 'Thêm mới danh mục';
+            document.getElementById('modalThemSubtitle').innerText = 'Tạo danh mục gốc hoặc danh mục đến cấp 3';
             moModal('modalThemDanhMuc');
         }
 
         // 4. Mở Modal thêm Danh mục Con (1-Click từ Cây)
         function moModalThemCon(chaId, tenCha) {
-            const radioCon = document.getElementById('radioCapCon');
-            if (radioCon) {
-                radioCon.checked = true;
-                thayDoiCapDo('con');
-            }
+            chuanBiModalThem();
             const selectCha = document.getElementById('selectDanhMucCha');
+            const optionCha = Array.from(selectCha?.options || []).find(option => option.value === String(chaId));
+            const capCha = Number(optionCha?.dataset.capDo || 1);
+            const capMoi = Math.min(capCha + 1, 3);
+            thayDoiCapDo(String(capMoi));
             if (selectCha) {
-                selectCha.value = chaId;
+                selectCha.value = String(chaId);
             }
+            capNhatCapDoDuKien(capMoi);
             const banner = document.getElementById('bannerThemConNhanh');
             const tenChaText = document.getElementById('tenDanhMucChaText');
             if (banner && tenChaText) {
                 tenChaText.innerText = tenCha;
                 banner.classList.remove('hidden');
             }
-            document.getElementById('modalThemTitle').innerText = 'Thêm danh mục con';
+            document.getElementById('modalThemTitle').innerText = `Thêm danh mục cấp ${capMoi}`;
+            document.getElementById('modalThemSubtitle').innerText = 'Tối đa 3 cấp: gốc, con và cháu';
             moModal('modalThemDanhMuc');
             setTimeout(() => {
                 document.getElementById('tenDanhMucInput')?.focus();
@@ -906,11 +1008,26 @@
         }
     </script>
 
+    <script th:src="@{/js/category-tree.js(v=1)}" src="/js/category-tree.js?v=1"></script>
     <script th:if="${thongBaoLoi != null}">
         window.addEventListener('DOMContentLoaded', function() {
+            const capDaChon = [1, 2, 3].find(level => document.getElementById('radioCap' + level)?.checked) || '1';
+            thayDoiCapDo(String(capDaChon));
             moModal('modalThemDanhMuc');
         });
     </script>
 
+    <script th:src="@{/js/category-edit-modal.js}" src="/js/category-edit-modal.js"></script>
+    <script th:src="@{/js/category-table-pagination.js(v=1)}" src="/js/category-table-pagination.js?v=1"></script>
+    <script th:if="${editDanhMuc != null}">
+        window.addEventListener('DOMContentLoaded', function() {
+            const category = document.getElementById('categoryEditOnLoad');
+            if (category) moModalSua(category);
+        });
+    </script>
+
+    </div>
+    </th:block>
+    </th:block>
 </body>
 </html>

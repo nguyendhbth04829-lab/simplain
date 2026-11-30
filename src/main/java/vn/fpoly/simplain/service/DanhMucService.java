@@ -3,6 +3,7 @@ package vn.fpoly.simplain.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -25,6 +26,8 @@ import java.util.stream.Collectors;
 @Service
 public class DanhMucService {
 
+    public static final int CAP_DO_TOI_DA = 3;
+
     private final DanhMucRepository danhMucRepository;
     private final JdbcTemplate jdbcTemplate;
 
@@ -39,25 +42,61 @@ public class DanhMucService {
      */
     @Transactional(readOnly = true)
     public Page<DanhMuc> layDanhSachPhanTrang(String tuKhoa, Long maDanhMucCha, Boolean kichHoat, Pageable pageable) {
-        String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
-        Page<DanhMuc> pageData = danhMucRepository.timKiemPhanTrang(tuKhoaChuan, maDanhMucCha, kichHoat, pageable);
+        return layDanhSachPhanTrang(tuKhoa, maDanhMucCha, kichHoat, null, pageable);
+    }
 
-        // Nạp thông tin tên danh mục cha, số lượng danh mục con và số sản phẩm
-        Map<Long, String> mapTenDanhMuc = danhMucRepository.findAll().stream()
-                .collect(Collectors.toMap(DanhMuc::getId, DanhMuc::getTenDanhMuc, (a, b) -> a));
+    @Transactional(readOnly = true)
+    public Page<DanhMuc> layDanhSachPhanTrang(String tuKhoa, Long maDanhMucCha, Boolean kichHoat,
+                                               Integer capDo, Pageable pageable) {
+        String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
+        Page<DanhMuc> pageData;
+        List<DanhMuc> tatCa;
+        Map<Long, DanhMuc> mapTatCa;
+        if (capDo == null) {
+            pageData = danhMucRepository.timKiemPhanTrang(tuKhoaChuan, maDanhMucCha, kichHoat, pageable);
+            tatCa = danhMucRepository.findAll();
+            mapTatCa = indexDanhMuc(tatCa);
+        } else {
+            tatCa = danhMucRepository.findAll(pageable.getSort());
+            mapTatCa = indexDanhMuc(tatCa);
+            String tuKhoaLower = tuKhoaChuan == null ? null : tuKhoaChuan.toLowerCase(Locale.ROOT);
+            List<DanhMuc> ketQua = tatCa.stream()
+                    .filter(dm -> tuKhoaLower == null
+                            || (dm.getTenDanhMuc() != null && dm.getTenDanhMuc().toLowerCase(Locale.ROOT).contains(tuKhoaLower))
+                            || (dm.getDuongDanSlug() != null && dm.getDuongDanSlug().toLowerCase(Locale.ROOT).contains(tuKhoaLower)))
+                    .filter(dm -> maDanhMucCha == null || Objects.equals(dm.getMaDanhMucCha(), maDanhMucCha))
+                    .filter(dm -> kichHoat == null || Objects.equals(dm.getKichHoat(), kichHoat))
+                    .filter(dm -> dm.getCapDo() == capDo)
+                    .toList();
+            int start = (int) Math.min(pageable.getOffset(), ketQua.size());
+            int end = Math.min(start + pageable.getPageSize(), ketQua.size());
+            pageData = new PageImpl<>(ketQua.subList(start, end), pageable, ketQua.size());
+        }
         Map<Long, Long> soSanPhamMap = demSoSanPhamTheoDanhMuc();
 
         pageData.getContent().forEach(dm -> {
             if (dm.getMaDanhMucCha() != null) {
-                dm.setTenDanhMucCha(mapTenDanhMuc.getOrDefault(dm.getMaDanhMucCha(), "Danh mục #" + dm.getMaDanhMucCha()));
+                DanhMuc cha = mapTatCa.get(dm.getMaDanhMucCha());
+                dm.setTenDanhMucCha(cha == null ? "Danh mục #" + dm.getMaDanhMucCha() : cha.getTenDanhMuc());
             } else {
                 dm.setTenDanhMucCha(null);
             }
+            dm.setCapDo(Optional.ofNullable(mapTatCa.get(dm.getId())).map(DanhMuc::getCapDo).orElse(0));
+            dm.setDuongDanPhanCap(Optional.ofNullable(mapTatCa.get(dm.getId()))
+                    .map(DanhMuc::getDuongDanPhanCap).orElse(dm.getTenDanhMuc()));
             dm.setSoDanhMucCon(danhMucRepository.countByMaDanhMucCha(dm.getId()));
             dm.setSoSanPham(soSanPhamMap.getOrDefault(dm.getId(), 0L));
         });
 
         return pageData;
+    }
+
+    private Map<Long, DanhMuc> indexDanhMuc(List<DanhMuc> tatCa) {
+        Map<Long, DanhMuc> mapTatCa = tatCa.stream()
+                .filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
+        ganThongTinPhanCap(tatCa, mapTatCa);
+        return mapTatCa;
     }
 
     /**
@@ -68,71 +107,52 @@ public class DanhMucService {
     public List<DanhMuc> layCayDanhMuc(String tuKhoa, Boolean kichHoat) {
         List<DanhMuc> tatCa = danhMucRepository.findAll(Sort.by("thuTuHienThi").ascending().and(Sort.by("id").descending()));
         Map<Long, Long> soSanPhamMap = demSoSanPhamTheoDanhMuc();
-
-        // Nạp tên danh mục cha và số sản phẩm
         Map<Long, DanhMuc> mapTatCa = tatCa.stream().collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
         tatCa.forEach(dm -> {
             dm.setSoSanPham(soSanPhamMap.getOrDefault(dm.getId(), 0L));
-            if (dm.getMaDanhMucCha() != null) {
-                DanhMuc cha = mapTatCa.get(dm.getMaDanhMucCha());
-                dm.setTenDanhMucCha(cha != null ? cha.getTenDanhMuc() : "Danh mục #" + dm.getMaDanhMucCha());
-            }
         });
-
-        // Gom nhóm con theo cha
-        Map<Long, List<DanhMuc>> conTheoChaMap = tatCa.stream()
-                .filter(dm -> dm.getMaDanhMucCha() != null)
-                .collect(Collectors.groupingBy(DanhMuc::getMaDanhMucCha));
+        ganThongTinPhanCap(tatCa, mapTatCa);
+        Map<Long, List<DanhMuc>> conTheoChaMap = lapDanhSachCon(tatCa);
+        Set<Long> daHienThi = new HashSet<>();
 
         String kw = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim().toLowerCase() : null;
-
         List<DanhMuc> ketQua = new ArrayList<>();
-        for (DanhMuc goc : tatCa) {
-            if (goc.getMaDanhMucCha() == null) {
-                List<DanhMuc> dsCon = new ArrayList<>(conTheoChaMap.getOrDefault(goc.getId(), Collections.emptyList()));
-
-                // Áp dụng bộ lọc kích hoạt nếu có
-                if (kichHoat != null) {
-                    dsCon.removeIf(c -> !Objects.equals(c.getKichHoat(), kichHoat));
-                }
-
-                goc.setDanhMucConList(dsCon);
-                goc.setSoDanhMucCon(dsCon.size());
-
-                // Áp dụng bộ lọc từ khóa nếu có
-                if (kw != null) {
-                    boolean gocKhop = goc.getTenDanhMuc().toLowerCase().contains(kw) || goc.getDuongDanSlug().toLowerCase().contains(kw);
-                    boolean coConKhop = dsCon.stream().anyMatch(c -> c.getTenDanhMuc().toLowerCase().contains(kw) || c.getDuongDanSlug().toLowerCase().contains(kw));
-                    if (gocKhop || coConKhop) {
-                        ketQua.add(goc);
-                    }
-                } else {
-                    if (kichHoat == null || Objects.equals(goc.getKichHoat(), kichHoat) || !dsCon.isEmpty()) {
-                        ketQua.add(goc);
-                    }
+        for (DanhMuc dm : tatCa) {
+            if (dm.getMaDanhMucCha() == null || !mapTatCa.containsKey(dm.getMaDanhMucCha())) {
+                if (daHienThi.add(dm.getId())) {
+                    dm.setCapDo(1);
+                    dm.setDuongDanPhanCap(dm.getTenDanhMuc());
+                    ganCayDanhMuc(dm, 1, conTheoChaMap, daHienThi, new HashSet<>(Set.of(dm.getId())));
+                    ketQua.add(dm);
                 }
             }
         }
 
-        // Trường hợp đặc biệt: Danh mục con bị mồ côi (nếu cha bị lỗi hoặc không tìm thấy)
-        Set<Long> rootIds = tatCa.stream().filter(dm -> dm.getMaDanhMucCha() == null).map(DanhMuc::getId).collect(Collectors.toSet());
-        List<DanhMuc> moCoi = tatCa.stream()
-                .filter(dm -> dm.getMaDanhMucCha() != null && !rootIds.contains(dm.getMaDanhMucCha()))
-                .collect(Collectors.toList());
-        if (!moCoi.isEmpty()) {
+        List<DanhMuc> chuaGom = new ArrayList<>();
+        for (DanhMuc dm : tatCa) {
+            if (dm.getId() != null && !daHienThi.contains(dm.getId())) {
+                daHienThi.add(dm.getId());
+                dm.setCapDo(1);
+                dm.setDuongDanPhanCap(dm.getTenDanhMuc());
+                ganCayDanhMuc(dm, 1, conTheoChaMap, daHienThi, new HashSet<>(Set.of(dm.getId())));
+                chuaGom.add(dm);
+            }
+        }
+        if (!chuaGom.isEmpty()) {
             DanhMuc nhomMoCoi = DanhMuc.builder()
                     .id(-1L)
-                    .tenDanhMuc("Danh mục chưa phân nhóm cha")
+                    .tenDanhMuc("Danh mục chưa phân nhóm cha (dữ liệu cần kiểm tra)")
                     .duongDanSlug("chua-phan-nhom")
-                    .danhMucConList(moCoi)
-                    .soDanhMucCon(moCoi.size())
+                    .danhMucConList(chuaGom)
+                    .soDanhMucCon(chuaGom.size())
                     .kichHoat(true)
                     .thuTuHienThi(9999)
+                    .capDo(0)
                     .build();
             ketQua.add(nhomMoCoi);
         }
 
-        return ketQua;
+        return locCayDanhMuc(ketQua, kw, kichHoat, false);
     }
 
     /**
@@ -146,10 +166,14 @@ public class DanhMucService {
         long soGoc = tatCa.stream().filter(dm -> dm.getMaDanhMucCha() == null).count();
         long soCon = tatCa.stream().filter(dm -> dm.getMaDanhMucCha() != null).count();
         long soDangHoatDong = tatCa.stream().filter(dm -> Boolean.TRUE.equals(dm.getKichHoat())).count();
+        Map<Long, DanhMuc> mapTatCa = tatCa.stream().filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
+        long soChau = tatCa.stream().filter(dm -> capDoAnToan(dm, mapTatCa) == 3).count();
 
         stats.put("tongSo", tongSo);
         stats.put("soGoc", soGoc);
         stats.put("soCon", soCon);
+        stats.put("soChau", soChau);
         stats.put("soDangHoatDong", soDangHoatDong);
         return stats;
     }
@@ -184,7 +208,49 @@ public class DanhMucService {
      */
     @Transactional(readOnly = true)
     public List<DanhMuc> layTatCa() {
-        return danhMucRepository.findAll(Sort.by("thuTuHienThi").ascending().and(Sort.by("id").descending()));
+        List<DanhMuc> tatCa = danhMucRepository.findAll(Sort.by("thuTuHienThi").ascending().and(Sort.by("id").descending()));
+        ganThongTinPhanCap(tatCa, tatCa.stream().filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a)));
+        return tatCa;
+    }
+
+    @Transactional(readOnly = true)
+    public List<DanhMuc> layDanhSachHienThiStorefront() {
+        List<DanhMuc> tatCa = layTatCa();
+        Map<Long, DanhMuc> mapTatCa = tatCa.stream().filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
+        return tatCa.stream().filter(dm -> laHienThiStorefront(dm, mapTatCa)).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean coDanhMucTamNgungCoHauDue() {
+        List<DanhMuc> tatCa = danhMucRepository.findAll();
+        Set<Long> danhMucCoCon = tatCa.stream()
+                .map(DanhMuc::getMaDanhMucCha)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        return tatCa.stream().anyMatch(dm ->
+                !Boolean.TRUE.equals(dm.getKichHoat()) && danhMucCoCon.contains(dm.getId()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DanhMuc> layDanhSachChaCoTheThem() {
+        return layTatCa().stream().filter(dm -> dm.getCapDo() > 0 && dm.getCapDo() < CAP_DO_TOI_DA).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<DanhMuc> layDanhSachChaHopLe(Long danhMucId) {
+        List<DanhMuc> tatCa = layTatCa();
+        Map<Long, DanhMuc> mapTatCa = tatCa.stream().filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
+        Set<Long> hauDue = layMaDanhMucHauDue(danhMucId, lapDanhSachCon(tatCa));
+        int doSauSubtree = chieuCaoSubtree(danhMucId, lapDanhSachCon(tatCa), new HashSet<>());
+        Long chaHienTai = mapTatCa.containsKey(danhMucId) ? mapTatCa.get(danhMucId).getMaDanhMucCha() : null;
+        return tatCa.stream()
+                .filter(dm -> dm.getId() != null && !dm.getId().equals(danhMucId) && !hauDue.contains(dm.getId()))
+                .filter(dm -> Objects.equals(dm.getId(), chaHienTai)
+                        || (dm.getCapDo() > 0 && dm.getCapDo() + doSauSubtree <= CAP_DO_TOI_DA))
+                .toList();
     }
 
     /**
@@ -195,15 +261,19 @@ public class DanhMucService {
         if (id == null) {
             throw new IllegalArgumentException("ID danh mục không được để trống!");
         }
-        DanhMuc dm = danhMucRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy danh mục với ID: " + id));
-        dm.setSoDanhMucCon(danhMucRepository.countByMaDanhMucCha(dm.getId()));
-        dm.setDanhMucConList(danhMucRepository.findByMaDanhMucChaOrderByThuTuHienThiAsc(dm.getId()));
-        dm.setSoSanPham(demSoSanPhamThuocDanhMuc(dm.getId()));
-        if (dm.getMaDanhMucCha() != null) {
-            danhMucRepository.findById(dm.getMaDanhMucCha())
-                    .ifPresent(cha -> dm.setTenDanhMucCha(cha.getTenDanhMuc()));
+        List<DanhMuc> tatCa = danhMucRepository.findAll(Sort.by("thuTuHienThi").ascending().and(Sort.by("id").descending()));
+        Map<Long, DanhMuc> mapTatCa = tatCa.stream().filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
+        DanhMuc dm = mapTatCa.get(id);
+        if (dm == null) {
+            throw new IllegalArgumentException("Không tìm thấy danh mục với ID: " + id);
         }
+        ganThongTinPhanCap(tatCa, mapTatCa);
+        Map<Long, List<DanhMuc>> conTheoCha = lapDanhSachCon(tatCa);
+        Set<Long> daHienThi = new HashSet<>(Set.of(id));
+        ganCayDanhMuc(dm, dm.getCapDo(), conTheoCha, daHienThi, new HashSet<>(Set.of(id)));
+        dm.setSoDanhMucCon(conTheoCha.getOrDefault(id, Collections.emptyList()).size());
+        dm.setSoSanPham(demSoSanPhamThuocDanhMuc(dm.getId()));
         return dm;
     }
 
@@ -224,10 +294,17 @@ public class DanhMucService {
             throw new IllegalArgumentException("Đường dẫn slug [" + danhMuc.getDuongDanSlug() + "] đã được sử dụng!");
         }
 
-        // 3. Kiểm tra danh mục cha có tồn tại không (nếu có chọn)
+        // 3. Validate độ sâu danh mục cha ở server, không phụ thuộc vào lựa chọn trên giao diện.
         if (danhMuc.getMaDanhMucCha() != null) {
-            if (!danhMucRepository.existsById(danhMuc.getMaDanhMucCha())) {
+            List<DanhMuc> tatCa = danhMucRepository.findAll();
+            Map<Long, DanhMuc> mapTatCa = tatCa.stream().filter(dm -> dm.getId() != null)
+                    .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
+            if (!mapTatCa.containsKey(danhMuc.getMaDanhMucCha())) {
                 throw new IllegalArgumentException("Danh mục cha được chọn không tồn tại trên hệ thống!");
+            }
+            int doSauCha = tinhDoSau(danhMuc.getMaDanhMucCha(), mapTatCa, null);
+            if (doSauCha + 1 > CAP_DO_TOI_DA) {
+                throw new IllegalArgumentException("Không thể tạo danh mục vượt quá cấp 3 (tối đa Gốc → Con → Cháu).");
             }
         }
 
@@ -252,20 +329,28 @@ public class DanhMucService {
             throw new IllegalArgumentException("Đường dẫn slug [" + duLieuMoi.getDuongDanSlug() + "] đã được sử dụng ở danh mục khác!");
         }
 
-        // 3. Validate quan hệ Danh mục Cha - Con
+        // 3. Validate quan hệ và độ sâu của toàn bộ nhánh sau khi di chuyển.
         Long maChaMoi = duLieuMoi.getMaDanhMucCha();
+        List<DanhMuc> tatCa = danhMucRepository.findAll();
+        Map<Long, DanhMuc> mapTatCa = tatCa.stream().filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
+        DanhMuc currentInTree = mapTatCa.get(id);
+        if (currentInTree == null) {
+            throw new IllegalArgumentException("Không tìm thấy danh mục cần cập nhật.");
+        }
         if (maChaMoi != null) {
-            // Không được chọn chính mình làm danh mục cha
-            if (maChaMoi.equals(id)) {
-                throw new IllegalArgumentException("Một danh mục không thể chọn chính nó làm danh mục cha!");
+            if (!mapTatCa.containsKey(maChaMoi)) {
+                throw new IllegalArgumentException("Danh mục cha được chọn không tồn tại trên hệ thống!");
             }
-
-            // Danh mục cha phải tồn tại
-            DanhMuc danhMucCha = danhMucRepository.findById(maChaMoi)
-                    .orElseThrow(() -> new IllegalArgumentException("Danh mục cha được chọn không tồn tại trên hệ thống!"));
-
-            // Chống vòng lặp phân cấp (Circular Dependency: chọn con/cháu của chính mình làm cha)
-            kiemTraVongLapPhanCap(id, danhMucCha);
+        }
+        Map<Long, List<DanhMuc>> conTheoCha = lapDanhSachCon(tatCa);
+        int doSauChaMoi = maChaMoi == null ? 0 : tinhDoSau(maChaMoi, mapTatCa, id);
+        boolean dangDiChuyen = !Objects.equals(currentInTree.getMaDanhMucCha(), maChaMoi);
+        if (dangDiChuyen) {
+            int chieuCaoSubtree = chieuCaoSubtree(id, conTheoCha, new HashSet<>());
+            if (doSauChaMoi + chieuCaoSubtree > CAP_DO_TOI_DA) {
+                throw new IllegalArgumentException("Không thể di chuyển danh mục: nhánh con sẽ vượt quá cấp 3.");
+            }
         }
 
         hienTai.setTenDanhMuc(duLieuMoi.getTenDanhMuc());
@@ -355,24 +440,153 @@ public class DanhMucService {
         }
     }
 
-    private void kiemTraVongLapPhanCap(Long idDanhMucDangSua, DanhMuc danhMucChaDuKien) {
-        Set<Long> daDuyet = new HashSet<>();
-        daDuyet.add(idDanhMucDangSua);
-
-        Long cursorChaId = danhMucChaDuKien.getId();
-        int gioiHanCap = 0;
-
-        while (cursorChaId != null && gioiHanCap < 50) {
-            if (daDuyet.contains(cursorChaId)) {
-                throw new IllegalArgumentException(
-                        "Không thể chọn danh mục [" + danhMucChaDuKien.getTenDanhMuc() + "] làm danh mục cha vì đây là danh mục con/cháu (gây vòng lặp phân cấp)!"
-                );
-            }
-            daDuyet.add(cursorChaId);
-            Optional<DanhMuc> chaTiepTheo = danhMucRepository.findById(cursorChaId);
-            cursorChaId = chaTiepTheo.map(DanhMuc::getMaDanhMucCha).orElse(null);
-            gioiHanCap++;
+    private void ganThongTinPhanCap(List<DanhMuc> tatCa, Map<Long, DanhMuc> mapTatCa) {
+        for (DanhMuc dm : tatCa) {
+            Long chaId = dm.getMaDanhMucCha();
+            dm.setTenDanhMucCha(chaId == null ? null
+                    : Optional.ofNullable(mapTatCa.get(chaId)).map(DanhMuc::getTenDanhMuc).orElse("Danh mục #" + chaId));
+            dm.setCapDo(capDoAnToan(dm, mapTatCa));
+            dm.setDuongDanPhanCap(taoDuongDan(dm, mapTatCa));
         }
+    }
+
+    private int capDoAnToan(DanhMuc dm, Map<Long, DanhMuc> mapTatCa) {
+        try {
+            return tinhDoSau(dm.getId(), mapTatCa, null);
+        } catch (IllegalArgumentException e) {
+            return 0;
+        }
+    }
+
+    private boolean laHienThiStorefront(DanhMuc dm, Map<Long, DanhMuc> mapTatCa) {
+        Set<Long> daDuyet = new HashSet<>();
+        DanhMuc cursor = dm;
+        while (cursor != null) {
+            if (cursor.getId() == null || !daDuyet.add(cursor.getId())
+                    || !Boolean.TRUE.equals(cursor.getKichHoat())) {
+                return false;
+            }
+            Long chaId = cursor.getMaDanhMucCha();
+            if (chaId == null) return true;
+            cursor = mapTatCa.get(chaId);
+        }
+        return false;
+    }
+
+    private int tinhDoSau(Long id, Map<Long, DanhMuc> mapTatCa, Long idCanTranh) {
+        Set<Long> daDuyet = new HashSet<>();
+        int doSau = 0;
+        DanhMuc cursor = mapTatCa.get(id);
+        while (cursor != null) {
+            if (Objects.equals(cursor.getId(), idCanTranh)) {
+                throw new IllegalArgumentException("Không thể chọn danh mục con/cháu làm cha vì sẽ tạo vòng lặp phân cấp.");
+            }
+            if (!daDuyet.add(cursor.getId())) {
+                throw new IllegalArgumentException("Dữ liệu danh mục hiện tại có vòng lặp phân cấp.");
+            }
+            doSau++;
+            cursor = cursor.getMaDanhMucCha() == null ? null : mapTatCa.get(cursor.getMaDanhMucCha());
+        }
+        return doSau;
+    }
+
+    private String taoDuongDan(DanhMuc dm, Map<Long, DanhMuc> mapTatCa) {
+        List<String> cacCap = new ArrayList<>();
+        Set<Long> daDuyet = new HashSet<>();
+        DanhMuc cursor = dm;
+        while (cursor != null) {
+            if (!daDuyet.add(cursor.getId())) {
+                cacCap.add("Vòng lặp");
+                break;
+            }
+            cacCap.add(cursor.getTenDanhMuc());
+            Long chaId = cursor.getMaDanhMucCha();
+            if (chaId != null && !mapTatCa.containsKey(chaId)) {
+                cacCap.add("Danh mục #" + chaId);
+                break;
+            }
+            cursor = chaId == null ? null : mapTatCa.get(chaId);
+        }
+        Collections.reverse(cacCap);
+        return String.join(" › ", cacCap);
+    }
+
+    private Map<Long, List<DanhMuc>> lapDanhSachCon(List<DanhMuc> tatCa) {
+        return tatCa.stream().filter(dm -> dm.getMaDanhMucCha() != null)
+                .collect(Collectors.groupingBy(DanhMuc::getMaDanhMucCha));
+    }
+
+    private void ganCayDanhMuc(DanhMuc dm,
+                               int capDo,
+                               Map<Long, List<DanhMuc>> conTheoCha,
+                               Set<Long> daHienThi,
+                               Set<Long> dangDuyet) {
+        List<DanhMuc> conList = new ArrayList<>();
+        for (DanhMuc con : conTheoCha.getOrDefault(dm.getId(), Collections.emptyList())) {
+            if (con.getId() == null || dangDuyet.contains(con.getId()) || !daHienThi.add(con.getId())) {
+                continue;
+            }
+            con.setCapDo(capDo + 1);
+            con.setDuongDanPhanCap(dm.getDuongDanPhanCap() + " › " + con.getTenDanhMuc());
+            Set<Long> path = new HashSet<>(dangDuyet);
+            path.add(con.getId());
+            ganCayDanhMuc(con, capDo + 1, conTheoCha, daHienThi, path);
+            conList.add(con);
+        }
+        dm.setDanhMucConList(conList);
+        dm.setSoDanhMucCon(conList.size());
+    }
+
+    private List<DanhMuc> locCayDanhMuc(List<DanhMuc> nodes, String tuKhoa, Boolean kichHoat, boolean theoNhanhKhop) {
+        List<DanhMuc> ketQua = new ArrayList<>();
+        for (DanhMuc node : nodes) {
+            if (Objects.equals(node.getId(), -1L)) {
+                List<DanhMuc> con = locCayDanhMuc(node.getDanhMucConList(), tuKhoa, kichHoat, theoNhanhKhop);
+                node.setDanhMucConList(con);
+                node.setSoDanhMucCon(con.size());
+                if (!con.isEmpty()) ketQua.add(node);
+                continue;
+            }
+            String ten = node.getTenDanhMuc() == null ? "" : node.getTenDanhMuc().toLowerCase();
+            String slug = node.getDuongDanSlug() == null ? "" : node.getDuongDanSlug().toLowerCase();
+            boolean khopTuKhoa = tuKhoa == null || ten.contains(tuKhoa) || slug.contains(tuKhoa);
+            boolean khopTrangThai = kichHoat == null || Objects.equals(node.getKichHoat(), kichHoat);
+            List<DanhMuc> con = locCayDanhMuc(node.getDanhMucConList(), tuKhoa, kichHoat, theoNhanhKhop || khopTuKhoa);
+            node.setDanhMucConList(con);
+            node.setSoDanhMucCon(con.size());
+            if ((khopTuKhoa || theoNhanhKhop) && khopTrangThai || !con.isEmpty()) {
+                ketQua.add(node);
+            }
+        }
+        return ketQua;
+    }
+
+    private Set<Long> layMaDanhMucHauDue(Long id, Map<Long, List<DanhMuc>> conTheoCha) {
+        Set<Long> hauDue = new HashSet<>();
+        Deque<Long> canDuyet = new ArrayDeque<>();
+        canDuyet.add(id);
+        while (!canDuyet.isEmpty()) {
+            Long chaId = canDuyet.removeFirst();
+            for (DanhMuc con : conTheoCha.getOrDefault(chaId, Collections.emptyList())) {
+                if (con.getId() != null && hauDue.add(con.getId())) {
+                    canDuyet.addLast(con.getId());
+                }
+            }
+        }
+        return hauDue;
+    }
+
+    private int chieuCaoSubtree(Long id, Map<Long, List<DanhMuc>> conTheoCha, Set<Long> dangDuyet) {
+        if (!dangDuyet.add(id)) {
+            throw new IllegalArgumentException("Dữ liệu danh mục hiện tại có vòng lặp phân cấp.");
+        }
+        int chieuCao = 1;
+        for (DanhMuc con : conTheoCha.getOrDefault(id, Collections.emptyList())) {
+            if (con.getId() != null) {
+                chieuCao = Math.max(chieuCao, 1 + chieuCaoSubtree(con.getId(), conTheoCha, new HashSet<>(dangDuyet)));
+            }
+        }
+        return chieuCao;
     }
 
     private long demSoSanPhamThuocDanhMuc(Long danhMucId) {

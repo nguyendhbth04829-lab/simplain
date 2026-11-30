@@ -316,7 +316,7 @@
                             <option value="">-- Chọn danh mục --</option>
                             <option th:each="dm : ${listDanhMuc}"
                                     th:value="${dm.id}"
-                                    th:text="${(dm.maDanhMucCha != null ? '↳ ' : '• ') + dm.tenDanhMuc}"></option>
+                                    th:text="${dm.duongDanPhanCap}"></option>
                         </select>
                         <span class="error" th:if="${#fields.hasErrors('maDanhMucId')}" th:errors="*{maDanhMucId}"></span>
                     </div>
@@ -568,4 +568,3 @@
     </script>
 </body>
 </html>
-

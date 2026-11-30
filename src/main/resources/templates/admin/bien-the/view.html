@@ -5,24 +5,557 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Chi tiết Biến thể SKU &amp; Quản lý Hình ảnh | SIMPLAIN STORE CMS</title>
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/image-gallery-viewer.css(v=6)}">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
+        .sku-admin-page {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+            color: var(--cf-text-secondary);
+            font-size: 14px;
+        }
+        .sku-admin-page .error {
+            display: block;
+            margin-top: 4px;
+            color: #b91c1c;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .sku-detail-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-shrink: 0;
+        }
+        .sku-detail-header h2 {
+            color: var(--cf-text-primary) !important;
+            font-size: 22px !important;
+            font-weight: 700 !important;
+            letter-spacing: -.02em !important;
+            line-height: 1.3;
+        }
+        .sku-detail-header h2 .font-mono { color: var(--cf-blue) !important; }
+        .sku-detail-header > div:first-child > div > span {
+            border-color: var(--cf-blue-border) !important;
+            background: var(--cf-blue-soft) !important;
+            color: var(--cf-blue) !important;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .sku-admin-page [class~="text-blue-600"], .sku-admin-page [class~="text-blue-700"],
+        .sku-admin-page [class~="text-blue-800"] { color: var(--cf-blue) !important; }
+        .sku-admin-page [class~="bg-blue-50"], .sku-admin-page [class~="bg-blue-100"] { background-color: var(--cf-blue-soft) !important; }
+        .sku-admin-page [class~="bg-blue-600"] { background-color: var(--cf-blue) !important; }
+        .sku-admin-page [class~="hover:bg-blue-700"]:hover { background-color: var(--cf-blue-hover) !important; }
+        .sku-admin-page [class~="border-blue-100"], .sku-admin-page [class~="border-blue-200"] { border-color: var(--cf-blue-border) !important; }
+        .sku-detail-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 7fr) minmax(320px, 5fr);
+            gap: 14px !important;
+            align-items: start;
+            min-width: 0;
+        }
+        .sku-admin-page .sku-detail-card {
+            min-width: 0;
+            padding: 18px !important;
+            border: 1px solid var(--cf-border) !important;
+            border-radius: var(--cf-radius-lg) !important;
+            background: var(--cf-white) !important;
+            box-shadow: none !important;
+        }
+        .sku-admin-page .sku-detail-card > h3,
+        .sku-admin-page .sku-detail-card > .flex h3 {
+            color: var(--cf-text-primary) !important;
+            font-size: 15px !important;
+            font-weight: 600 !important;
+            letter-spacing: 0 !important;
+            line-height: 1.4;
+            text-transform: none;
+        }
+        .sku-admin-page .sku-detail-card > h3 {
+            margin-bottom: 16px !important;
+            padding-bottom: 12px !important;
+            border-color: var(--cf-border) !important;
+        }
+        .sku-admin-page .sku-detail-card form.space-y-4 { display: flex; flex-direction: column; gap: 15px; }
+        .sku-admin-page .sku-detail-card form.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 0 !important; }
+        .sku-admin-page .sku-detail-card label {
+            color: var(--cf-text-secondary) !important;
+            font-size: 13px !important;
+            font-weight: 500 !important;
+            letter-spacing: 0 !important;
+            line-height: 1.4;
+            text-transform: none;
+        }
+        .sku-admin-page input:not([type="checkbox"]):not([type="file"]),
+        .sku-admin-page select {
+            min-height: 36px;
+            border: 1px solid var(--cf-border-dark) !important;
+            border-radius: var(--cf-radius) !important;
+            background-color: #fff !important;
+            color: var(--cf-text-primary) !important;
+            font-size: 14px !important;
+            box-shadow: none;
+        }
+        .sku-admin-page input:not([type="checkbox"]):not([type="file"]):focus,
+        .sku-admin-page select:focus {
+            border-color: var(--cf-blue) !important;
+            box-shadow: 0 0 0 2px rgba(0, 81, 195, .15) !important;
+            outline: none;
+        }
+        .sku-admin-page input[type="file"] {
+            min-height: 38px;
+            padding: 5px !important;
+            border: 1px solid var(--cf-border-dark) !important;
+            border-radius: var(--cf-radius) !important;
+            background: #fff !important;
+            color: var(--cf-text-secondary) !important;
+            font-size: 13px !important;
+        }
+        .sku-admin-page input[type="file"]::file-selector-button {
+            margin-right: 8px;
+            padding: 6px 10px;
+            border: 0;
+            border-radius: var(--cf-radius);
+            background: var(--cf-blue);
+            color: #fff;
+            font: 600 13px var(--font-sans);
+            cursor: pointer;
+        }
+        .sku-admin-page input[type="file"]::file-selector-button:hover { background: var(--cf-blue-hover); }
+        .sku-admin-page input[type="checkbox"] { accent-color: var(--cf-blue); }
+        .sku-admin-page button:focus-visible,
+        .sku-admin-page a:focus-visible,
+        .sku-admin-page input:focus-visible,
+        .sku-admin-page select:focus-visible {
+            outline: 3px solid #93c5fd;
+            outline-offset: 2px;
+        }
+        .sku-admin-page .btn-navy, .sku-admin-page .btn-black, .sku-admin-page .btn-primary {
+            display: inline-flex;
+            min-height: 36px;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid var(--cf-blue) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-blue) !important;
+            color: #fff !important;
+            font-size: 12.5px;
+            font-weight: 600;
+            box-shadow: none !important;
+            text-decoration: none;
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .sku-admin-page .btn-navy:hover, .sku-admin-page .btn-black:hover, .sku-admin-page .btn-primary:hover {
+            border-color: var(--cf-blue-hover) !important;
+            background: var(--cf-blue-hover) !important;
+            color: #fff !important;
+            transform: none;
+        }
+        .sku-admin-page .btn-outline {
+            display: inline-flex;
+            min-height: 34px;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid var(--cf-border-dark) !important;
+            border-radius: var(--cf-radius) !important;
+            background: #fff !important;
+            color: var(--cf-text-secondary) !important;
+            font-size: 12.5px;
+            font-weight: 500;
+            box-shadow: none !important;
+            text-decoration: none;
+        }
+        .sku-admin-page .btn-outline:hover {
+            border-color: var(--cf-border-dark) !important;
+            background: #f3f4f6 !important;
+            color: var(--cf-text-primary) !important;
+            transform: none;
+        }
+        .sku-admin-page .sku-attribute-row,
+        .sku-admin-page .sku-detail-card form > div.p-4.rounded-xl,
+        .sku-admin-page .sku-detail-card form > div.p-3\.5.rounded-xl {
+            border-color: var(--cf-border) !important;
+            border-radius: var(--cf-radius-lg) !important;
+            background: #f8fafc !important;
+        }
+        .sku-admin-page .sku-detail-card form > div.p-4.rounded-xl .bg-blue-100,
+        .sku-admin-page #badgeDemAnhView {
+            border-radius: 4px;
+            background: var(--cf-blue-soft) !important;
+            color: var(--cf-blue) !important;
+        }
+        .sku-admin-page #khungXemTruocAnhView > div {
+            border-color: var(--cf-border) !important;
+            border-radius: var(--cf-radius) !important;
+        }
+        .sku-upload-preview-item:hover .sku-upload-preview-remove,
+        .sku-upload-preview-item:focus-within .sku-upload-preview-remove {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .sku-upload-preview-remove {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            display: grid;
+            width: 24px;
+            height: 24px;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #334155;
+            cursor: pointer;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .15s ease, color .15s ease;
+        }
+        .sku-upload-preview-remove-glyph {
+            display: grid;
+            width: 17px;
+            height: 17px;
+            place-items: center;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, .96);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, .22);
+            font-size: 14px;
+            line-height: 1;
+        }
+        .sku-upload-preview-remove:hover { color: #b91c1c; }
+        .sku-upload-preview-remove:focus-visible {
+            outline: 3px solid #2563eb;
+            outline-offset: 2px;
+            opacity: 1;
+            pointer-events: auto;
+        }
+        @media (hover: none) {
+            .sku-upload-preview-remove { opacity: 1; pointer-events: auto; }
+        }
+        .sku-admin-page .sku-detail-card > .flex {
+            border-color: var(--cf-border) !important;
+        }
+        .sku-admin-page .sku-detail-card > .flex p { color: var(--cf-text-muted) !important; }
+        .sku-admin-page .sku-detail-card > .grid > div {
+            border-radius: var(--cf-radius-lg) !important;
+        }
+        .sku-admin-page .sku-image-primary {
+            border-color: var(--cf-blue) !important;
+            box-shadow: 0 0 0 2px rgba(0, 81, 195, .12);
+        }
+        .sku-admin-page .sku-detail-card > .grid > div img { display: block; }
+        .sku-admin-page .sku-detail-card a[title="Xóa ảnh này"] {
+            width: 30px;
+            height: 30px;
+            border-radius: var(--cf-radius) !important;
+        }
+        .sku-admin-page .sku-detail-card form .text-\[10px\],
+        .sku-admin-page .sku-detail-card form .text-\[11px\] { line-height: 1.5; }
+        .sku-attribute-editor {
+            padding: 14px;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+            background: #f8fafc;
+        }
+        .sku-attribute-editor-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+        .sku-attribute-editor-header h4 {
+            color: var(--cf-text-primary);
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .sku-attribute-editor-header p {
+            margin-top: 3px;
+            color: var(--cf-text-muted);
+            font-size: 12px;
+        }
+        .sku-selected-attributes { display: flex; flex-direction: column; gap: 7px; }
+        .sku-selected-attribute {
+            display: flex;
+            min-width: 0;
+            min-height: 42px;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 9px;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius);
+            background: #fff;
+        }
+        .sku-selected-attribute[hidden] { display: none !important; }
+        .sku-selected-attribute-name {
+            color: var(--cf-text-secondary);
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .sku-selected-attribute-value {
+            margin-left: auto;
+            color: var(--cf-text-primary);
+            font-size: 13px;
+            font-weight: 500;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+        .sku-required-tag { color: var(--cf-text-muted); font-size: 11px; font-weight: 500; }
+        .sku-remove-attribute {
+            display: inline-flex;
+            min-height: 30px;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 3px 7px;
+            border: 1px solid #fecaca;
+            border-radius: var(--cf-radius);
+            background: #fef2f2;
+            color: #b91c1c;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        .sku-remove-attribute:hover { background: #fee2e2; }
+        .sku-attribute-dialog {
+            position: fixed;
+            inset: 0;
+            width: min(920px, calc(100vw - 32px));
+            max-width: 920px;
+            height: fit-content;
+            max-height: calc(100dvh - 32px);
+            margin: auto;
+            box-sizing: border-box;
+            padding: 0;
+            overflow: hidden;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+            color: var(--cf-text-secondary);
+            box-shadow: 0 24px 64px rgba(15, 23, 42, .28);
+        }
+        .sku-attribute-dialog[open] { display: flex; flex-direction: column; }
+        .sku-attribute-dialog::backdrop { background: rgba(15, 23, 42, .52); }
+        .sku-attribute-dialog [hidden] { display: none !important; }
+        .sku-attribute-dialog-header,
+        .sku-attribute-dialog-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--cf-border);
+            background: #fff;
+        }
+        .sku-attribute-dialog-header h2 {
+            color: var(--cf-text-primary);
+            font-size: 17px;
+            font-weight: 700;
+        }
+        .sku-attribute-dialog-header p { margin-top: 3px; color: var(--cf-text-muted); font-size: 12px; }
+        .sku-attribute-dialog-close {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            place-items: center;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius);
+            background: #fff;
+            color: var(--cf-text-secondary);
+        }
+        .sku-attribute-dialog-body { min-height: 0; padding: 16px 20px; overflow-y: auto; }
+        .sku-attribute-dialog-footer {
+            justify-content: flex-end;
+            border-top: 1px solid var(--cf-border);
+            border-bottom: 0;
+            background: #f8fafc;
+        }
+        .sku-attribute-groups {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .sku-attribute-group {
+            min-width: 0;
+            margin: 0;
+            padding: 10px 12px 12px;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+            background: #fff;
+        }
+        .sku-attribute-group legend {
+            max-width: 100%;
+            padding: 0 5px;
+            color: var(--cf-text-primary);
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .sku-attribute-toggle {
+            display: flex;
+            width: 100%;
+            min-height: 40px;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 4px 0 8px;
+            padding: 7px 9px;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius);
+            background: #f8fafc;
+            color: var(--cf-blue);
+            font-size: 12px;
+            font-weight: 600;
+            text-align: left;
+        }
+        .sku-attribute-picker-content[hidden] { display: none !important; }
+        .sku-attribute-search-label {
+            display: block;
+            margin: 4px 0;
+            color: var(--cf-text-secondary);
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .sku-attribute-dialog input[type="search"] {
+            width: 100%;
+            min-height: 36px;
+            margin-bottom: 8px;
+            padding: 7px 9px;
+            border: 1px solid var(--cf-border-dark);
+            border-radius: var(--cf-radius);
+            background: #fff;
+        }
+        .sku-attribute-option-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .sku-attribute-group[data-large-options="true"] .sku-attribute-option-list {
+            max-height: 220px;
+            overflow: auto;
+            padding: 2px;
+        }
+        .sku-attribute-choice {
+            position: relative;
+            display: inline-flex;
+            min-width: 0;
+            cursor: pointer;
+        }
+        .sku-attribute-dialog .sku-attribute-choice input[type="radio"] {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            margin: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .sku-attribute-choice-tile {
+            display: inline-flex;
+            min-width: 56px;
+            min-height: 44px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 11px;
+            border: 1px solid var(--cf-border-dark);
+            border-radius: var(--cf-radius);
+            background: #fff;
+            color: var(--cf-text-secondary);
+            font-size: 13px;
+            line-height: 1.25;
+        }
+        .sku-attribute-choice input[type="radio"]:checked + .sku-attribute-choice-tile {
+            border-color: var(--cf-blue);
+            background: var(--cf-blue-soft);
+            color: var(--cf-blue);
+            box-shadow: 0 0 0 1px var(--cf-blue-border);
+        }
+        .sku-attribute-choice input[type="radio"]:focus-visible + .sku-attribute-choice-tile {
+            outline: 3px solid #93c5fd;
+            outline-offset: 2px;
+        }
+        .sku-attribute-choice input[type="radio"]:disabled + .sku-attribute-choice-tile {
+            background: #f8fafc;
+            color: var(--cf-text-muted);
+            cursor: not-allowed;
+            opacity: .68;
+        }
+        .sku-attribute-choice:hover input:not(:disabled) + .sku-attribute-choice-tile {
+            border-color: var(--cf-blue);
+        }
+        .sku-attribute-swatch {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            flex: 0 0 16px;
+            border: 1px solid rgba(15, 23, 42, .2);
+            border-radius: 50%;
+        }
+        .sku-attribute-choice-check { display: none; font-size: 11px; }
+        .sku-attribute-choice input[type="radio"]:checked + .sku-attribute-choice-tile .sku-attribute-choice-check {
+            display: inline-block;
+        }
+        .sku-attribute-choice-clear { display: none; color: #b91c1c; font-size: 11px; }
+        .sku-attribute-choice:hover input[type="radio"]:checked + .sku-attribute-choice-tile .sku-attribute-choice-check,
+        .sku-attribute-choice input[type="radio"]:focus-visible:checked + .sku-attribute-choice-tile .sku-attribute-choice-check {
+            display: none;
+        }
+        .sku-attribute-choice:hover input[type="radio"]:checked + .sku-attribute-choice-tile .sku-attribute-choice-clear,
+        .sku-attribute-choice input[type="radio"]:focus-visible:checked + .sku-attribute-choice-tile .sku-attribute-choice-clear {
+            display: inline-block;
+        }
+        .sku-attribute-required-error { margin-top: 7px; color: #b91c1c; font-size: 12px; }
+        .sku-attribute-no-results {
+            width: 100%;
+            padding: 10px 4px;
+            color: var(--cf-text-muted);
+            font-size: 12px;
+        }
+        .sku-admin-page [class~="text-xs"] { font-size: 13px !important; }
+        .sku-admin-page [class~="text-sm"] { font-size: 15px !important; }
+        .sku-admin-page [class~="text-[10px]"] { font-size: 11px !important; }
+        .sku-admin-page [class~="text-[11px]"] { font-size: 12px !important; }
+        .sku-admin-page [class~="text-[12px]"] { font-size: 13px !important; }
+        .sku-admin-page [class~="text-[9px]"] { font-size: 10px !important; }
+        @media (max-width: 1050px) {
+            .sku-detail-grid { grid-template-columns: minmax(0, 1fr); }
+        }
+        @media (max-width: 700px) {
+            .sku-detail-header { align-items: flex-start; flex-direction: column; }
+            .sku-detail-header > a { align-self: flex-start; }
+            .sku-detail-header h2 { font-size: 20px !important; }
+            .sku-admin-page .sku-detail-card { padding: 14px !important; }
+            .sku-attribute-editor-header { align-items: flex-start; flex-direction: column; }
+            .sku-attribute-editor-header > button { width: 100%; }
+            .sku-attribute-groups { grid-template-columns: 1fr; }
+            .sku-attribute-dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+            .sku-attribute-dialog-header,
+            .sku-attribute-dialog-body,
+            .sku-attribute-dialog-footer { padding-right: 12px; padding-left: 12px; }
+            .sku-selected-attribute { flex-wrap: wrap; }
+            .sku-admin-page .sku-detail-card form > div.flex.items-center.space-x-3 {
+                flex-wrap: wrap;
+                gap: 8px !important;
+            }
+            .sku-admin-page .sku-detail-card form > div.flex.items-center.space-x-3 > * { flex: 1 1 100%; }
+        }
     </style>
+    <link rel="stylesheet" th:href="@{/css/sku-image-url-fields.css(v=5)}">
 </head>
-<body class="bg-neutral-50 text-neutral-800 flex flex-col min-h-screen">
-
-    <!-- Top Announcement Bar -->
-    <div class="bg-black text-white text-xs py-2 text-center font-medium tracking-wide">
-        Hệ thống Quản trị SIMPLAIN STORE &bull; Chi tiết Biến thể SKU, Tồn kho &amp; Thư viện Hình ảnh (US09)
-    </div>
-
-    <!-- Thanh Menu Điều hướng Đa Chức năng dùng chung -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('bien-the')}"></div>
-
-    <main class="lg:pl-64 flex-grow w-full p-4 sm:p-6 lg:p-8 bg-[#f8fafc]">
-        <div class="w-full space-y-6">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::skuDetailContent}, 'bien-the')}">
+    <th:block th:fragment="skuDetailContent">
+    <section class="sku-admin-page sku-detail-page">
 
         <!-- Thông báo Thành công / Lỗi -->
         <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-2xl flex items-center justify-between shadow-sm">
@@ -41,13 +574,9 @@
             <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <div class="flex items-center justify-between">
+        <div class="sku-detail-header flex items-center justify-between">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center font-bold text-base">
-                    <i class="fa-solid fa-boxes-stacked"></i>
-                </div>
                 <div>
-                    <span class="text-[10px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider">US09 &bull; Chỉnh sửa SKU &amp; Hình ảnh</span>
                     <h2 class="text-xl font-black text-slate-900 tracking-tight mt-1">
                         Cập nhật Biến thể SKU: <span class="font-mono text-blue-600" th:text="${bienThe.maSku}">SP-01</span>
                     </h2>
@@ -58,12 +587,12 @@
             </a>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div class="sku-detail-grid">
 
-            <!-- CỘT TRÁI (7/12): FORM CẬP NHẬT THÔNG TIN SKU, MÀU + SIZE, GIÁ & TỒN KHO -->
-            <div class="lg:col-span-7 bg-white p-7 sm:p-8 rounded-3xl shadow-sm border border-slate-200/90 h-fit">
-                <h3 class="text-sm font-black uppercase tracking-wide text-slate-900 mb-5 border-b border-slate-100 pb-3 flex items-center">
-                    <i class="fa-solid fa-sliders text-blue-600 mr-2"></i>Thông tin Biến thể (Màu + Size) &amp; Tồn kho
+            <!-- CỘT TRÁI (7/12): FORM CẬP NHẬT THÔNG TIN SKU, THUỘC TÍNH, GIÁ & TỒN KHO -->
+            <div class="sku-detail-card bg-white p-7 sm:p-8 rounded-3xl shadow-sm border border-slate-200/90 h-fit">
+                <h3 class="text-sm font-black uppercase tracking-wide text-slate-900 mb-5 border-b border-slate-100 pb-3">
+                    Thông tin Biến thể &amp; Tồn kho
                 </h3>
 
                 <form th:object="${bienThe}" action="/admin/bien-the/update" method="post" enctype="multipart/form-data" class="space-y-4" novalidate>
@@ -81,56 +610,85 @@
                         <span class="error" th:if="${#fields.hasErrors('maSanPhamId')}" th:errors="*{maSanPhamId}"></span>
                     </div>
 
-                    <!-- Màu sắc + Kích thước -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Màu sắc <span class="text-rose-500 font-bold">*</span></label>
-                            <select th:field="*{maMauSacId}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-xs text-slate-800 transition font-medium">
-                                <option value="">-- Chọn Màu --</option>
-                                <option th:each="ms : ${listMauSac}"
-                                        th:value="${ms.id}"
-                                        th:text="${ms.tenMau + ' (' + ms.maMau + ')'}"></option>
-                            </select>
-                            <span class="error" th:if="${#fields.hasErrors('maMauSacId')}" th:errors="*{maMauSacId}"></span>
+                    <input type="hidden" th:field="*{maMauSacId}" id="skuLegacyColorId">
+                    <input type="hidden" th:field="*{maKichThuocId}" id="skuLegacySizeId">
+
+                    <section class="sku-attribute-editor" aria-labelledby="skuAttributeHeading">
+                        <div class="sku-attribute-editor-header">
+                            <div>
+                                <h4 id="skuAttributeHeading">Thuộc tính</h4>
+                                <p>Màu sắc và kích thước luôn được giữ; thuộc tính bổ sung chỉ xóa khi chọn Xóa.</p>
+                            </div>
+                            <button type="button" id="skuAttributeDialogOpen" class="btn-outline px-3 py-2"
+                                    aria-haspopup="dialog" aria-controls="skuAttributeDialog">
+                                <i class="fa-solid fa-plus" aria-hidden="true"></i>Thêm thuộc tính
+                            </button>
                         </div>
 
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Kích thước (Size) <span class="text-rose-500 font-bold">*</span></label>
-                            <select th:field="*{maKichThuocId}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-xs text-slate-800 transition font-medium">
-                                <option value="">-- Chọn Size --</option>
-                                <option th:each="kt : ${listKichThuoc}"
-                                        th:value="${kt.id}"
-                                        th:text="${kt.maKichThuoc + ' - ' + kt.tenKichThuoc}"></option>
-                            </select>
-                            <span class="error" th:if="${#fields.hasErrors('maKichThuocId')}" th:errors="*{maKichThuocId}"></span>
-                        </div>
-                    </div>
+                        <div id="skuSelectedAttributes" class="sku-selected-attributes" aria-live="polite">
+                            <div class="sku-selected-attribute" data-legacy-attribute="color">
+                                <span class="sku-selected-attribute-name">Màu sắc <span class="sku-required-tag">(bắt buộc)</span></span>
+                                <span th:each="ms : ${listMauSac}" th:if="${ms.id == bienThe.maMauSacId}"
+                                      class="sku-selected-attribute-value" data-legacy-value="skuLegacyColorId"
+                                      th:text="${ms.tenMau + (ms.kichHoat ? '' : ' (đang ngừng sử dụng)')}">Màu hiện tại</span>
+                                <span th:each="ms : ${listMauSac}"
+                                      th:if="${ms.id == bienThe.maMauSacId and ms.maMau != null and ms.maMau matches '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$'}"
+                                      class="sku-attribute-swatch" data-legacy-swatch="skuLegacyColorId"
+                                      aria-hidden="true" th:style="'background-color:' + ${ms.maMau}"></span>
+                            </div>
+                            <div class="sku-selected-attribute" data-legacy-attribute="size">
+                                <span class="sku-selected-attribute-name">Kích thước <span class="sku-required-tag">(bắt buộc)</span></span>
+                                <span th:each="kt : ${listKichThuoc}" th:if="${kt.id == bienThe.maKichThuocId}"
+                                      class="sku-selected-attribute-value" data-legacy-value="skuLegacySizeId"
+                                      th:text="${kt.tenKichThuoc + ' (' + kt.maKichThuoc + ')' + (kt.kichHoat ? '' : ' (đang ngừng sử dụng)')}">Kích thước hiện tại</span>
+                            </div>
 
-                    <div th:if="${not #lists.isEmpty(listThuocTinhBienThe)}" class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-blue-50/40 border border-blue-200/80">
-                        <div th:each="thuocTinh : ${listThuocTinhBienThe}">
-                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5"
-                                   th:text="${thuocTinh.tenThuocTinh}">Thuộc tính</label>
-                            <input type="text"
-                                   th:name="${'giaTriThuocTinh[' + thuocTinh.maThuocTinh + ']'}"
-                                   th:value="${bienThe.giaTriThuocTinh != null ? bienThe.giaTriThuocTinh.get(thuocTinh.maThuocTinh) : ''}"
-                                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-xs text-slate-800 transition font-medium"
-                                   placeholder="Nhập giá trị thuộc tính">
+                            <div th:each="thuocTinh : ${listThuocTinhTuyChon}"
+                                 class="sku-selected-attribute"
+                                 th:attr="data-selected-attribute=${thuocTinh.maThuocTinh}"
+                                 th:hidden="${bienThe.giaTriThuocTinhOptionIds[thuocTinh.maThuocTinh] == null}">
+                                <input type="hidden"
+                                       th:name="${'giaTriThuocTinhOptionIds[' + thuocTinh.maThuocTinh + ']'}"
+                                       th:value="${bienThe.giaTriThuocTinhOptionIds[thuocTinh.maThuocTinh]}"
+                                       th:attr="data-attribute-value-code=${thuocTinh.maThuocTinh}">
+                                <input type="hidden" name="xoaGiaTriThuocTinh"
+                                       th:value="${thuocTinh.maThuocTinh}"
+                                       th:disabled="${bienThe.xoaGiaTriThuocTinh == null or !bienThe.xoaGiaTriThuocTinh.contains(thuocTinh.maThuocTinh)}"
+                                       th:attr="data-clear-attribute-code=${thuocTinh.maThuocTinh}">
+                                <span class="sku-selected-attribute-name" th:text="${thuocTinh.tenThuocTinh}">Chất liệu</span>
+                                <span th:each="option : ${giaTriThuocTinhTuyChon[thuocTinh.id]}"
+                                      th:if="${option.id == bienThe.giaTriThuocTinhOptionIds[thuocTinh.maThuocTinh]}"
+                                      class="sku-selected-attribute-value" data-selected-value
+                                      th:text="${option.giaTri + (option.kichHoat ? '' : ' (đang ngừng sử dụng)')}">Giá trị</span>
+                                <span th:each="option : ${giaTriThuocTinhTuyChon[thuocTinh.id]}"
+                                      th:if="${option.id == bienThe.giaTriThuocTinhOptionIds[thuocTinh.maThuocTinh] and option.maMauHex != null and option.maMauHex matches '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$'}"
+                                      class="sku-attribute-swatch" data-selected-swatch
+                                      aria-hidden="true" th:style="'background-color:' + ${option.maMauHex}"></span>
+                                <button th:if="${thuocTinh.kichHoat}" type="button" class="sku-remove-attribute"
+                                        th:attr="data-remove-attribute=${thuocTinh.maThuocTinh},
+                                                 aria-label=${'Xóa thuộc tính ' + thuocTinh.tenThuocTinh}">
+                                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                                    <span>Xóa</span>
+                                </button>
+                            </div>
                         </div>
-                    </div>
+                        <span class="error" th:if="${#fields.hasErrors('maMauSacId')}" th:errors="*{maMauSacId}"></span>
+                        <span class="error" th:if="${#fields.hasErrors('maKichThuocId')}" th:errors="*{maKichThuocId}"></span>
+                    </section>
 
                     <!-- Mã SKU & Barcode -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Mã SKU <span class="text-red-500">*</span></label>
                             <input type="text" th:field="*{maSku}"
-                                   class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 focus:border-black outline-none text-xs font-mono uppercase">
+                                   class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 focus:border-blue-600 outline-none text-xs font-mono uppercase">
                             <span class="error" th:if="${#fields.hasErrors('maSku')}" th:errors="*{maSku}"></span>
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Mã vạch Barcode</label>
                             <input type="text" th:field="*{maVachBarcode}"
-                                   class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 focus:border-black outline-none text-xs font-mono uppercase">
+                                   class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 focus:border-blue-600 outline-none text-xs font-mono uppercase">
                             <span class="error" th:if="${#fields.hasErrors('maVachBarcode')}" th:errors="*{maVachBarcode}"></span>
                         </div>
                     </div>
@@ -140,65 +698,38 @@
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Giá bán (VNĐ) <span class="text-red-500">*</span></label>
                             <input type="number" th:field="*{giaBan}" min="0" step="1000"
-                                   class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 bg-white focus:border-black outline-none text-xs font-mono font-bold">
+                                   class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 bg-white focus:border-blue-600 outline-none text-xs font-mono font-bold">
                             <span class="error" th:if="${#fields.hasErrors('giaBan')}" th:errors="*{giaBan}"></span>
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Giá gốc (VNĐ) <span class="text-red-500">*</span></label>
                             <input type="number" th:field="*{giaGoc}" min="0" step="1000"
-                                   class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 bg-white focus:border-black outline-none text-xs font-mono">
+                                   class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 bg-white focus:border-blue-600 outline-none text-xs font-mono">
                             <span class="error" th:if="${#fields.hasErrors('giaGoc')}" th:errors="*{giaGoc}"></span>
                         </div>
 
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Tồn kho <span class="text-red-500">*</span></label>
-                            <input type="number" th:field="*{soLuong}" min="0" step="1"
-                                   class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 bg-white focus:border-black outline-none text-xs font-mono font-black text-emerald-700">
+                            <input id="skuEditStockInput" type="number" th:field="*{soLuong}" min="0" step="1"
+                                   oninput="capNhatTrangThaiKichHoatEdit()"
+                                   class="w-full px-3.5 py-2 rounded-lg border border-neutral-300 bg-white focus:border-blue-600 outline-none text-xs font-mono font-black text-emerald-700">
                             <span class="error" th:if="${#fields.hasErrors('soLuong')}" th:errors="*{soLuong}"></span>
                         </div>
-                    </div>
-
-                    <!-- Upload kèm thêm nhiều ảnh khi Lưu cập nhật -->
-                    <div class="p-4 rounded-xl bg-blue-50/40 border border-blue-200/80 space-y-2.5">
-                        <div class="flex items-center justify-between">
-                            <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700">
-                                <i class="fa-solid fa-images text-blue-600 mr-1"></i>Tải thêm nhiều hình ảnh khi cập nhật (Tùy chọn)
-                            </label>
-                            <span id="badgeDemAnhLeft" class="text-[10px] font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">Đã chọn: 0 ảnh</span>
-                        </div>
-                        <input type="file" name="filesAnh" id="filesAnhLeftInput" multiple accept="image/*"
-                               onchange="congDonAnhLeft(this)"
-                               class="w-full text-xs text-neutral-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-black file:text-white hover:file:bg-neutral-800 cursor-pointer bg-white p-1.5 rounded-lg border border-neutral-300">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <button type="button" onclick="document.getElementById('filesAnhLeftInput').click()"
-                                    class="px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition cursor-pointer">
-                                <i class="fa-solid fa-images mr-1"></i>+ Chọn cộng dồn thêm ảnh
-                            </button>
-                            <button type="button" onclick="themOChonFileLeft()"
-                                    class="px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 hover:border-black text-neutral-700 text-[11px] font-bold transition cursor-pointer">
-                                <i class="fa-solid fa-plus mr-1"></i>+ Thêm ô chọn file riêng
-                            </button>
-                        </div>
-                        <div id="danhSachOChonFilePhuLeft" class="space-y-1.5"></div>
-                        <div id="khungXemTruocAnhLeft" class="hidden grid grid-cols-4 gap-2 pt-1"></div>
-                        <input type="text" name="duongDanAnhUrl"
-                               placeholder="Hoặc dán thêm URL ảnh mới (phân cách bằng dấu phẩy)..."
-                               class="w-full px-3 py-1.5 rounded-lg border border-neutral-300 bg-white focus:border-black outline-none text-xs font-mono">
                     </div>
 
                     <!-- Trạng thái mở bán -->
                     <div class="p-3.5 rounded-xl border border-neutral-200 flex items-center justify-between">
                         <div>
                             <div class="text-xs font-bold text-neutral-800">Trạng thái Mở bán Biến thể SKU</div>
-                            <div class="text-[11px] text-neutral-400">Cho phép khách hàng đặt mua phiên bản Màu + Size này</div>
+                            <div class="text-[11px] text-neutral-400">Không thể mở bán khi tồn kho bằng 0</div>
                         </div>
-                        <input type="checkbox" th:field="*{kichHoat}" class="w-4 h-4 rounded text-black focus:ring-black cursor-pointer">
+                        <input id="skuEditActivationInput" type="checkbox" th:field="*{kichHoat}"
+                               class="w-4 h-4 rounded text-blue-600 focus:ring-blue-600 cursor-pointer">
                     </div>
 
                     <div class="flex items-center space-x-3 pt-4 border-t border-slate-100">
                         <button type="submit" class="flex-1 btn-navy font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
-                            <i class="fa-solid fa-floppy-disk"></i>
                             <span>Lưu Cập nhật Biến thể SKU</span>
                         </button>
                         <a href="/admin/bien-the/hien-thi" class="flex-1 text-center btn-outline font-semibold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
@@ -207,14 +738,182 @@
                         </a>
                     </div>
                 </form>
+
+                <dialog id="skuAttributeDialog" class="sku-attribute-dialog"
+                        aria-labelledby="skuAttributeDialogHeading"
+                        aria-describedby="skuAttributeDialogDescription">
+                    <div class="sku-attribute-dialog-header">
+                        <div>
+                            <h2 id="skuAttributeDialogHeading">Thêm hoặc cập nhật thuộc tính</h2>
+                            <p id="skuAttributeDialogDescription">Chọn giá trị rồi áp dụng để cập nhật danh sách thuộc tính.</p>
+                        </div>
+                        <button type="button" class="sku-attribute-dialog-close" aria-label="Đóng hộp thoại"
+                                onclick="dongModalThuocTinhSku()">
+                            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="sku-attribute-dialog-body">
+                        <div class="sku-attribute-groups">
+                            <fieldset class="sku-attribute-group" data-edit-attribute-group
+                                      data-edit-legacy-field="skuLegacyColorId" data-expanded="false"
+                                      th:attr="data-large-options=${#lists.size(listMauSac) > 10}">
+                                <legend>Màu sắc <span class="sku-required-tag">(bắt buộc)</span></legend>
+                                <button th:if="${#lists.size(listMauSac) > 10}" type="button"
+                                        class="sku-attribute-toggle" data-attribute-toggle aria-expanded="false"
+                                        aria-controls="skuEditColorPicker">
+                                    <span data-attribute-toggle-label>Mở danh sách giá trị</span>
+                                    <span class="text-slate-500" th:text="${#lists.size(listMauSac) + ' giá trị'}">11 giá trị</span>
+                                    <i class="fa-solid fa-chevron-down" data-attribute-toggle-chevron aria-hidden="true"></i>
+                                </button>
+                                <div id="skuEditColorPicker" class="sku-attribute-picker-content" data-attribute-content
+                                     th:hidden="${#lists.size(listMauSac) > 10}">
+                                    <label th:if="${#lists.size(listMauSac) > 10}" for="skuEditColorSearch"
+                                           class="sku-attribute-search-label">Tìm giá trị màu sắc</label>
+                                    <input th:if="${#lists.size(listMauSac) > 10}" id="skuEditColorSearch" type="search"
+                                           autocomplete="off" aria-controls="skuEditColorOptions"
+                                           aria-label="Tìm giá trị màu sắc" data-edit-attribute-search
+                                           oninput="filtrarGiaTriThuocTinhEdit(this)">
+                                    <div id="skuEditColorOptions" class="sku-attribute-option-list">
+                                        <label th:each="ms : ${listMauSac}" class="sku-attribute-choice"
+                                               data-attribute-option
+                                               th:attr="data-option-label=${ms.tenMau}">
+                                             <input type="radio" name="skuEditLegacyColorDraft"
+                                                    th:value="${ms.id}" data-edit-legacy-option="skuLegacyColorId"
+                                                    data-clear-on-repeat
+                                                    th:attr="data-option-label=${ms.tenMau + (ms.kichHoat ? '' : ' (đang ngừng sử dụng)')},data-hex=${ms.maMau}"
+                                                   th:checked="${ms.id == bienThe.maMauSacId}"
+                                                   th:disabled="${!ms.kichHoat and ms.id != bienThe.maMauSacId}">
+                                            <span class="sku-attribute-choice-tile">
+                                                <span th:if="${ms.maMau != null and ms.maMau matches '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$'}"
+                                                      class="sku-attribute-swatch" aria-hidden="true"
+                                                      th:style="'background-color:' + ${ms.maMau}"></span>
+                                                 <span class="sku-attribute-option-label"
+                                                       th:text="${ms.tenMau + (ms.kichHoat ? '' : ' (đang ngừng sử dụng)')}">Màu</span>
+                                                 <i class="fa-solid fa-check sku-attribute-choice-check" aria-hidden="true"></i>
+                                                 <i class="fa-solid fa-xmark sku-attribute-choice-clear" aria-hidden="true"></i>
+                                             </span>
+                                         </label>
+                                         <p class="sku-attribute-no-results" role="status" hidden>Không tìm thấy giá trị phù hợp.</p>
+                                     </div>
+                                 </div>
+                                 <p class="sku-attribute-required-error" data-required-edit-error="skuLegacyColorId" role="alert" hidden>Vui lòng chọn màu sắc; hệ thống hiện vẫn yêu cầu thuộc tính này.</p>
+                             </fieldset>
+
+                            <fieldset class="sku-attribute-group" data-edit-attribute-group
+                                      data-edit-legacy-field="skuLegacySizeId" data-expanded="false"
+                                      th:attr="data-large-options=${#lists.size(listKichThuoc) > 10}">
+                                <legend>Kích thước <span class="sku-required-tag">(bắt buộc)</span></legend>
+                                <button th:if="${#lists.size(listKichThuoc) > 10}" type="button"
+                                        class="sku-attribute-toggle" data-attribute-toggle aria-expanded="false"
+                                        aria-controls="skuEditSizePicker">
+                                    <span data-attribute-toggle-label>Mở danh sách giá trị</span>
+                                    <span class="text-slate-500" th:text="${#lists.size(listKichThuoc) + ' giá trị'}">11 giá trị</span>
+                                    <i class="fa-solid fa-chevron-down" data-attribute-toggle-chevron aria-hidden="true"></i>
+                                </button>
+                                <div id="skuEditSizePicker" class="sku-attribute-picker-content" data-attribute-content
+                                     th:hidden="${#lists.size(listKichThuoc) > 10}">
+                                    <label th:if="${#lists.size(listKichThuoc) > 10}" for="skuEditSizeSearch"
+                                           class="sku-attribute-search-label">Tìm giá trị kích thước</label>
+                                    <input th:if="${#lists.size(listKichThuoc) > 10}" id="skuEditSizeSearch" type="search"
+                                           autocomplete="off" aria-controls="skuEditSizeOptions"
+                                           aria-label="Tìm giá trị kích thước" data-edit-attribute-search
+                                           oninput="filtrarGiaTriThuocTinhEdit(this)">
+                                    <div id="skuEditSizeOptions" class="sku-attribute-option-list">
+                                        <label th:each="kt : ${listKichThuoc}" class="sku-attribute-choice"
+                                               data-attribute-option
+                                               th:attr="data-option-label=${kt.tenKichThuoc + ' ' + kt.maKichThuoc}">
+                                             <input type="radio" name="skuEditLegacySizeDraft"
+                                                    th:value="${kt.id}" data-edit-legacy-option="skuLegacySizeId"
+                                                    data-clear-on-repeat
+                                                    th:attr="data-option-label=${kt.tenKichThuoc + ' (' + kt.maKichThuoc + ')'}"
+                                                   th:checked="${kt.id == bienThe.maKichThuocId}"
+                                                   th:disabled="${!kt.kichHoat and kt.id != bienThe.maKichThuocId}">
+                                            <span class="sku-attribute-choice-tile">
+                                                 <span class="sku-attribute-option-label"
+                                                       th:text="${kt.tenKichThuoc + ' (' + kt.maKichThuoc + ')' + (kt.kichHoat ? '' : ' (đang ngừng sử dụng)')}">Kích thước</span>
+                                                 <i class="fa-solid fa-check sku-attribute-choice-check" aria-hidden="true"></i>
+                                                 <i class="fa-solid fa-xmark sku-attribute-choice-clear" aria-hidden="true"></i>
+                                             </span>
+                                         </label>
+                                         <p class="sku-attribute-no-results" role="status" hidden>Không tìm thấy giá trị phù hợp.</p>
+                                     </div>
+                                 </div>
+                                 <p class="sku-attribute-required-error" data-required-edit-error="skuLegacySizeId" role="alert" hidden>Vui lòng chọn kích thước; hệ thống hiện vẫn yêu cầu thuộc tính này.</p>
+                             </fieldset>
+
+                            <fieldset th:each="thuocTinh : ${listThuocTinhTuyChon}"
+                                      th:if="${not #lists.isEmpty(giaTriThuocTinhTuyChon[thuocTinh.id])}"
+                                      class="sku-attribute-group" data-edit-attribute-group data-expanded="false"
+                                      th:attr="data-sku-attribute=${thuocTinh.maThuocTinh},
+                                               data-attribute-label=${thuocTinh.tenThuocTinh},
+                                               data-large-options=${#lists.size(giaTriThuocTinhTuyChon[thuocTinh.id]) > 10}">
+                                <legend>
+                                    <span th:text="${thuocTinh.tenThuocTinh}">Thuộc tính</span>
+                                    <span class="text-slate-400">(tùy chọn)</span>
+                                </legend>
+                                <button th:if="${#lists.size(giaTriThuocTinhTuyChon[thuocTinh.id]) > 10}"
+                                        type="button" class="sku-attribute-toggle" data-attribute-toggle
+                                        aria-expanded="false" th:attr="aria-controls=${'skuEditPicker-' + thuocTinh.maThuocTinh}">
+                                    <span data-attribute-toggle-label>Mở danh sách giá trị</span>
+                                    <span class="text-slate-500"
+                                          th:text="${#lists.size(giaTriThuocTinhTuyChon[thuocTinh.id]) + ' giá trị'}">11 giá trị</span>
+                                    <i class="fa-solid fa-chevron-down" data-attribute-toggle-chevron aria-hidden="true"></i>
+                                </button>
+                                <div th:id="${'skuEditPicker-' + thuocTinh.maThuocTinh}"
+                                     class="sku-attribute-picker-content" data-attribute-content
+                                     th:hidden="${#lists.size(giaTriThuocTinhTuyChon[thuocTinh.id]) > 10}">
+                                    <label th:if="${#lists.size(giaTriThuocTinhTuyChon[thuocTinh.id]) > 10}"
+                                           th:for="${'skuEditSearch-' + thuocTinh.maThuocTinh}"
+                                           class="sku-attribute-search-label"
+                                           th:text="${'Tìm giá trị ' + thuocTinh.tenThuocTinh}">Tìm giá trị</label>
+                                    <input th:if="${#lists.size(giaTriThuocTinhTuyChon[thuocTinh.id]) > 10}"
+                                           th:id="${'skuEditSearch-' + thuocTinh.maThuocTinh}" type="search"
+                                           autocomplete="off"
+                                           th:attr="aria-label=${'Tìm giá trị ' + thuocTinh.tenThuocTinh},
+                                                    aria-controls=${'skuEditOptions-' + thuocTinh.maThuocTinh}"
+                                           data-edit-attribute-search oninput="filtrarGiaTriThuocTinhEdit(this)">
+                                    <div th:id="${'skuEditOptions-' + thuocTinh.maThuocTinh}"
+                                         class="sku-attribute-option-list">
+                                        <label th:each="option : ${giaTriThuocTinhTuyChon[thuocTinh.id]}"
+                                               class="sku-attribute-choice" data-attribute-option
+                                               th:attr="data-option-label=${option.giaTri}">
+                                            <input type="radio"
+                                                   th:name="${'giaTriThuocTinhOptionIds[' + thuocTinh.maThuocTinh + ']'}"
+                                                   th:value="${option.id}" data-edit-custom-option
+                                                     th:attr="data-option-label=${option.giaTri + (option.kichHoat ? '' : ' (đang ngừng sử dụng)')},
+                                                             data-hex=${option.maMauHex}"
+                                                     data-clear-on-repeat
+                                                     th:checked="${bienThe.giaTriThuocTinhOptionIds[thuocTinh.maThuocTinh] == option.id}"
+                                                    th:disabled="${!thuocTinh.kichHoat or (!option.kichHoat and bienThe.giaTriThuocTinhOptionIds[thuocTinh.maThuocTinh] != option.id)}">
+                                            <span class="sku-attribute-choice-tile">
+                                                <span th:if="${option.maMauHex != null and option.maMauHex matches '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$'}"
+                                                      class="sku-attribute-swatch" aria-hidden="true"
+                                                      th:style="'background-color:' + ${option.maMauHex}"></span>
+                                                 <span class="sku-attribute-option-label"
+                                                       th:text="${option.giaTri + (option.kichHoat ? '' : ' (đang ngừng sử dụng)')}">Giá trị</span>
+                                                 <i class="fa-solid fa-check sku-attribute-choice-check" aria-hidden="true"></i>
+                                                 <i class="fa-solid fa-xmark sku-attribute-choice-clear" aria-hidden="true"></i>
+                                             </span>
+                                        </label>
+                                        <p class="sku-attribute-no-results" role="status" hidden>Không tìm thấy giá trị phù hợp.</p>
+                                    </div>
+                                </div>
+                            </fieldset>
+                        </div>
+                    </div>
+                    <div class="sku-attribute-dialog-footer">
+                        <button type="button" class="btn-outline px-4 py-2" onclick="dongModalThuocTinhSku()">Hủy</button>
+                        <button type="button" class="btn-navy px-4 py-2" onclick="apDungThuocTinhSku()">Áp dụng</button>
+                    </div>
+                </dialog>
             </div>
 
             <!-- CỘT PHẢI (5/12): QUẢN LÝ ALBUM NHIỀU HÌNH ẢNH CỦA BIẾN THỂ (hinh_anh) -->
-            <div class="lg:col-span-5 bg-white p-6 sm:p-7 rounded-3xl shadow-sm border border-slate-200/90 space-y-5 h-fit">
+            <div class="sku-detail-card bg-white p-6 sm:p-7 rounded-3xl shadow-sm border border-slate-200/90 space-y-5 h-fit">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div>
                         <h3 class="text-sm font-black uppercase tracking-wide text-slate-900">
-                            <i class="fa-solid fa-photo-film text-blue-600 mr-1.5"></i>Album Hình ảnh SKU
+                            Album Hình ảnh SKU
                         </h3>
                         <p class="text-[11px] text-slate-400 mt-0.5">Chọn ảnh đại diện chính hoặc xóa từng ảnh của biến thể</p>
                     </div>
@@ -224,15 +923,28 @@
 
                 <!-- Danh sách ảnh hiện có của SKU -->
                 <div th:if="${not #lists.isEmpty(bienThe.danhSachHinhAnh)}" class="grid grid-cols-2 gap-3">
-                    <div th:each="anh : ${bienThe.danhSachHinhAnh}"
-                         th:classappend="${anh.laAnhDaiDien} ? 'border-[#2563eb] ring-2 ring-[#2563eb]/20' : 'border-neutral-200'"
-                         class="relative rounded-xl overflow-hidden border bg-neutral-50 group">
+                    <div th:each="anh, albumStat : ${bienThe.danhSachHinhAnh}"
+                           th:classappend="${anh.laAnhDaiDien} ? 'sku-image-primary' : ''"
+                          class="relative rounded-xl overflow-hidden border bg-neutral-50 group">
                         <div class="h-36 w-full bg-neutral-100 overflow-hidden">
-                            <img th:src="${anh.duongDanAnh}" alt="SKU Gallery" class="w-full h-full object-cover">
+                            <button type="button" class="h-full w-full border-0 p-0 bg-neutral-100 cursor-zoom-in"
+                                    data-image-gallery-trigger
+                                    th:attr="data-gallery-src=${anh.duongDanAnh},
+                                             data-gallery-title=${'SKU ' + bienThe.maSku + ' · Ảnh ' + (albumStat.index + 1)}"
+                                    th:aria-label="${'Xem ảnh ' + (albumStat.index + 1) + ' của SKU ' + bienThe.maSku}">
+                                <img th:src="${anh.duongDanAnh}"
+                                     th:alt="${'Ảnh ' + (albumStat.index + 1) + ' của SKU ' + bienThe.maSku}"
+                                     class="block w-full h-full object-cover">
+                                <span th:each="albumAnh, stat : ${bienThe.danhSachHinhAnh}" hidden
+                                      data-gallery-item
+                                      th:attr="data-gallery-src=${albumAnh.duongDanAnh},
+                                               data-gallery-title=${'SKU ' + bienThe.maSku + ' · Ảnh ' + (stat.index + 1)},
+                                               data-gallery-alt=${'Ảnh ' + (stat.index + 1) + ' của SKU ' + bienThe.maSku}"></span>
+                            </button>
                         </div>
 
                         <!-- Nhãn Ảnh đại diện -->
-                        <div th:if="${anh.laAnhDaiDien}" class="absolute top-2 left-2 bg-[#2563eb] text-white text-[10px] font-extrabold px-2 py-0.5 rounded-md shadow">
+                        <div th:if="${anh.laAnhDaiDien}" class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md">
                             <i class="fa-solid fa-star mr-1 text-[9px]"></i>Ảnh đại diện
                         </div>
 
@@ -240,7 +952,7 @@
                         <div class="p-2 bg-white border-t border-neutral-100 flex items-center justify-between gap-1">
                             <a th:if="${!anh.laAnhDaiDien}"
                                th:href="@{/admin/bien-the/chon-anh-dai-dien(hinhAnhId=${anh.id}, bienTheId=${bienThe.id})}"
-                               class="text-[10px] font-bold text-[#2563eb] hover:underline">
+                               class="text-[11px] font-semibold text-blue-600 hover:underline">
                                 Đặt làm đại diện
                             </a>
                             <span th:if="${anh.laAnhDaiDien}" class="text-[10px] font-semibold text-emerald-600">Đang hiển thị chính</span>
@@ -261,217 +973,239 @@
                 </div>
 
                 <!-- Form Upload Nhanh Nhiều Ảnh trực tiếp tại cột phải -->
-                <form action="/admin/bien-the/upload-anh" method="post" enctype="multipart/form-data"
+                <form action="/admin/bien-the/upload-anh" method="post" enctype="multipart/form-data" novalidate
                       class="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-3">
                     <input type="hidden" name="id" th:value="${bienThe.id}">
                     <div class="flex items-center justify-between">
                         <div class="text-xs font-bold text-neutral-800">
-                            <i class="fa-solid fa-cloud-arrow-up text-[#2563eb] mr-1"></i>Upload Nhanh Thêm Nhiều Ảnh
+                            Upload Nhanh Thêm Nhiều Ảnh
                         </div>
-                        <span id="badgeDemAnhView" class="text-[10px] font-extrabold text-[#2563eb] bg-purple-100 px-2 py-0.5 rounded">Đã chọn: 0 ảnh</span>
+                        <span id="badgeDemAnhView" class="text-[10px] font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">Đã chọn: 0 ảnh</span>
                     </div>
 
                     <p class="text-[11px] text-neutral-500 leading-snug">
-                        Bấm chọn ảnh nhiều lần liên tiếp để cộng dồn, giữ <b>Ctrl / Shift</b> quét chọn nhiều ảnh, hoặc bấm <b>"+ Thêm ô chọn file riêng"</b>:
+                        Chọn nhiều ảnh cùng lúc hoặc mở lại bộ chọn để cộng dồn ảnh vào album.
                     </p>
 
                     <input type="file" name="filesAnh" id="filesAnhViewInput" multiple accept="image/*"
-                           onchange="congDonAnhView(this)"
-                           class="w-full text-xs text-neutral-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#2563eb] file:text-white hover:file:bg-[#5b4cdb] cursor-pointer bg-white p-1 rounded-lg border border-neutral-300">
+                           class="w-full text-xs text-neutral-600 cursor-pointer bg-white p-1 rounded-lg border border-neutral-300">
 
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <button type="button" onclick="document.getElementById('filesAnhViewInput').click()"
-                                class="px-2.5 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#5b4cdb] text-white text-[11px] font-bold transition cursor-pointer">
-                            <i class="fa-solid fa-images mr-1"></i>+ Chọn cộng dồn thêm ảnh
+                    <div id="khungXemTruocAnhView" class="hidden flex flex-wrap gap-1 pt-1"></div>
+                    <div id="skuImageUrlPreviewView" class="sku-image-url-preview" data-sku-image-url-preview
+                         role="group" aria-label="Xem trước ảnh từ liên kết" hidden></div>
+
+                    <div id="skuImageUrlFieldsView" class="sku-image-url-fields" data-sku-image-url-fields
+                             role="group" aria-labelledby="skuImageUrlViewLabel">
+                        <div id="skuImageUrlViewLabel" class="sku-image-url-label">Thêm bằng link ảnh</div>
+                        <div id="skuImageUrlListView" class="sku-image-url-list" data-sku-image-url-list>
+                        </div>
+                        <button type="button" class="sku-image-url-add" data-sku-image-url-add
+                                aria-controls="skuImageUrlListView">
+                            <span aria-hidden="true">+</span><span>Thêm URL ảnh</span>
                         </button>
-                        <button type="button" onclick="themOChonFileView()"
-                                class="px-2.5 py-1.5 rounded-lg bg-white border border-neutral-300 hover:border-black text-neutral-700 text-[11px] font-bold transition cursor-pointer">
-                            <i class="fa-solid fa-plus mr-1"></i>+ Thêm ô chọn file riêng
-                        </button>
+                        <input type="hidden" name="duongDanAnhUrl" data-sku-image-url-value>
                     </div>
-
-                    <div id="danhSachOChonFilePhuView" class="space-y-1.5"></div>
-                    <div id="khungXemTruocAnhView" class="hidden grid grid-cols-3 gap-2 pt-1"></div>
-
-                    <input type="text" name="duongDanAnhUrl"
-                           placeholder="Hoặc dán thêm nhiều URL hình ảnh (cách nhau dấu phẩy)..."
-                           class="w-full px-3 py-1.5 rounded-lg border border-neutral-300 bg-white focus:border-black outline-none text-xs font-mono">
                     <button type="submit" class="w-full btn-navy font-bold py-2.5 px-3 rounded-xl text-xs uppercase tracking-wider transition cursor-pointer">
-                        <i class="fa-solid fa-upload mr-1"></i>Tải Tất Cả Ảnh Đã Chọn Lên Album SKU
+                        Tải Tất Cả Ảnh Đã Chọn Lên Album SKU
                     </button>
                 </form>
 
             </div>
         </div>
-        </div>
-    </main>
+    </section>
+    </th:block>
+    </th:block>
 
+    <script th:src="@{/js/image-gallery-viewer.js(v=5)}"></script>
+    <script th:src="@{/js/sku-image-upload-preview.js(v=2)}"></script>
+    <script th:src="@{/js/sku-image-url-fields.js(v=7)}"></script>
+    <script th:src="@{/js/sku-activation-state.js(v=1)}"></script>
+    <script th:src="@{/js/sku-attribute-picker.js(v=2)}"></script>
     <script>
-        let boNhoFileView = new DataTransfer();
+        const skuAttributeDialog = document.getElementById('skuAttributeDialog');
+        const skuAttributeForm = document.querySelector('form[action="/admin/bien-the/update"]');
+        const skuEditStockInput = document.getElementById('skuEditStockInput');
+        const skuEditActivationInput = document.getElementById('skuEditActivationInput');
+        function capNhatTrangThaiKichHoatEdit() {
+            if (!skuEditStockInput || !skuEditActivationInput) return;
+            const state = SkuActivationState.editState(skuEditStockInput.value, skuEditActivationInput.checked);
+            skuEditActivationInput.checked = state.checked;
+            skuEditActivationInput.disabled = state.disabled;
+        }
+        skuEditStockInput?.addEventListener('input', capNhatTrangThaiKichHoatEdit);
+        capNhatTrangThaiKichHoatEdit();
+        const skuGalleryUploadInput = document.getElementById('filesAnhViewInput');
+        const skuGalleryUploadPreview = SkuImageUploadPreview.create({
+            input: skuGalleryUploadInput,
+            preview: document.getElementById('khungXemTruocAnhView'),
+            countLabel: document.getElementById('badgeDemAnhView')
+        });
+        SkuImageUrlFields.create(document.getElementById('skuImageUrlFieldsView'), {
+            preview: document.getElementById('skuImageUrlPreviewView')
+        });
+        skuGalleryUploadInput.addEventListener('change', () => {
+            skuGalleryUploadPreview.appendBatch(skuGalleryUploadInput.files);
+        });
 
-        function congDonAnhView(input) {
-            if (input.files && input.files.length > 0) {
-                Array.from(input.files).forEach(fileNew => {
-                    const daCo = Array.from(boNhoFileView.files).some(
-                        f => f.name === fileNew.name && f.size === fileNew.size && f.lastModified === fileNew.lastModified
-                    );
-                    if (!daCo) {
-                        boNhoFileView.items.add(fileNew);
-                    }
-                });
-                input.files = boNhoFileView.files;
-            }
-            veXemTruocView();
+        function skuAttributeField(code) {
+            return Array.from(skuAttributeForm.querySelectorAll('[data-attribute-value-code]'))
+                .find(field => field.dataset.attributeValueCode === code);
         }
 
-        function xoaMotAnhView(idxCanXoa) {
-            const dtMoi = new DataTransfer();
-            Array.from(boNhoFileView.files).forEach((f, idx) => {
-                if (idx !== idxCanXoa) dtMoi.items.add(f);
-            });
-            boNhoFileView = dtMoi;
-            const input = document.getElementById('filesAnhViewInput');
-            if (input) input.files = boNhoFileView.files;
-            veXemTruocView();
+        function skuClearAttributeField(code) {
+            return Array.from(skuAttributeForm.querySelectorAll('[data-clear-attribute-code]'))
+                .find(field => field.dataset.clearAttributeCode === code);
         }
 
-        function themOChonFileView() {
-            const container = document.getElementById('danhSachOChonFilePhuView');
-            if (!container) return;
-            const row = document.createElement('div');
-            row.className = 'flex items-center gap-1.5';
-            row.innerHTML = `
-                <input type="file" name="filesAnh" multiple accept="image/*"
-                       onchange="capNhatDemView()"
-                       class="flex-1 text-xs text-neutral-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-bold file:bg-neutral-800 file:text-white cursor-pointer bg-white p-1 rounded-lg border border-neutral-300">
-                <button type="button" onclick="this.parentElement.remove(); capNhatDemView();"
-                        class="w-7 h-7 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs flex items-center justify-center cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            `;
-            container.appendChild(row);
+        function skuAttributeRow(code) {
+            return Array.from(skuAttributeForm.querySelectorAll('[data-selected-attribute]'))
+                .find(row => row.dataset.selectedAttribute === code);
         }
 
-        function capNhatDemView() {
-            let tong = boNhoFileView.files.length;
-            document.querySelectorAll('#danhSachOChonFilePhuView input[type="file"]').forEach(inp => {
-                if (inp.files) tong += inp.files.length;
-            });
-            const badge = document.getElementById('badgeDemAnhView');
-            if (badge) badge.textContent = 'Đã chọn: ' + tong + ' ảnh';
+        function skuHexHopLe(value) {
+            return /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(value || '').trim());
         }
 
-        function veXemTruocView() {
-            const container = document.getElementById('khungXemTruocAnhView');
-            capNhatDemView();
-            if (!container) return;
-            container.innerHTML = '';
-            if (boNhoFileView.files.length === 0) {
-                container.classList.add('hidden');
+        function capNhatSwatch(parent, selector, value, before) {
+            let swatch = parent.querySelector(selector);
+            if (!skuHexHopLe(value)) {
+                swatch?.remove();
                 return;
             }
-            container.classList.remove('hidden');
-            Array.from(boNhoFileView.files).forEach((file, idx) => {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const div = document.createElement('div');
-                    div.className = 'relative rounded-lg overflow-hidden border border-neutral-300 h-16 bg-white';
-                    div.innerHTML = `
-                        <img src="${e.target.result}" class="w-full h-full object-cover">
-                        <span class="absolute top-0.5 left-0.5 bg-black/80 text-white text-[9px] font-bold px-1 rounded">#${idx + 1}</span>
-                        <button type="button" onclick="xoaMotAnhView(${idx})"
-                                class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white text-[9px] flex items-center justify-center shadow cursor-pointer">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    `;
-                    container.appendChild(div);
-                };
-                reader.readAsDataURL(file);
-            });
-        }
-
-        let boNhoFileLeft = new DataTransfer();
-
-        function congDonAnhLeft(input) {
-            if (input.files && input.files.length > 0) {
-                Array.from(input.files).forEach(fileNew => {
-                    const daCo = Array.from(boNhoFileLeft.files).some(
-                        f => f.name === fileNew.name && f.size === fileNew.size && f.lastModified === fileNew.lastModified
-                    );
-                    if (!daCo) {
-                        boNhoFileLeft.items.add(fileNew);
-                    }
-                });
-                input.files = boNhoFileLeft.files;
+            if (!swatch) {
+                swatch = document.createElement('span');
+                swatch.className = 'sku-attribute-swatch';
+                swatch.setAttribute('aria-hidden', 'true');
+                swatch.dataset.selectedSwatch = '';
+                parent.insertBefore(swatch, before || null);
             }
-            veXemTruocLeft();
+            swatch.style.backgroundColor = value;
         }
 
-        function xoaMotAnhLeft(idxCanXoa) {
-            const dtMoi = new DataTransfer();
-            Array.from(boNhoFileLeft.files).forEach((f, idx) => {
-                if (idx !== idxCanXoa) dtMoi.items.add(f);
+        function skuLegacyValueNode(row, field) {
+            let value = Array.from(row.querySelectorAll('[data-legacy-value]'))
+                .find(node => node.dataset.legacyValue === field);
+            if (!value) {
+                value = document.createElement('span');
+                value.className = 'sku-selected-attribute-value';
+                value.dataset.legacyValue = field;
+                row.appendChild(value);
+            }
+            return value;
+        }
+
+        function moModalThuocTinhSku() {
+            skuAttributeDialog.querySelectorAll('[data-required-edit-error]').forEach(error => { error.hidden = true; });
+            skuAttributeDialog.querySelectorAll('[data-edit-attribute-group]').forEach(group => {
+                const legacyField = group.dataset.editLegacyField;
+                const code = group.dataset.skuAttribute;
+                const value = legacyField
+                    ? document.getElementById(legacyField).value
+                    : skuAttributeField(code)?.value;
+                group.querySelectorAll('input[type="radio"]').forEach(option => {
+                    option.checked = Boolean(value) && option.value === value;
+                });
+                group.querySelectorAll('[data-edit-attribute-search]').forEach(search => {
+                    search.value = '';
+                    filtrarGiaTriThuocTinhEdit(search);
+                });
+                const toggle = group.querySelector('[data-attribute-toggle]');
+                if (toggle) SkuAttributePicker.setExpanded(group, toggle, false);
             });
-            boNhoFileLeft = dtMoi;
-            const input = document.getElementById('filesAnhLeftInput');
-            if (input) input.files = boNhoFileLeft.files;
-            veXemTruocLeft();
+            skuAttributeDialog.showModal();
         }
 
-        function themOChonFileLeft() {
-            const container = document.getElementById('danhSachOChonFilePhuLeft');
-            if (!container) return;
-            const row = document.createElement('div');
-            row.className = 'flex items-center gap-1.5';
-            row.innerHTML = `
-                <input type="file" name="filesAnh" multiple accept="image/*"
-                       onchange="capNhatDemLeft()"
-                       class="flex-1 text-xs text-neutral-600 file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-[11px] file:font-bold file:bg-neutral-800 file:text-white cursor-pointer bg-white p-1 rounded-lg border border-neutral-300">
-                <button type="button" onclick="this.parentElement.remove(); capNhatDemLeft();"
-                        class="w-7 h-7 rounded-lg bg-red-50 text-red-600 hover:bg-red-600 hover:text-white text-xs flex items-center justify-center cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            `;
-            container.appendChild(row);
+        function dongModalThuocTinhSku() {
+            skuAttributeDialog.close();
         }
 
-        function capNhatDemLeft() {
-            let tong = boNhoFileLeft.files.length;
-            document.querySelectorAll('#danhSachOChonFilePhuLeft input[type="file"]').forEach(inp => {
-                if (inp.files) tong += inp.files.length;
-            });
-            const badge = document.getElementById('badgeDemAnhLeft');
-            if (badge) badge.textContent = 'Đã chọn: ' + tong + ' ảnh';
-        }
-
-        function veXemTruocLeft() {
-            const container = document.getElementById('khungXemTruocAnhLeft');
-            capNhatDemLeft();
-            if (!container) return;
-            container.innerHTML = '';
-            if (boNhoFileLeft.files.length === 0) {
-                container.classList.add('hidden');
+        function apDungThuocTinhSku() {
+            const color = skuAttributeDialog.querySelector('[data-edit-legacy-option="skuLegacyColorId"]:checked');
+            const size = skuAttributeDialog.querySelector('[data-edit-legacy-option="skuLegacySizeId"]:checked');
+            const missingLegacy = [
+                {field: 'skuLegacyColorId', option: color},
+                {field: 'skuLegacySizeId', option: size}
+            ].filter(item => !item.option);
+            if (missingLegacy.length) {
+                skuAttributeDialog.querySelectorAll('[data-required-edit-error]').forEach(error => {
+                    error.hidden = !missingLegacy.some(item => item.field === error.dataset.requiredEditError);
+                });
+                const missingGroup = skuAttributeDialog.querySelector(
+                    `[data-edit-legacy-field="${missingLegacy[0].field}"]`);
+                const toggle = missingGroup?.querySelector('[data-attribute-toggle]');
+                if (toggle) SkuAttributePicker.setExpanded(missingGroup, toggle, true);
+                const search = missingGroup?.querySelector('[data-edit-attribute-search]');
+                const firstAvailable = Array.from(missingGroup?.querySelectorAll('input[data-edit-legacy-option]') || [])
+                    .find(option => !option.disabled);
+                (search || firstAvailable || missingGroup)?.focus();
                 return;
             }
-            container.classList.remove('hidden');
-            Array.from(boNhoFileLeft.files).forEach((file, idx) => {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    const div = document.createElement('div');
-                    div.className = 'relative rounded-lg overflow-hidden border border-neutral-300 h-16 bg-white';
-                    div.innerHTML = `
-                        <img src="${e.target.result}" class="w-full h-full object-cover">
-                        <span class="absolute top-0.5 left-0.5 bg-black/80 text-white text-[9px] font-bold px-1 rounded">#${idx + 1}</span>
-                        <button type="button" onclick="xoaMotAnhLeft(${idx})"
-                                class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-red-600 text-white text-[9px] flex items-center justify-center shadow cursor-pointer">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    `;
-                    container.appendChild(div);
-                };
-                reader.readAsDataURL(file);
+
+            document.getElementById('skuLegacyColorId').value = color.value;
+            const colorRow = document.querySelector('[data-legacy-attribute="color"]');
+            const colorValue = skuLegacyValueNode(colorRow, 'skuLegacyColorId');
+            colorValue.textContent = color.dataset.optionLabel;
+            capNhatSwatch(colorRow, '[data-legacy-swatch]', color.dataset.hex, colorValue.nextElementSibling);
+            document.getElementById('skuLegacySizeId').value = size.value;
+            const sizeRow = document.querySelector('[data-legacy-attribute="size"]');
+            skuLegacyValueNode(sizeRow, 'skuLegacySizeId').textContent = size.dataset.optionLabel;
+            skuAttributeDialog.querySelectorAll('[data-required-edit-error]').forEach(error => { error.hidden = true; });
+
+            skuAttributeDialog.querySelectorAll('[data-edit-attribute-group][data-sku-attribute]').forEach(group => {
+                const option = group.querySelector('input[data-edit-custom-option]:checked');
+                const code = group.dataset.skuAttribute;
+                const field = skuAttributeField(code);
+                const row = skuAttributeRow(code);
+                if (!field || !row) return;
+                const clearField = skuClearAttributeField(code);
+                if (!option) {
+                    if (field.value) {
+                        field.value = '';
+                        if (clearField) clearField.disabled = false;
+                        row.hidden = true;
+                    }
+                    return;
+                }
+                field.value = option.value;
+                if (clearField) clearField.disabled = true;
+                row.hidden = false;
+
+                let value = row.querySelector('[data-selected-value]');
+                if (!value) {
+                    value = document.createElement('span');
+                    value.className = 'sku-selected-attribute-value';
+                    value.dataset.selectedValue = '';
+                    const remove = row.querySelector('[data-remove-attribute]');
+                    row.insertBefore(value, remove || null);
+                }
+                value.textContent = option.dataset.optionLabel;
+                capNhatSwatch(row, '[data-selected-swatch]', option.dataset.hex, row.querySelector('[data-remove-attribute]'));
             });
+            skuAttributeDialog.close();
         }
+
+        function filtrarGiaTriThuocTinhEdit(search) {
+            const group = search.closest('.sku-attribute-group');
+            if (!group) return;
+            const options = Array.from(group.querySelectorAll('[data-attribute-option]'));
+            const visibleCount = SkuAttributePicker.filterOptions(options, search.value, option => option.dataset.optionLabel);
+            const noResults = group.querySelector('.sku-attribute-no-results');
+            if (noResults) noResults.hidden = visibleCount > 0;
+        }
+
+        document.getElementById('skuAttributeDialogOpen').addEventListener('click', moModalThuocTinhSku);
+        document.querySelectorAll('[data-remove-attribute]').forEach(button => {
+            button.addEventListener('click', () => {
+                const code = button.dataset.removeAttribute;
+                const row = skuAttributeRow(code);
+                const field = skuAttributeField(code);
+                const clearField = skuClearAttributeField(code);
+                if (field) field.value = '';
+                if (clearField) clearField.disabled = false;
+                if (row) row.hidden = true;
+            });
+        });
+
     </script>
 </body>
 </html>

@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -35,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Import(vn.fpoly.simplain.config.AdminMockMvcTestConfiguration.class)
 @org.springframework.transaction.annotation.Transactional
 @DisplayName("Kiểm thử Deterministic Inbound Pipeline")
 class InboundPipelineTest {
@@ -82,6 +84,9 @@ class InboundPipelineTest {
 
     @Autowired
     private NhaCungCapSkuService nhaCungCapSkuService;
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private NhaCungCapEmailService nhaCungCapEmailService;
 
     @Autowired
     private jakarta.validation.Validator validator;

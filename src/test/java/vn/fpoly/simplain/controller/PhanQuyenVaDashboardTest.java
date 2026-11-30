@@ -82,15 +82,15 @@ class PhanQuyenVaDashboardTest {
     }
 
     @Test
-    @DisplayName("1. Điều hướng /admin và /admin/ về /admin/nha-cung-cap")
+    @DisplayName("1. Yêu cầu đăng nhập trước khi điều hướng từ /admin và /admin/")
     void dieuHuongAdminRoot_VeDashboard() throws Exception {
         mockMvc.perform(get("/admin"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/nha-cung-cap"));
+                .andExpect(redirectedUrl("/admin/dang-nhap?redirect=%2Fadmin"));
 
         mockMvc.perform(get("/admin/"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/nha-cung-cap"));
+                .andExpect(redirectedUrl("/admin/dang-nhap?redirect=%2Fadmin%2F"));
     }
 
     @Test

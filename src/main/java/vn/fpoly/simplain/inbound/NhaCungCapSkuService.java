@@ -74,10 +74,15 @@ public class NhaCungCapSkuService {
                         java.util.LinkedHashMap::new));
         List<ThuocTinhBienThe> thuocTinhs = thuocTinhRepository.findByKichHoatTrueOrderByThuTuAscIdAsc();
         Map<Long, Map<Long, String>> giaTriTheoSku = new java.util.HashMap<>();
+        Map<Long, Map<Long, String>> maMauTheoSku = new java.util.HashMap<>();
         if (!bienTheIds.isEmpty()) {
             for (BienTheSanPhamThuocTinh giaTri : bienTheThuocTinhRepository.findByBienThe_IdIn(bienTheIds)) {
                 giaTriTheoSku.computeIfAbsent(giaTri.getBienThe().getId(), ignored -> new java.util.HashMap<>())
                         .put(giaTri.getThuocTinh().getId(), giaTri.getGiaTri());
+                if (giaTri.getMaMauHex() != null) {
+                    maMauTheoSku.computeIfAbsent(giaTri.getBienThe().getId(), ignored -> new java.util.HashMap<>())
+                            .put(giaTri.getThuocTinh().getId(), giaTri.getMaMauHex());
+                }
             }
         }
         var mauSacs = mauSacRepository.findAll().stream()
@@ -87,9 +92,12 @@ public class NhaCungCapSkuService {
         return bienThes.stream().map(bt -> {
                     var sanPham = sanPhams.get(bt.getMaSanPhamId());
                     Map<Long, String> values = giaTriTheoSku.getOrDefault(bt.getId(), Map.of());
+                    Map<Long, String> colors = maMauTheoSku.getOrDefault(bt.getId(), Map.of());
                     List<NhaCungCapSkuThuocTinh> thuocTinh = thuocTinhs.stream()
                             .map(attribute -> new NhaCungCapSkuThuocTinh(attribute.getMaThuocTinh(),
-                                    attribute.getTenThuocTinh(), layGiaTriThuocTinh(attribute, bt, values, mauSacs, kichThuocs)))
+                                    attribute.getTenThuocTinh(),
+                                    layGiaTriThuocTinh(attribute, bt, values, mauSacs, kichThuocs),
+                                    layMaMauThuocTinh(attribute, bt, colors, mauSacs)))
                             .toList();
                     return new NhaCungCapSkuOption(bt.getMaSanPhamId(), sanPham != null ? sanPham.getMaSanPham() : "",
                         sanPham != null ? sanPham.getTenSanPham() : "Sản phẩm",
@@ -111,14 +119,34 @@ public class NhaCungCapSkuService {
                                       Map<Long, vn.fpoly.simplain.entity.MauSac> mauSacs,
                                       Map<Long, vn.fpoly.simplain.entity.KichThuoc> kichThuocs) {
         if ("mauSac".equalsIgnoreCase(attribute.getMaThuocTinh())) {
+            String value = values.get(attribute.getId());
+            if (value != null && !value.isBlank()) return value;
             return mauSacs.containsKey(bienThe.getMaMauSacId())
                     ? mauSacs.get(bienThe.getMaMauSacId()).getTenMau() : "—";
         }
         if ("kichThuoc".equalsIgnoreCase(attribute.getMaThuocTinh())) {
+            String value = values.get(attribute.getId());
+            if (value != null && !value.isBlank()) return value;
             return kichThuocs.containsKey(bienThe.getMaKichThuocId())
                     ? kichThuocs.get(bienThe.getMaKichThuocId()).getTenKichThuoc() : "—";
         }
         return values.getOrDefault(attribute.getId(), "—");
+    }
+
+    private String layMaMauThuocTinh(ThuocTinhBienThe attribute,
+                                     vn.fpoly.simplain.entity.BienTheSanPham bienThe,
+                                     Map<Long, String> colors,
+                                     Map<Long, vn.fpoly.simplain.entity.MauSac> mauSacs) {
+        String color = colors.get(attribute.getId());
+        if (color != null && !color.isBlank()) return color;
+        if ("mauSac".equalsIgnoreCase(attribute.getMaThuocTinh())) {
+            var mau = mauSacs.get(bienThe.getMaMauSacId());
+            if (mau != null && mau.getMaMau() != null && mau.getMaMau().matches(
+                    "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")) {
+                return mau.getMaMau().toUpperCase(Locale.ROOT);
+            }
+        }
+        return null;
     }
 
     @Transactional(readOnly = true)

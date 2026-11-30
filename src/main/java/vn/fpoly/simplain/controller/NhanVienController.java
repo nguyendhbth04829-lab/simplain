@@ -12,6 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
+import java.util.Map;
 import vn.fpoly.simplain.dto.DangNhapNhanVienRequest;
 import vn.fpoly.simplain.dto.NhanVienRequest;
 import vn.fpoly.simplain.dto.TaoDonHangNhanhRequest;
@@ -98,16 +100,18 @@ public class NhanVienController {
      * Màn hình đăng nhập hệ thống quản trị CMS dành cho nhân viên.
      */
     @GetMapping("/dang-nhap")
-    public String hienThiDangNhapCms(Model model, HttpServletRequest request) {
+    public String hienThiDangNhapCms(Model model, HttpServletRequest request,
+                                     @RequestParam(name = "redirect", required = false) String redirect) {
         String token = layTokenTuCookie(request);
         if (token != null) {
             try {
                 nhanVienService.layThongTinNhanVienTuToken(token);
-                return "redirect:/admin/nha-cung-cap";
+                return "redirect:" + duongDanSauDangNhap(redirect);
             } catch (Exception ignored) {
             }
         }
 
+        model.addAttribute("redirect", duongDanSauDangNhap(redirect));
         if (!model.containsAttribute("dangNhapRequest")) {
             model.addAttribute("dangNhapRequest", new DangNhapNhanVienRequest());
         }
@@ -122,7 +126,9 @@ public class NhanVienController {
                                   BindingResult result,
                                   HttpServletResponse response,
                                   HttpSession session,
-                                  Model model) {
+                                  Model model,
+                                  @RequestParam(name = "redirect", required = false) String redirect) {
+        model.addAttribute("redirect", duongDanSauDangNhap(redirect));
         if (result.hasErrors()) {
             return "admin/dang-nhap";
         }
@@ -134,11 +140,11 @@ public class NhanVienController {
             Cookie cookie = new Cookie(COOKIE_ADMIN_TOKEN, xacThuc.getToken());
             cookie.setPath("/");
             cookie.setMaxAge(86400); // 1 ngày
-            cookie.setHttpOnly(false);
+            cookie.setHttpOnly(true);
             response.addCookie(cookie);
 
             session.setAttribute("nhanVienHienTai", xacThuc);
-            return "redirect:/admin/nha-cung-cap";
+            return "redirect:" + duongDanSauDangNhap(redirect);
         } catch (IllegalStateException e) {
             // Trường hợp tài khoản nhân viên bị khóa hoặc vai trò bị vô hiệu hóa
             model.addAttribute("loiKhoaTaiKhoan", e.getMessage());
@@ -150,6 +156,24 @@ public class NhanVienController {
             model.addAttribute("thongBaoLoi", e.getMessage());
             return "admin/dang-nhap";
         }
+    }
+
+    private String duongDanSauDangNhap(String candidate) {
+        String defaultPath = "/admin/nha-cung-cap";
+        if (candidate == null || candidate.isBlank() || candidate.startsWith("//")
+                || candidate.contains("\\") || candidate.contains("\r") || candidate.contains("\n")) {
+            return defaultPath;
+        }
+
+        int queryIndex = candidate.indexOf('?');
+        String path = queryIndex < 0 ? candidate : candidate.substring(0, queryIndex);
+        boolean internalAdminPath = path.equals("/admin") || path.startsWith("/admin/");
+        boolean internalInboundApiPath = path.equals("/api/inbound") || path.startsWith("/api/inbound/");
+        if ((!internalAdminPath && !internalInboundApiPath)
+                || path.equals("/admin/dang-nhap") || path.equals("/admin/dang-xuat")) {
+            return defaultPath;
+        }
+        return candidate;
     }
 
     /**
@@ -279,7 +303,7 @@ public class NhanVienController {
             @RequestParam(name = "vaiTroId", required = false) Long vaiTroId,
             @RequestParam(name = "trangThai", required = false) Integer trangThai,
             @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "5") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             Model model,
             HttpServletRequest request,
             HttpSession session) {
@@ -288,6 +312,7 @@ public class NhanVienController {
         Page<NhanVien> pageData = nhanVienService.layDanhSach(tuKhoa, vaiTroId, trangThai, pageable);
 
         model.addAttribute("pageData", pageData);
+        model.addAttribute("pageSize", size);
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("vaiTroId", vaiTroId);
         model.addAttribute("trangThai", trangThai);
@@ -300,7 +325,9 @@ public class NhanVienController {
         // Lấy thông tin user đang đăng nhập để hiển thị và kiểm tra quyền
         model.addAttribute("tenDangNhapHienTai", layTenDangNhapHienTai(request, session));
 
-        return "admin/nhan-vien/hien-thi";
+        return "XMLHttpRequest".equals(request.getHeader("X-Requested-With"))
+                ? "admin/nhan-vien/hien-thi :: employeeResults"
+                : "admin/nhan-vien/hien-thi";
     }
 
     /**
@@ -354,7 +381,7 @@ public class NhanVienController {
             String loiDauTien = result.getAllErrors().get(0).getDefaultMessage();
             model.addAttribute("thongBaoLoi", "Dữ liệu không hợp lệ: " + loiDauTien);
             model.addAttribute("moModalThem", true);
-            return hienThiDanhSachNhanVien(null, null, null, 0, 5, model, httpRequest, session);
+            return hienThiDanhSachNhanVien(null, null, null, 0, 10, model, httpRequest, session);
         }
 
         try {
@@ -427,6 +454,23 @@ public class NhanVienController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", "Lỗi: " + e.getMessage());
         }
         return "redirect:/admin/nhan-vien/hien-thi";
+    }
+
+    @PostMapping("/nhan-vien/doi-trang-thai/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> doiTrangThaiNhanVienAjax(
+            @PathVariable("id") Long id,
+            HttpServletRequest request,
+            HttpSession session) {
+        try {
+            String currentUser = layTenDangNhapHienTai(request, session);
+            NhanVien nv = nhanVienService.doiTrangThai(id, currentUser);
+            return ResponseEntity.ok(Map.of("trangThai", nv.getTrangThai()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.status(409).body(Map.of("message", e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
     }
 
     /**

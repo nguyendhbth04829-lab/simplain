@@ -18,7 +18,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Interceptor kiểm tra phân quyền động (Dynamic RBAC) trên toàn bộ đường dẫn /admin/**.
+ * Interceptor bảo vệ khu vực quản trị và kiểm tra phân quyền động (Dynamic RBAC).
  * Cho phép các vai trò hiện có (ADMIN, CSKH, BAN_HANG) cũng như các vai trò tương lai
  * được kiểm soát quyền truy cập chặt chẽ theo danh mục chức năng.
  */
@@ -35,27 +35,34 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String uri = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)) {
+            uri = uri.substring(contextPath.length());
+        }
 
-        // 1. Ngoại lệ: Cho phép màn hình đăng nhập, đăng xuất và tài nguyên tĩnh
-        if (uri.equals("/admin/dang-nhap") || uri.equals("/admin/dang-xuat") || uri.startsWith("/uploads/") || uri.startsWith("/admin/api/public")) {
+        // Màn hình đăng nhập, đăng xuất và API được công khai chủ động.
+        if (uri.equals("/admin/dang-nhap") || uri.equals("/admin/dang-xuat")
+                || uri.equals("/admin/api/public") || uri.startsWith("/admin/api/public/")) {
             return true;
         }
 
-        // 2. Xác định quyền yêu cầu cho URI hiện tại
+        // 1. Xác định quyền yêu cầu cho URI hiện tại.
         String quyenYeuCau = xacDinhQuyenYeuCau(uri);
         if (quyenYeuCau == null) {
-            // Không yêu cầu quyền đặc biệt hoặc nằm ngoài catalog
             return true;
         }
 
-        // 3. Lấy thông tin nhân viên đăng nhập hiện tại từ Session hoặc Cookie JWT
+        // 2. Lấy thông tin nhân viên và luôn kiểm tra lại JWT cùng trạng thái hiện tại.
         XacThucNhanVienResponse nhanVien = layNhanVienHienTai(request);
         if (nhanVien == null) {
-            // Không có phiên đăng nhập: Cho qua để giữ tương thích với các MockMvc Test không truyền Cookie
-            return true;
+            String queryString = request.getQueryString();
+            String requestedPath = uri + (queryString == null ? "" : "?" + queryString);
+            response.sendRedirect(contextPath + "/admin/dang-nhap?redirect="
+                    + URLEncoder.encode(requestedPath, StandardCharsets.UTF_8));
+            return false;
         }
 
-        // 4. Kiểm tra quyền hạn
+        // 3. Kiểm tra quyền hạn.
         Set<String> quyenSet = layTapQuyen(nhanVien);
 
         // Quản trị viên ADMIN hoặc có quyền ALL luôn được toàn quyền
@@ -68,7 +75,7 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
             return true;
         }
 
-        // 5. Từ chối truy cập (Bị chặn do không đủ quyền)
+        // 4. Từ chối truy cập (Bị chặn do không đủ quyền).
         boolean isAjax = "XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With"))
                 || (request.getHeader("Accept") != null && request.getHeader("Accept").contains("application/json"));
 
@@ -87,7 +94,24 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
 
     public static String xacDinhQuyenYeuCau(String uri) {
         if (uri == null) return null;
+        if (uri.equals("/admin") || uri.equals("/admin/")) {
+            return ChucNangHeThong.DASHBOARD.getMaQuyen();
+        }
+        if (uri.equals("/api/inbound") || uri.startsWith("/api/inbound/")) {
+            return ChucNangHeThong.SAN_PHAM.getMaQuyen();
+        }
+        if (uri.matches("/api/don-hang/[^/]+/(trang-thai|cap-nhat-trang-thai)")) {
+            return ChucNangHeThong.DON_HANG.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/nha-cung-cap")
+                || uri.startsWith("/admin/nha-cung-cap-sku")
+                || uri.startsWith("/admin/don-mua")
+                || uri.startsWith("/admin/lay-hang")
+                || uri.startsWith("/admin/lich-su-bao-gia")) {
+            return ChucNangHeThong.SAN_PHAM.getMaQuyen();
+        }
         if (uri.startsWith("/admin/san-pham")
+                || uri.startsWith("/admin/thuoc-tinh-bien-the")
                 || uri.startsWith("/admin/danh-muc")
                 || uri.startsWith("/admin/bien-the")
                 || uri.startsWith("/admin/bo-suu-tap")
@@ -125,18 +149,12 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
         if (uri.startsWith("/admin/dashboard")) {
             return ChucNangHeThong.DASHBOARD.getMaQuyen();
         }
-        return null;
+        // Unknown admin routes are protected by default rather than failing open.
+        return uri.startsWith("/admin/") ? ChucNangHeThong.HE_THONG.getMaQuyen() : null;
     }
 
     private XacThucNhanVienResponse layNhanVienHienTai(HttpServletRequest request) {
         HttpSession session = request.getSession(false);
-        if (session != null) {
-            Object obj = session.getAttribute("nhanVienHienTai");
-            if (obj instanceof XacThucNhanVienResponse) {
-                return (XacThucNhanVienResponse) obj;
-            }
-        }
-
         String token = null;
         if (request.getCookies() != null) {
             for (Cookie c : request.getCookies()) {
@@ -147,10 +165,24 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
             }
         }
 
+        if (token == null && session != null) {
+            Object obj = session.getAttribute("nhanVienHienTai");
+            if (obj instanceof XacThucNhanVienResponse nhanVien) {
+                token = nhanVien.getToken();
+            }
+        }
+
         if (token != null) {
             try {
-                return nhanVienService.layThongTinNhanVienTuToken(token);
+                XacThucNhanVienResponse nhanVien = nhanVienService.layThongTinNhanVienTuToken(token);
+                if (session != null) {
+                    session.setAttribute("nhanVienHienTai", nhanVien);
+                }
+                return nhanVien;
             } catch (Exception ignored) {
+                if (session != null) {
+                    session.removeAttribute("nhanVienHienTai");
+                }
             }
         }
         return null;

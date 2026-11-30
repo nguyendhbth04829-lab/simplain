@@ -223,6 +223,32 @@
             transition: all 0.12s ease;
         }
 
+        button.cf-nav-item {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            text-align: left;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        button.cf-nav-group-toggle:focus-visible {
+            outline: 3px solid #93c5fd;
+            outline-offset: 2px;
+        }
+
+        button.cf-nav-item[aria-expanded="true"] .cf-nav-chevron {
+            transform: rotate(90deg);
+        }
+
+        .cf-nav-chevron {
+            transition: transform 0.12s ease;
+        }
+
+        .cf-nav-sub-list[hidden] {
+            display: none;
+        }
+
         .cf-nav-item:hover {
             background: #f3f4f6;
             color: var(--cf-text-primary);
@@ -361,6 +387,82 @@
             outline-offset: 2px;
         }
 
+        /* Shared HR page components. Scoped so legacy screens and supplier pages keep their styling. */
+        .hr-admin-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+        .hr-page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+        .hr-page-title { color: var(--cf-text-primary); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+        .hr-page-subtitle { margin-top: 3px; color: var(--cf-text-muted); font-size: 13px; }
+        .hr-page-icon { background: var(--cf-blue-soft) !important; color: var(--cf-blue) !important; border-color: var(--cf-blue-border) !important; }
+        .hr-admin-page .hr-alert { border-radius: var(--cf-radius) !important; padding: 10px 14px !important; box-shadow: none !important; }
+        .hr-admin-page .hr-filter-card { padding: 14px 16px !important; border-color: var(--cf-border) !important; border-radius: var(--cf-radius-lg) !important; box-shadow: none !important; }
+        .hr-admin-page .hr-table-card { border-color: var(--cf-border) !important; border-radius: var(--cf-radius-lg) !important; box-shadow: none !important; }
+        .hr-admin-page .hr-table-card th { padding: 10px 12px !important; background: #fcfdfe !important; border-bottom: 1px solid var(--cf-border) !important; color: var(--cf-text-muted) !important; font-size: 11px !important; font-weight: 600 !important; letter-spacing: .05em; }
+        .hr-admin-page .hr-table-card td { padding: 10px 12px !important; border-bottom: 1px solid var(--cf-border) !important; }
+        .hr-admin-page .hr-table-card tbody tr:hover { background: #f8fafc; }
+        .hr-admin-page .hr-employee-table { min-width: 900px; }
+        .hr-admin-page .hr-role-table { min-width: 1120px; }
+        .hr-admin-page .hr-detail-card { display: flex; flex-direction: column; gap: 18px; padding: 20px !important; border: 1px solid var(--cf-border) !important; border-radius: var(--cf-radius-lg) !important; background: white; box-shadow: none !important; }
+        .hr-admin-page .hr-detail-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--cf-border); }
+        .hr-admin-page .hr-detail-avatar { border-radius: var(--cf-radius-lg) !important; background: var(--cf-blue-soft) !important; color: var(--cf-blue) !important; border: 1px solid var(--cf-blue-border) !important; box-shadow: none !important; }
+        .hr-admin-page .hr-detail-title { color: var(--cf-text-primary) !important; font-size: 22px !important; font-weight: 700 !important; letter-spacing: -0.02em; }
+        .hr-admin-page .hr-detail-meta { color: var(--cf-text-muted); font-size: 12px; }
+        .hr-admin-page .hr-detail-form input:not([type="checkbox"]):not([type="radio"]), .hr-admin-page .hr-detail-form select, .hr-admin-page .hr-detail-form textarea {
+            border-color: var(--cf-border-dark); border-radius: var(--cf-radius) !important;
+        }
+        .hr-admin-page .hr-detail-form input:focus, .hr-admin-page .hr-detail-form select:focus, .hr-admin-page .hr-detail-form textarea:focus {
+            border-color: var(--cf-blue) !important; box-shadow: 0 0 0 2px rgba(0, 81, 195, .15) !important; outline: none;
+        }
+        .hr-admin-page .hr-detail-form input[type="radio"], .hr-admin-page .hr-detail-form input[type="checkbox"] { accent-color: var(--cf-blue); }
+        .hr-admin-page .hr-alert-warning { border-radius: var(--cf-radius) !important; box-shadow: none !important; }
+        .hr-admin-page input[type="text"], .hr-admin-page select { border-radius: var(--cf-radius) !important; }
+        .hr-admin-page .btn-navy, .hr-admin-page .btn-black, .hr-admin-page .btn-primary,
+        .hr-modal .btn-navy, .hr-modal .btn-black, .hr-modal .btn-primary {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            border: 1px solid var(--cf-blue) !important; border-radius: var(--cf-radius) !important;
+            background: var(--cf-blue) !important; color: white !important; font-weight: 600;
+            box-shadow: none !important; text-decoration: none; transition: background .15s ease;
+        }
+        .hr-admin-page .btn-navy:hover, .hr-admin-page .btn-black:hover, .hr-admin-page .btn-primary:hover,
+        .hr-modal .btn-navy:hover, .hr-modal .btn-black:hover, .hr-modal .btn-primary:hover {
+            border-color: var(--cf-blue-hover) !important; background: var(--cf-blue-hover) !important; color: white !important; transform: none;
+        }
+        .hr-admin-page .btn-outline, .hr-modal .btn-outline {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            border: 1px solid var(--cf-border-dark) !important; border-radius: var(--cf-radius) !important;
+            background: white !important; color: var(--cf-text-secondary) !important; font-weight: 500;
+            box-shadow: none !important; text-decoration: none;
+        }
+        .hr-admin-page .btn-outline:hover, .hr-modal .btn-outline:hover {
+            border-color: var(--cf-border-dark) !important; background: #f9fafb !important; color: var(--cf-text-primary) !important; transform: none;
+        }
+        .hr-admin-page .status-badge-active, .hr-admin-page .status-badge-inactive {
+            display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border: 1px solid; border-radius: 4px; font-size: 11px; font-weight: 600; white-space: nowrap;
+        }
+        .hr-admin-page .status-badge-active { border-color: var(--cf-green-border); background: var(--cf-green-soft); color: var(--cf-green); }
+        .hr-admin-page .status-badge-inactive { border-color: var(--cf-border); background: #f3f4f6; color: var(--cf-text-muted); }
+        .hr-admin-page .pulse-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+        .hr-admin-page .hr-status-toggle {
+            width: 136px; height: 30px; padding: 0 8px; border: 1px solid; border-radius: 4px;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            font: inherit; font-size: 12px; font-weight: 600; white-space: nowrap;
+        }
+        .hr-admin-page .hr-status-toggle:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        .hr-admin-page .hr-status-toggle:disabled { cursor: wait; opacity: .7; }
+        .hr-admin-page .btn-toggle-active, .hr-admin-page .btn-toggle-inactive {
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            border: 1px solid; border-radius: var(--cf-radius) !important; font-size: 12px; font-weight: 600; text-decoration: none;
+        }
+        .hr-admin-page .btn-toggle-active { border-color: #a7f3d0; background: #ecfdf5; color: #047857; }
+        .hr-admin-page .btn-toggle-inactive { border-color: #fde68a; background: #fffbeb; color: #b45309; }
+        .hr-modal { z-index: 200 !important; }
+        .hr-modal-panel { border-radius: var(--cf-radius-lg) !important; }
+        @media (max-width: 640px) {
+            .hr-page-header { align-items: flex-start; flex-direction: column; }
+            .hr-page-actions { width: 100%; flex-wrap: wrap; }
+            .hr-admin-page .hr-detail-card { padding: 16px !important; }
+            .hr-admin-page .hr-detail-header { align-items: flex-start; flex-direction: column; }
+        }
+
         /* CHÂN TRANG SIMPLAIN */
         .cf-footer {
             margin-top: auto;
@@ -380,6 +482,7 @@
             color: var(--cf-text-primary);
             text-decoration: underline;
         }
+        .cf-main-employee > .hr-employee-page { flex: 1 0 auto; }
     </style>
 </th:block>
 
@@ -416,23 +519,52 @@
     </header>
         <div class="cf-layout">
         <aside class="cf-sidebar">
-            <div class="cf-nav-group">
+            <div class="cf-nav-group" data-collapsible-nav="suppliers">
                 <span class="cf-nav-group-title">Kho &amp; Nguồn Hàng</span>
-                <div class="cf-nav-item active">
+                <button type="button" class="cf-nav-item cf-nav-group-toggle" data-sidebar-toggle
+                        aria-expanded="false" aria-controls="supplierNavItems">
                     <span class="cf-nav-item-left">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
                         Nhà cung cấp
                     </span>
-                    <span class="cf-nav-chevron">▾</span>
-                </div>
-                <div class="cf-nav-sub-list">
+                    <span class="cf-nav-chevron" aria-hidden="true">›</span>
+                </button>
+                <div class="cf-nav-sub-list" id="supplierNavItems" hidden>
                     <a href="/admin/nha-cung-cap" class="cf-nav-sub-item" th:classappend="${activeView == 'overview'} ? ' active' : ''">Danh sách nhà cung cấp</a>
                     <a href="/admin/nha-cung-cap-sku" class="cf-nav-sub-item" th:classappend="${activeView == 'ncc-sku'} ? ' active' : ''">Phân công NCC – SKU</a>
                     <a href="/admin/don-mua" class="cf-nav-sub-item" th:classappend="${activeView == 'don-mua'} ? ' active' : ''">Đơn mua</a>
                     <a href="/admin/lay-hang" class="cf-nav-sub-item">Tạo đơn mua nháp</a>
                     <a href="/admin/lich-su-bao-gia" class="cf-nav-sub-item" th:classappend="${activeView == 'lich-su-bao-gia'} ? ' active' : ''">Lịch sử báo giá</a>
-                    <a href="/admin/bien-the/hien-thi" class="cf-nav-sub-item">Tồn kho &amp; Biến thể</a>
-                    <a href="/admin/san-pham/hien-thi" class="cf-nav-sub-item">Sản phẩm &amp; Danh mục</a>
+                </div>
+            </div>
+
+            <div class="cf-nav-group" data-collapsible-nav="goods">
+                <span class="cf-nav-group-title">Hàng hóa</span>
+                <button type="button" class="cf-nav-item cf-nav-group-toggle" data-sidebar-toggle
+                        aria-expanded="false" aria-controls="goodsNavItems">
+                    <span class="cf-nav-item-left">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path><path d="m3 7.5 9 4.5 9-4.5M12 12v9"></path></svg>
+                        Hàng hóa
+                    </span>
+                    <span class="cf-nav-chevron" aria-hidden="true">›</span>
+                </button>
+                <div class="cf-nav-sub-list" id="goodsNavItems" hidden>
+                    <a href="/admin/bien-the/hien-thi" class="cf-nav-sub-item"
+                       th:classappend="${activeView == 'bien-the'} ? ' active' : ''"
+                       th:attr="aria-current=${activeView == 'bien-the'} ? 'page' : null">Tồn kho &amp; Biến thể</a>
+                    <a href="/admin/thuoc-tinh-bien-the" class="cf-nav-sub-item" th:classappend="${activeView == 'thuoc-tinh-bien-the'} ? ' active' : ''" th:attr="aria-current=${activeView == 'thuoc-tinh-bien-the'} ? 'page' : null">Thuộc tính biến thể</a>
+                    <a href="/admin/san-pham/hien-thi" class="cf-nav-sub-item"
+                       th:classappend="${activeView == 'san-pham'} ? ' active' : ''"
+                       th:attr="aria-current=${activeView == 'san-pham'} ? 'page' : null">Sản phẩm</a>
+                    <a href="/admin/danh-muc/hien-thi" class="cf-nav-sub-item"
+                       th:classappend="${activeView == 'danh-muc'} ? ' active' : ''"
+                       th:attr="aria-current=${activeView == 'danh-muc'} ? 'page' : null">Danh mục sản phẩm</a>
+                    <a href="/admin/bo-suu-tap/hien-thi" class="cf-nav-sub-item">Bộ sưu tập</a>
+                    <a href="/admin/mau-sac/hien-thi" class="cf-nav-sub-item">Màu sắc</a>
+                    <a href="/admin/kich-thuoc/hien-thi" class="cf-nav-sub-item">Kích thước</a>
+                    <a href="/admin/chat-lieu/hien-thi" class="cf-nav-sub-item">Chất liệu vải</a>
+                    <a href="/admin/form-dang/hien-thi" class="cf-nav-sub-item">Form dáng</a>
+                    <a href="/admin/video-san-pham/hien-thi" class="cf-nav-sub-item">Video quảng cáo sản phẩm</a>
                 </div>
             </div>
 
@@ -470,21 +602,21 @@
 
             <div class="cf-nav-group" style="margin-top: auto;">
                 <span class="cf-nav-group-title">Hệ Thống</span>
-                <a href="/admin/nhan-vien" class="cf-nav-item">
+                <a href="/admin/nhan-vien" class="cf-nav-item" th:classappend="${activeView == 'nhan-vien'} ? ' active' : ''" th:attr="aria-current=${activeView == 'nhan-vien'} ? 'page' : null">
                     <span class="cf-nav-item-left">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                         Nhân viên
                     </span>
                 </a>
-                <a href="/admin/vai-tro/hien-thi" class="cf-nav-item">
+                <a href="/admin/vai-tro/hien-thi" class="cf-nav-item" th:classappend="${activeView == 'vai-tro'} ? ' active' : ''" th:attr="aria-current=${activeView == 'vai-tro'} ? 'page' : null">
                     <span class="cf-nav-item-left">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                         Phân quyền
                     </span>
                 </a>
             </div>
         </aside>
-            <main class="cf-main">
+            <main class="cf-main" th:classappend="${activeView == 'nhan-vien'} ? ' cf-main-employee' : ''">
                 <th:block th:replace="${content}"></th:block>
             <footer class="cf-footer">
                 <a href="#" onclick="event.preventDefault()">Hỗ trợ kỹ thuật</a>
@@ -499,5 +631,35 @@
             </footer>
             </main>
         </div>
+        <script>
+            (() => {
+                document.querySelectorAll("[data-sidebar-toggle]").forEach(button => {
+                    const panel = document.getElementById(button.getAttribute("aria-controls"));
+                    const group = button.closest("[data-collapsible-nav]");
+                    if (!panel || !group) return;
+
+                    const storageKey = `simplain-admin-nav-${group.dataset.collapsibleNav}`;
+                    let expanded = panel.querySelector('[aria-current="page"]') !== null;
+                    try {
+                        expanded = expanded || sessionStorage.getItem(storageKey) === "open";
+                    } catch (_) {
+                        // Navigation remains usable when browser storage is unavailable.
+                    }
+                    button.setAttribute("aria-expanded", String(expanded));
+                    panel.hidden = !expanded;
+
+                    button.addEventListener("click", () => {
+                        expanded = button.getAttribute("aria-expanded") !== "true";
+                        button.setAttribute("aria-expanded", String(expanded));
+                        panel.hidden = !expanded;
+                        try {
+                            sessionStorage.setItem(storageKey, expanded ? "open" : "closed");
+                        } catch (_) {
+                            // The open state still applies for the current page.
+                        }
+                    });
+                });
+            })();
+        </script>
     </div>
 </th:block>

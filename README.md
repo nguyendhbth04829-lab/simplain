@@ -70,3 +70,16 @@ Mở Pull Request theo mẫu trong `.github/pull_request_template.md`.
 ## 6. Giấy phép và liên hệ
 
 Nội bộ nhóm học tập FPoly. Mọi thắc mắc ghi vào mục Issues của repo.
+
+## 7. Gửi yêu cầu nhà cung cấp qua email
+
+Email chỉ được gửi khi bấm **Gửi yêu cầu nhà cung cấp** trên đơn mua đã lưu ở trạng thái Nháp. Gmail `nguyenhaductri2@gmail.com` được đặt làm người gửi mặc định; có thể ghi đè địa chỉ bằng biến môi trường. Không ghi App Password vào source hoặc commit file `.env`.
+
+Ví dụ Gmail trong PowerShell:
+
+```powershell
+$env:SMTP_PASSWORD = "<nnuw dqnq blom ydjb>"
+.\mvnw.cmd spring-boot:run
+```
+        
+Với Gmail, bật xác minh 2 bước rồi tạo **App Password** trong tài khoản Google; dùng App Password, không dùng mật khẩu đăng nhập Gmail. Nhà cung cấp SMTP khác có thể dùng host/port/tài khoản riêng. SMTP dùng SSL trực tiếp (thường port 465) cần đặt thêm `SMTP_SSL=true` và `SMTP_STARTTLS=false`; mặc định là STARTTLS (port 587).

@@ -6,18 +6,100 @@
     <title>Cập nhật Danh mục | SIMPLAIN CMS</title>
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .error { color: #ef4444; font-size: 0.75rem; font-weight: 600; margin-top: 0.25rem; display: block; }
+        .category-admin-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; width: 100%; }
+        .category-admin-page .category-detail-card,
+        .category-admin-page .category-children-card {
+            border-color: var(--cf-border) !important;
+            border-radius: var(--cf-radius-lg) !important;
+            box-shadow: none !important;
+        }
+        .category-admin-page .category-root-tag {
+            border-color: var(--cf-border) !important;
+            background: #f3f4f6 !important;
+            color: var(--cf-text-secondary) !important;
+        }
+        .category-admin-page .category-child-tag {
+            border-color: var(--cf-blue-border) !important;
+            background: var(--cf-blue-soft) !important;
+            color: var(--cf-blue) !important;
+        }
+        .category-admin-page .bg-blue-600 { background-color: var(--cf-blue) !important; }
+        .category-admin-page .text-blue-600 { color: var(--cf-blue) !important; }
+        .category-admin-page .border-blue-600 { border-color: var(--cf-blue) !important; }
+        .category-admin-page .hover\:bg-blue-700:hover { background-color: var(--cf-blue-hover) !important; }
+        .category-admin-page .category-detail-title { color: var(--cf-text-primary); font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+        .category-admin-page .category-input { border-color: var(--cf-border-dark); border-radius: var(--cf-radius) !important; }
+        .category-admin-page .category-input:focus {
+            border-color: var(--cf-blue) !important;
+            box-shadow: 0 0 0 2px rgba(0, 81, 195, .15) !important;
+            outline: none;
+        }
+        .category-admin-page .btn-navy,
+        .category-admin-page .btn-black,
+        .category-admin-page .btn-primary {
+            border: 1px solid var(--cf-blue) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-blue) !important;
+            color: #fff !important;
+            box-shadow: none !important;
+        }
+        .category-admin-page .btn-navy:hover,
+        .category-admin-page .btn-black:hover,
+        .category-admin-page .btn-primary:hover {
+            border-color: var(--cf-blue-hover) !important;
+            background: var(--cf-blue-hover) !important;
+            color: #fff !important;
+        }
+        .category-admin-page .btn-outline {
+            border: 1px solid var(--cf-border-dark) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-white) !important;
+            color: var(--cf-text-secondary) !important;
+            box-shadow: none !important;
+        }
+        .category-admin-page .btn-outline:hover { background: #f9fafb !important; color: var(--cf-text-primary) !important; }
+        .category-admin-page .error { color: #ef4444; font-size: .75rem; font-weight: 600; margin-top: .25rem; display: block; }
+        .category-admin-page .status-badge-active,
+        .category-admin-page .status-badge-inactive {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 8px;
+            border: 1px solid;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .category-admin-page .status-badge-toggle { cursor: pointer; font: inherit; }
+        .category-admin-page .status-badge-toggle:focus-visible { outline: 2px solid var(--cf-blue); outline-offset: 2px; }
+        .category-admin-page .status-badge-toggle:disabled { cursor: wait; opacity: .7; }
+        .category-admin-page .status-badge-active { border-color: var(--cf-green-border); background: var(--cf-green-soft); color: var(--cf-green); }
+        .category-admin-page .status-badge-inactive { border-color: var(--cf-border); background: #f3f4f6; color: var(--cf-text-muted); }
+        .category-admin-page input[type="checkbox"],
+        .category-admin-page input[type="radio"] { accent-color: var(--cf-blue); }
+        .category-admin-page .category-children-card th {
+            background: #fcfdfe;
+            border-bottom: 1px solid var(--cf-border);
+            color: var(--cf-text-muted);
+        }
+        @media (max-width: 640px) {
+            .category-admin-page .category-detail-header { align-items: flex-start; flex-direction: column; }
+            .category-admin-page .category-detail-card,
+            .category-admin-page .category-children-card { padding: 16px !important; }
+            .category-admin-page .category-status-row { align-items: flex-start; flex-direction: column; gap: 12px; }
+            .category-admin-page .category-status-options { flex-wrap: wrap; gap: 10px; }
+        }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-neutral-800 flex flex-col min-h-screen">
-
-    <!-- Thanh Menu Điều hướng Đa Chức năng dùng chung -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('danh-muc')}"></div>
-
-    <main class="lg:pl-64 flex-grow w-full p-4 sm:p-6 lg:p-8 space-y-6">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::categoryDetailContent}, 'danh-muc')}">
+    <th:block th:fragment="categoryDetailContent">
+    <div class="category-admin-page">
         <div class="max-w-3xl mx-auto space-y-6">
+            <div id="categoryStatusAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
             <!-- Thông báo Lỗi nếu có -->
             <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-2xl flex items-center justify-between shadow-2xs">
@@ -29,26 +111,23 @@
             </div>
 
             <!-- Card Form Chỉnh Sửa Danh Mục -->
-            <div class="bg-white p-6 sm:p-8 rounded-3xl shadow-2xs border border-slate-200/90 space-y-6">
+            <div class="category-detail-card bg-white p-6 sm:p-8 rounded-3xl shadow-2xs border border-slate-200/90 space-y-6">
                 
                 <!-- Header -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+                <div class="category-detail-header flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
                     <div class="flex items-center gap-3">
-                        <div class="w-11 h-11 rounded-2xl bg-neutral-900 text-white flex items-center justify-center text-lg font-bold shadow-xs flex-shrink-0">
-                            <i class="fa-solid fa-folder-tree"></i>
-                        </div>
                         <div>
                             <div class="flex items-center gap-2 flex-wrap">
                                 <span th:if="${danhMuc.maDanhMucCha == null}"
-                                      class="text-[10px] font-extrabold text-neutral-900 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1">
+                                      class="category-root-tag text-[10px] font-extrabold text-neutral-900 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1">
                                     <i class="fa-solid fa-layer-group text-[9px]"></i> Cấp 1 &bull; Danh mục Gốc
                                 </span>
                                 <span th:if="${danhMuc.maDanhMucCha != null}"
-                                      class="text-[10px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1">
+                                      class="category-child-tag text-[10px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider inline-flex items-center gap-1">
                                     <i class="fa-solid fa-sitemap text-[9px]"></i> Cấp 2 &bull; Danh mục Con
                                 </span>
                             </div>
-                            <h2 class="text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-1" th:text="'Chỉnh sửa: ' + ${danhMuc.tenDanhMuc}">
+                            <h2 class="category-detail-title text-lg sm:text-xl font-black text-slate-900 tracking-tight mt-1" th:text="'Chỉnh sửa: ' + ${danhMuc.tenDanhMuc}">
                                 Cập nhật Danh mục
                             </h2>
                         </div>
@@ -65,16 +144,16 @@
                         <i class="fa-solid fa-sitemap text-blue-600 text-sm"></i>
                         <span>
                             Trực thuộc Danh mục Cha: 
-                            <a th:href="@{/admin/danh-muc/view(id=${danhMuc.maDanhMucCha})}"
+                            <a th:href="@{/admin/danh-muc/hien-thi(editId=${danhMuc.maDanhMucCha})}"
                                class="font-bold underline hover:text-blue-700"
                                th:text="${danhMuc.tenDanhMucCha != null ? danhMuc.tenDanhMucCha : ('ID #' + danhMuc.maDanhMucCha)}">
                                 Áo Nam
                             </a>
                         </span>
                     </div>
-                    <a th:href="@{/admin/danh-muc/view(id=${danhMuc.maDanhMucCha})}"
+                    <a th:href="@{/admin/danh-muc/hien-thi(editId=${danhMuc.maDanhMucCha})}"
                        class="text-[11px] font-bold text-blue-700 hover:text-blue-900 flex items-center gap-1">
-                        <span>Xem danh mục cha</span>
+                        <span>Sửa danh mục cha</span>
                         <i class="fa-solid fa-arrow-right text-[10px]"></i>
                     </a>
                 </div>
@@ -85,13 +164,13 @@
                         <!-- ID Danh mục -->
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Mã ID danh mục</label>
-                            <input type="text" th:field="*{id}" readonly class="w-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-xs p-2.5 outline-none cursor-not-allowed font-mono">
+                            <input type="text" th:field="*{id}" readonly class="category-input w-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-xs p-2.5 outline-none cursor-not-allowed font-mono">
                         </div>
 
                         <!-- Thứ tự hiển thị -->
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Thứ tự ưu tiên hiển thị</label>
-                            <input type="number" th:field="*{thuTuHienThi}" min="0" max="9999" class="w-full rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono p-2.5 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                            <input type="number" th:field="*{thuTuHienThi}" min="0" max="9999" class="category-input w-full rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono p-2.5 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
                             <span class="error" th:if="${#fields.hasErrors('thuTuHienThi')}" th:errors="*{thuTuHienThi}"></span>
                         </div>
                     </div>
@@ -99,7 +178,7 @@
                     <!-- Tên danh mục -->
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tên danh mục <span class="text-rose-500 font-bold">*</span></label>
-                        <input type="text" id="tenDanhMucInput" th:field="*{tenDanhMuc}" oninput="tuDongTaoSlugDanhMuc(this.value)" class="w-full rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs p-2.5 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                        <input type="text" id="tenDanhMucInput" th:field="*{tenDanhMuc}" oninput="tuDongTaoSlugDanhMuc(this.value)" class="category-input w-full rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs p-2.5 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
                         <span class="error" th:if="${#fields.hasErrors('tenDanhMuc')}" th:errors="*{tenDanhMuc}"></span>
                     </div>
 
@@ -111,31 +190,31 @@
                                 <i class="fa-solid fa-arrows-rotate mr-1"></i>Tạo lại từ tên
                             </button>
                         </div>
-                        <input type="text" id="duongDanSlugInput" th:field="*{duongDanSlug}" class="w-full rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono p-2.5 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                        <input type="text" id="duongDanSlugInput" th:field="*{duongDanSlug}" class="category-input w-full rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono p-2.5 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
                         <span class="error" th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}"></span>
                     </div>
 
                     <!-- Danh mục cha -->
                     <div>
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Danh mục cha (Phân cấp trực thuộc)</label>
-                        <select th:field="*{maDanhMucCha}" class="w-full rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs p-2.5 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                        <select th:field="*{maDanhMucCha}" class="category-input w-full rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs p-2.5 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
                             <option value="">-- Không có (Danh mục gốc cấp 1) --</option>
-                            <option th:each="dm : ${listTatCa}"
+                            <option th:each="dm : ${listDanhMucChaHopLe}"
                                     th:value="${dm.id}"
-                                    th:text="${(dm.maDanhMucCha != null ? '↳ ' : '• ') + dm.tenDanhMuc + ' (ID: ' + dm.id + ')'}"
-                                    th:if="${dm.id != danhMuc.id}">
+                                    th:attr="data-cap-do=${dm.capDo}"
+                                    th:text="'Cấp ' + ${dm.capDo} + ' · ' + ${dm.duongDanPhanCap} + ' (ID: ' + ${dm.id} + ')'">
                             </option>
                         </select>
-                        <p class="text-[11px] text-slate-400 mt-1">Hệ thống tự động ngăn chặn chọn chính mình hoặc tạo vòng lặp quan hệ cha - con.</p>
+                        <p class="text-[11px] text-slate-400 mt-1">Chỉ danh mục gốc hoặc cấp 2 hợp lệ được chọn làm cha; hệ thống giới hạn cây ở 3 cấp và chặn vòng lặp.</p>
                     </div>
 
                     <!-- Trạng thái -->
-                    <div class="p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between">
+                    <div class="category-status-row p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between">
                         <div>
                             <div class="text-xs font-bold text-slate-800">Trạng thái hoạt động</div>
                             <div class="text-[10px] text-slate-400">Hiển thị trên menu cửa hàng và cho phép gán sản phẩm</div>
                         </div>
-                        <div class="flex items-center space-x-4 text-xs font-semibold">
+                        <div class="category-status-options flex items-center space-x-4 text-xs font-semibold">
                             <label class="flex items-center cursor-pointer">
                                 <input type="radio" th:field="*{kichHoat}" value="true" class="text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer">
                                 <span class="ml-1.5 text-slate-700">Còn hoạt động</span>
@@ -163,7 +242,7 @@
             </div>
 
             <!-- Card Danh Sách Danh Mục Con Trực Thuộc (Nếu có con) -->
-            <div th:if="${danhMucConList != null and !danhMucConList.empty}" class="bg-white p-6 sm:p-7 rounded-3xl shadow-2xs border border-slate-200/90 space-y-4">
+            <div th:if="${danhMucConList != null and !danhMucConList.empty}" class="category-children-card bg-white p-6 sm:p-7 rounded-3xl shadow-2xs border border-slate-200/90 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                     <div class="flex items-center gap-2">
                         <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center text-xs font-bold border border-blue-100">
@@ -199,14 +278,16 @@
                                 <td class="py-2.5 px-3 font-mono text-slate-400 text-[11px]" th:text="'/' + ${con.duongDanSlug}">/ao-polo</td>
                                 <td class="py-2.5 px-3 text-center font-mono" th:text="${con.thuTuHienThi}">0</td>
                                 <td class="py-2.5 px-3 text-center whitespace-nowrap">
-                                    <span th:if="${con.kichHoat}" class="status-badge-active text-[10px]">Còn hoạt động</span>
-                                    <span th:unless="${con.kichHoat}" class="status-badge-inactive text-[10px]">Tạm ngưng</span>
+                                    <button type="button" class="status-badge-toggle"
+                                            th:classappend="${con.kichHoat} ? ' status-badge-active' : ' status-badge-inactive'"
+                                            data-category-status-toggle
+                                            th:attr="data-status-url=@{/admin/danh-muc/api/trang-thai},data-category-id=${con.id},data-category-name=${con.tenDanhMuc},aria-pressed=${con.kichHoat},aria-label=${con.kichHoat ? 'Còn hoạt động. Nhấn để tạm ngưng: ' + con.tenDanhMuc : 'Tạm ngưng. Nhấn để kích hoạt: ' + con.tenDanhMuc}">
+                                        <span th:class="${con.kichHoat} ? 'pulse-dot bg-emerald-500' : 'pulse-dot bg-slate-400'" data-status-dot aria-hidden="true"></span>
+                                        <span data-status-label th:text="${con.kichHoat} ? 'Còn hoạt động' : 'Tạm ngưng'">Còn hoạt động</span>
+                                    </button>
                                 </td>
                                 <td class="py-2.5 px-3 text-right whitespace-nowrap">
-                                    <a th:href="@{/admin/danh-muc/view(id=${con.id})}" class="text-blue-600 hover:text-blue-800 font-bold mr-2">Sửa</a>
-                                    <a th:href="@{/admin/danh-muc/doi-trang-thai(id=${con.id})}" class="text-slate-500 hover:text-slate-800">
-                                        <span th:text="${con.kichHoat} ? 'Tạm ngưng' : 'Kích hoạt'"></span>
-                                    </a>
+                                    <a th:href="@{/admin/danh-muc/hien-thi(editId=${con.id})}" class="text-blue-600 hover:text-blue-800 font-bold mr-2">Sửa</a>
                                 </td>
                             </tr>
                         </tbody>
@@ -215,8 +296,9 @@
             </div>
 
         </div>
-    </main>
+        </div>
 
+    <script th:src="@{/js/category-status-toggle.js}" src="/js/category-status-toggle.js"></script>
     <script>
         function tuDongTaoSlugDanhMuc(str) {
             const slugInput = document.getElementById('duongDanSlugInput');
@@ -248,5 +330,7 @@
         });
     </script>
 
+    </th:block>
+    </th:block>
 </body>
 </html>

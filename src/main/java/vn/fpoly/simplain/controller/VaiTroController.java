@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -46,8 +47,9 @@ public class VaiTroController {
     public String hienThiDanhSach(
             @RequestParam(name = "tuKhoa", required = false) String tuKhoa,
             @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "5") int size,
-            Model model) {
+            @RequestParam(name = "size", defaultValue = "10") int size,
+            Model model,
+            @RequestHeader(name = "X-Requested-With", required = false) String requestedWith) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<VaiTro> pageData = vaiTroService.layDanhSach(tuKhoa, pageable);
@@ -61,6 +63,7 @@ public class VaiTroController {
         }
 
         model.addAttribute("pageData", pageData);
+        model.addAttribute("pageSize", size);
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("soNhanVienMap", soNhanVienMap);
         model.addAttribute("quyenCuaCacVaiTroMap", quyenCuaCacVaiTroMap);
@@ -70,7 +73,9 @@ public class VaiTroController {
             model.addAttribute("vaiTroRequest", new VaiTroRequest());
         }
 
-        return "admin/vai-tro/hien-thi";
+        return "XMLHttpRequest".equals(requestedWith)
+                ? "admin/vai-tro/hien-thi :: roleResults"
+                : "admin/vai-tro/hien-thi";
     }
 
     /**
@@ -115,7 +120,7 @@ public class VaiTroController {
                            RedirectAttributes redirectAttributes,
                            Model model) {
         if (result.hasErrors()) {
-            return hienThiDanhSach(null, 0, 5, model);
+            return hienThiDanhSach(null, 0, 10, model, null);
         }
 
         try {
@@ -190,6 +195,17 @@ public class VaiTroController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
         return "redirect:/admin/vai-tro/hien-thi";
+    }
+
+    @PostMapping("/doi-trang-thai/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> doiTrangThaiAjax(@PathVariable("id") Long id) {
+        try {
+            VaiTro vt = vaiTroService.doiTrangThai(id);
+            return ResponseEntity.ok(Map.of("trangThai", vt.getTrangThai()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        }
     }
 
     /**
