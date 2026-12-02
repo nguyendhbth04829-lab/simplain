@@ -200,7 +200,7 @@ test('category add modal keeps parent binding, three-level selection, filtered p
     assert.match(listContent, /function thayDoiCapDo\(capDo\)/);
     assert.match(listContent, /Number\(option\.dataset\.capDo \|\| 0\) === cap - 1/);
     assert.match(listContent, /function capNhatCapDoDuKien\(capDaChon\)/);
-    assert.match(listContent, /addEventListener\('change', capNhatCapDoDuKien\)/);
+    assert.match(listContent, /addEventListener\('change',[\s\S]*?capNhatCapDoDuKien/);
     assert.match(listContent, /th:each="dmCha : \$\{listDanhMucChaChoPhep\}"/);
     assert.match(listContent, /data-cap-do=\$\{dmCha\.capDo\}/);
     assert.match(categoryTreeScript, /container\.removeAttribute\('hidden'\)/);
@@ -216,6 +216,25 @@ test('category add modal keeps parent binding, three-level selection, filtered p
     assert.match(addModal, /data-edit-only hidden/);
     assert.match(addModal, /id="editPriority" name="thuTuHienThi"[^>]*disabled/);
     assert.match(addModal, /id="editMaDanhMucCha"[^>]*disabled/);
+    assert.match(listTemplate, /\.category-modal\s*\{[^}]*z-index:\s*1200\s*!important/);
+    assert.doesNotMatch(listTemplate, /\.category-parent-panel\s*\{[^}]*position:\s*absolute/);
+    assert.match(addModal, /id="modalThemDanhMuc"[\s\S]*?class="category-modal fixed inset-0 bg-black\/60/);
+    assert.doesNotMatch(addModal, /id="modalThemDanhMuc"[^>]*class="[^"]*\bz-50\b/);
+    assert.match(addModal, /class="space-y-4 px-6 pt-4 pb-6"/);
+    assert.match(addModal, /id="editCategoryId" name="id" hidden disabled/);
+    assert.match(addModal, /id="editMaDanhMucCha" th:field="\*{maDanhMucCha}" hidden disabled/);
+    assert.match(addModal, /max-w-xl/);
+    assert.match(addModal, /class="category-level-options"/);
+    assert.match(addModal, /id="parentComboboxTrigger"/);
+    assert.match(addModal, /id="parentComboboxSearch"/);
+    assert.match(addModal, /id="parentComboboxList"/);
+    assert.doesNotMatch(addModal, /\(ID: '/);
+    assert.match(addModal, /id="duongDanSlugInput" th:field="\*{duongDanSlug}"/);
+    assert.doesNotMatch(addModal, /categorySlugPreviewRow|toggleSlugEditorBtn|categorySlugEditorWrap/);
+    assert.match(addModal, /class="category-toggle-switch"/);
+    assert.match(listTemplate, /\.category-toggle-switch input\[type="checkbox"\]:checked ~ \.category-toggle-track/);
+    assert.doesNotMatch(listTemplate, /\.category-toggle-switch input[^;]*\+ \.category-toggle-track/);
+    assert.doesNotMatch(addModal.slice(addModal.indexOf('id="categoryFormSubmit"')), /fa-check/);
     assert.match(addModal, /id="categoryHierarchyEditor"[\s\S]*?id="vungChonDanhMucCha"/);
     assert.match(categoryEditScript, /form\.dataset\.mode = 'edit'/);
     assert.match(categoryEditScript, /parentField\.value = parentId/);
@@ -277,8 +296,8 @@ test('category level picker filters parents, clears invalid selections, and keep
     const select = add('selectDanhMucCha');
     select.options = [
         { value: '', dataset: {}, hidden: false, disabled: false, textContent: '' },
-        { value: 'root-1', dataset: { capDo: '1' }, hidden: false, disabled: false },
-        { value: 'child-2', dataset: { capDo: '2' }, hidden: false, disabled: false }
+        { value: 'root-1', dataset: { capDo: '1' }, hidden: false, disabled: false, textContent: 'Thời trang' },
+        { value: 'child-2', dataset: { capDo: '2' }, hidden: false, disabled: false, textContent: 'Thời trang › Áo nam' }
     ];
     Object.defineProperty(select, 'selectedOptions', {
         get() { return [select.options.find(option => option.value === select.value) || select.options[0]]; }
@@ -286,7 +305,7 @@ test('category level picker filters parents, clears invalid selections, and keep
     for (let level = 1; level <= 3; level++) {
         const radio = add(`radioCap${level}`);
         radio.checked = false;
-        add(`labelCap${level}`, fakeElement('border-slate-200'));
+        add(`labelCap${level}`, fakeElement('category-level-choice'));
     }
     add('vungChonDanhMucCha', fakeElement('hidden'));
     add('bannerThemConNhanh', fakeElement('hidden'));
@@ -295,12 +314,33 @@ test('category level picker filters parents, clears invalid selections, and keep
     add('modalThemSubtitle');
     add('capDoDuKien');
     add('tenDanhMucInput');
+    add('duongDanSlugInput');
+    const parentTrigger = add('parentComboboxTrigger');
+    parentTrigger.attributes = {};
+    parentTrigger.setAttribute = (name, value) => { parentTrigger.attributes[name] = value; };
+    add('parentComboboxLabel', fakeElement('text-slate-500'));
+    add('parentComboboxPanel', fakeElement('hidden'));
+    add('parentComboboxSearch');
+    const parentList = add('parentComboboxList');
+    parentList.children = [];
+    parentList.appendChild = child => parentList.children.push(child);
+    Object.defineProperty(parentList, 'innerHTML', {
+        get() { return ''; },
+        set() { parentList.children = []; }
+    });
+    add('parentComboboxError');
     const modal = add('modalThemDanhMuc', fakeElement('hidden'));
     modal.parentElement = body;
 
     const document = {
         body,
         getElementById: id => elements.get(id) || null,
+        createElement: () => {
+            const el = fakeElement();
+            el.attributes = {};
+            el.setAttribute = (name, value) => { el.attributes[name] = value; };
+            return el;
+        },
         addEventListener() {},
         querySelectorAll: () => []
     };
@@ -315,10 +355,21 @@ test('category level picker filters parents, clears invalid selections, and keep
     select.value = 'child-2';
     context.thayDoiCapDo('2');
     assert.equal(elements.get('radioCap2').checked, true);
+    assert.equal(elements.get('labelCap2').classList.contains('is-active'), true);
+    assert.equal(elements.get('labelCap1').classList.contains('is-active'), false);
     assert.equal(elements.get('vungChonDanhMucCha').classList.contains('hidden'), false);
     assert.equal(select.required, true);
     assert.deepEqual(select.options.slice(1).map(option => option.hidden), [false, true]);
     assert.equal(select.value, '', 'a previously selected level-2 parent is cleared for level 2');
+    assert.equal(parentList.children.length, 1);
+    assert.equal(parentList.children[0].textContent, 'Thời trang');
+
+    context.chonDanhMucCha('root-1');
+    assert.equal(select.value, 'root-1');
+    assert.equal(elements.get('parentComboboxLabel').textContent, 'Thời trang');
+
+    context.tuDongTaoSlugDanhMuc('Áo Polo Nam');
+    assert.equal(elements.get('duongDanSlugInput').value, 'ao-polo-nam');
 
     select.value = 'root-1';
     context.thayDoiCapDo('3');
@@ -382,7 +433,28 @@ test('category edit keeps hierarchy, fields, status, child list, endpoints, and 
 });
 
 test('category name subtitles show slugs while the tree hierarchy path stays separate', () => {
-    assert.match(listContent, /data-category-slug-text th:text="\$\{dm\.duongDanSlug\}"/);
+    const viewTabs = listContent.slice(
+        listContent.indexOf('<!-- 4. CHUYỂN ĐỔI CHẾ ĐỘ XEM'),
+        listContent.indexOf('<!-- Thao tác nhanh cho Tree View')
+    );
+    assert.doesNotMatch(viewTabs, /<i\b|fa-folder-tree|fa-table-list/);
+
+    const tableNameCell = listContent.slice(
+        listContent.indexOf('<!-- Cột Tên danh mục'),
+        listContent.indexOf('<!-- Cột Phân cấp')
+    );
+    assert.doesNotMatch(tableNameCell, /data-category-slug-text|duongDanPhanCap/);
+    assert.match(tableNameCell, /data-category-name-text th:text="\$\{dm\.tenDanhMuc\}"/);
+    assert.match(tableNameCell, /data-category-slug-path[\s\S]*?dm\.duongDanSlugPhanCap/);
+
+    const tableHierarchyCell = listContent.slice(
+        listContent.indexOf('<!-- Cột Phân cấp'),
+        listContent.indexOf('<!-- Số lượng sản phẩm')
+    );
+    assert.doesNotMatch(tableHierarchyCell, /<i\b|fa-layer-group|fa-sitemap|category-root-tag|rounded-full/);
+    assert.match(tableHierarchyCell, /data-category-parent-name/);
+    assert.match(tableHierarchyCell, /Danh mục gốc \(Cấp '/);
+
     assert.match(treeNodeTemplate, /class="category-tree-slug" data-category-slug-text th:text="\$\{node\.duongDanSlug\}"/);
     assert.match(treeNodeTemplate, /class="category-tree-path" data-category-path[\s\S]*?node\.duongDanPhanCap/);
     assert.match(categoryEditScript, /path\.textContent = descendant\.path/);
@@ -400,9 +472,9 @@ test('category modal edit submission stays on page and refreshes only the visibl
     assert.match(categoryEditScript, /method: 'POST'/);
     assert.match(categoryEditScript, /'Content-Type': 'application\/json'/);
     assert.match(categoryEditScript, /if \(!response\.ok\) \{\s*showErrors\(data\);\s*return;/);
-    assert.match(categoryEditScript, /row\.querySelector\('\[data-category-name-text\]'\)\.textContent = data\.tenDanhMuc/);
-    assert.match(categoryEditScript, /row\.querySelector\('\[data-category-slug-text\]'\)\.textContent = data\.duongDanSlug/);
-    assert.match(categoryEditScript, /row\.querySelector\('\[data-category-path\]'\)\.textContent = data\.duongDanPhanCap/);
+    assert.match(categoryEditScript, /if \(rowName\) rowName\.textContent = data\.tenDanhMuc/);
+    assert.match(categoryEditScript, /if \(rowSlugPath\) rowSlugPath\.textContent = data\.duongDanSlugPhanCap \|\| data\.duongDanSlug/);
+    assert.match(categoryEditScript, /if \(descendantSlugPath && descendant\.slugPath\) descendantSlugPath\.textContent = descendant\.slugPath/);
     assert.doesNotMatch(categoryEditScript, /row\.querySelector\('\[data-category-priority\]'\)/);
     assert.match(categoryEditScript, /win\.setCategoryStatusState\?\.\(data\.id, data\.kichHoat\)/);
     assert.match(categoryEditScript, /await refreshListing\(\)/);

@@ -13,6 +13,7 @@ import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.repository.DanhMucRepository;
 
 import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -84,6 +85,8 @@ public class DanhMucService {
             dm.setCapDo(Optional.ofNullable(mapTatCa.get(dm.getId())).map(DanhMuc::getCapDo).orElse(0));
             dm.setDuongDanPhanCap(Optional.ofNullable(mapTatCa.get(dm.getId()))
                     .map(DanhMuc::getDuongDanPhanCap).orElse(dm.getTenDanhMuc()));
+            dm.setDuongDanSlugPhanCap(Optional.ofNullable(mapTatCa.get(dm.getId()))
+                    .map(DanhMuc::getDuongDanSlugPhanCap).orElseGet(() -> layNhanSlug(dm)));
             dm.setSoDanhMucCon(danhMucRepository.countByMaDanhMucCha(dm.getId()));
             dm.setSoSanPham(soSanPhamMap.getOrDefault(dm.getId(), 0L));
         });
@@ -122,6 +125,7 @@ public class DanhMucService {
                 if (daHienThi.add(dm.getId())) {
                     dm.setCapDo(1);
                     dm.setDuongDanPhanCap(dm.getTenDanhMuc());
+                    dm.setDuongDanSlugPhanCap(layNhanSlug(dm));
                     ganCayDanhMuc(dm, 1, conTheoChaMap, daHienThi, new HashSet<>(Set.of(dm.getId())));
                     ketQua.add(dm);
                 }
@@ -134,6 +138,7 @@ public class DanhMucService {
                 daHienThi.add(dm.getId());
                 dm.setCapDo(1);
                 dm.setDuongDanPhanCap(dm.getTenDanhMuc());
+                dm.setDuongDanSlugPhanCap(layNhanSlug(dm));
                 ganCayDanhMuc(dm, 1, conTheoChaMap, daHienThi, new HashSet<>(Set.of(dm.getId())));
                 chuaGom.add(dm);
             }
@@ -209,9 +214,44 @@ public class DanhMucService {
     @Transactional(readOnly = true)
     public List<DanhMuc> layTatCa() {
         List<DanhMuc> tatCa = danhMucRepository.findAll(Sort.by("thuTuHienThi").ascending().and(Sort.by("id").descending()));
-        ganThongTinPhanCap(tatCa, tatCa.stream().filter(dm -> dm.getId() != null)
-                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a)));
-        return tatCa;
+        Map<Long, DanhMuc> mapTatCa = tatCa.stream().filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm, (a, b) -> a));
+        ganThongTinPhanCap(tatCa, mapTatCa);
+        Map<Long, List<DanhMuc>> conTheoChaMap = lapDanhSachCon(tatCa);
+        tatCa.forEach(dm -> dm.setSoDanhMucCon(conTheoChaMap.getOrDefault(dm.getId(), List.of()).size()));
+
+        List<DanhMuc> theoCay = new ArrayList<>(tatCa.size());
+        Set<Long> daDuyet = new HashSet<>();
+        for (DanhMuc dm : tatCa) {
+            if (dm.getMaDanhMucCha() == null || !mapTatCa.containsKey(dm.getMaDanhMucCha())) {
+                themDanhMucTheoCay(dm, conTheoChaMap, daDuyet, theoCay);
+            }
+        }
+        for (DanhMuc dm : tatCa) {
+            if (dm.getId() == null || !daDuyet.contains(dm.getId())) {
+                themDanhMucTheoCay(dm, conTheoChaMap, daDuyet, theoCay);
+            }
+        }
+        return theoCay;
+    }
+
+    private void themDanhMucTheoCay(DanhMuc dm,
+                                    Map<Long, List<DanhMuc>> conTheoChaMap,
+                                    Set<Long> daDuyet,
+                                    List<DanhMuc> ketQua) {
+        if (dm == null) {
+            return;
+        }
+        if (dm.getId() != null && !daDuyet.add(dm.getId())) {
+            return;
+        }
+        ketQua.add(dm);
+        if (dm.getId() == null) {
+            return;
+        }
+        for (DanhMuc con : conTheoChaMap.getOrDefault(dm.getId(), List.of())) {
+            themDanhMucTheoCay(con, conTheoChaMap, daDuyet, ketQua);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -446,7 +486,8 @@ public class DanhMucService {
             dm.setTenDanhMucCha(chaId == null ? null
                     : Optional.ofNullable(mapTatCa.get(chaId)).map(DanhMuc::getTenDanhMuc).orElse("Danh mục #" + chaId));
             dm.setCapDo(capDoAnToan(dm, mapTatCa));
-            dm.setDuongDanPhanCap(taoDuongDan(dm, mapTatCa));
+            dm.setDuongDanPhanCap(taoDuongDan(dm, mapTatCa, DanhMuc::getTenDanhMuc));
+            dm.setDuongDanSlugPhanCap(taoDuongDan(dm, mapTatCa, this::layNhanSlug));
         }
     }
 
@@ -490,7 +531,15 @@ public class DanhMucService {
         return doSau;
     }
 
-    private String taoDuongDan(DanhMuc dm, Map<Long, DanhMuc> mapTatCa) {
+    private String layNhanSlug(DanhMuc dm) {
+        if (dm == null) {
+            return "";
+        }
+        String slug = dm.getDuongDanSlug();
+        return (slug != null && !slug.isBlank()) ? slug : dm.getTenDanhMuc();
+    }
+
+    private String taoDuongDan(DanhMuc dm, Map<Long, DanhMuc> mapTatCa, Function<DanhMuc, String> labelExtractor) {
         List<String> cacCap = new ArrayList<>();
         Set<Long> daDuyet = new HashSet<>();
         DanhMuc cursor = dm;
@@ -499,7 +548,7 @@ public class DanhMucService {
                 cacCap.add("Vòng lặp");
                 break;
             }
-            cacCap.add(cursor.getTenDanhMuc());
+            cacCap.add(labelExtractor.apply(cursor));
             Long chaId = cursor.getMaDanhMucCha();
             if (chaId != null && !mapTatCa.containsKey(chaId)) {
                 cacCap.add("Danh mục #" + chaId);
@@ -528,6 +577,7 @@ public class DanhMucService {
             }
             con.setCapDo(capDo + 1);
             con.setDuongDanPhanCap(dm.getDuongDanPhanCap() + " › " + con.getTenDanhMuc());
+            con.setDuongDanSlugPhanCap(dm.getDuongDanSlugPhanCap() + " › " + layNhanSlug(con));
             Set<Long> path = new HashSet<>(dangDuyet);
             path.add(con.getId());
             ganCayDanhMuc(con, capDo + 1, conTheoCha, daHienThi, path);

@@ -89,6 +89,17 @@ public class SanPhamService {
                                               String formDang,
                                               Boolean kichHoat,
                                               Pageable pageable) {
+        return layDanhSachPhanTrang(tuKhoa, maDanhMucId, maBoSuuTapId, formDang, kichHoat, null, pageable);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SanPham> layDanhSachPhanTrang(String tuKhoa,
+                                              Long maDanhMucId,
+                                              Long maBoSuuTapId,
+                                              String formDang,
+                                              Boolean kichHoat,
+                                              Boolean noiBat,
+                                              Pageable pageable) {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
         String formDangChuan = (formDang != null && !formDang.isBlank()) ? formDang.trim() : null;
         boolean locTheoDanhMuc = maDanhMucId != null;
@@ -97,7 +108,7 @@ public class SanPhamService {
                 : List.of(-1L);
 
         Page<SanPham> pageData = sanPhamRepository.timKiemPhanTrang(
-                tuKhoaChuan, locTheoDanhMuc, danhSachDanhMucId, maBoSuuTapId, formDangChuan, kichHoat, pageable);
+                tuKhoaChuan, locTheoDanhMuc, danhSachDanhMucId, maBoSuuTapId, formDangChuan, kichHoat, noiBat, pageable);
 
         lamGiauThongTinHienThi(pageData.getContent());
         return pageData;
@@ -558,6 +569,27 @@ public class SanPhamService {
     }
 
     /**
+     * Kiểm tra trùng mã sản phẩm, tên sản phẩm và slug trước khi chuyển bước tạo mới.
+     */
+    @Transactional(readOnly = true)
+    public Map<String, String> kiemTraTrungThongTin(String maSanPham, String tenSanPham, String duongDanSlug) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        String maSp = maSanPham != null ? maSanPham.trim().toUpperCase() : "";
+        if (!maSp.isEmpty() && sanPhamRepository.existsByMaSanPhamIgnoreCase(maSp)) {
+            fieldErrors.put("maSanPham", "Mã sản phẩm [" + maSp + "] đã tồn tại trên hệ thống!");
+        }
+        String tenSp = tenSanPham != null ? tenSanPham.trim() : "";
+        if (!tenSp.isEmpty() && sanPhamRepository.existsByTenSanPhamIgnoreCase(tenSp)) {
+            fieldErrors.put("tenSanPham", "Tên sản phẩm [" + tenSp + "] đã tồn tại trên hệ thống!");
+        }
+        String slug = duongDanSlug != null ? duongDanSlug.trim().toLowerCase() : "";
+        if (!slug.isEmpty() && sanPhamRepository.existsByDuongDanSlugIgnoreCase(slug)) {
+            fieldErrors.put("duongDanSlug", "Đường dẫn slug [" + slug + "] đã được sử dụng!");
+        }
+        return fieldErrors;
+    }
+
+    /**
      * Thêm mới sản phẩm gắn với danh mục, bộ sưu tập và thông tin chất liệu, form dáng, mô tả chi tiết (US08).
      */
     @Transactional
@@ -672,11 +704,17 @@ public class SanPhamService {
         }
 
         hienTai.setMoTaChiTiet(duLieuMoi.getMoTaChiTiet());
-        hienTai.setHuongDanChonSize(duLieuMoi.getHuongDanChonSize());
+        if (duLieuMoi.getHuongDanChonSize() != null) {
+            hienTai.setHuongDanChonSize(duLieuMoi.getHuongDanChonSize());
+        }
         if (duLieuMoi.getVideoUrl() != null && !duLieuMoi.getVideoUrl().isBlank()) {
             hienTai.setVideoUrl(duLieuMoi.getVideoUrl());
         }
-        hienTai.setGiaCoBan(duLieuMoi.getGiaCoBan());
+        if (duLieuMoi.getGiaCoBan() != null && duLieuMoi.getGiaCoBan().compareTo(java.math.BigDecimal.ZERO) > 0) {
+            hienTai.setGiaCoBan(duLieuMoi.getGiaCoBan());
+        } else if (hienTai.getGiaCoBan() == null) {
+            hienTai.setGiaCoBan(java.math.BigDecimal.ZERO);
+        }
         hienTai.setNoiBat(duLieuMoi.getNoiBat());
         hienTai.setKichHoat(duLieuMoi.getKichHoat());
 
@@ -786,22 +824,16 @@ public class SanPhamService {
         sp.setDuongDanSlug(slug);
 
         String chatLieu = sp.getChatLieu() != null ? sp.getChatLieu().trim() : "";
-        if (chatLieu.isEmpty()) {
-            throw new IllegalArgumentException("Chất liệu sản phẩm không được để trống!");
+        if (chatLieu.length() > 150) {
+            throw new IllegalArgumentException("Chất liệu sản phẩm không được vượt quá 150 ký tự!");
         }
-        if (chatLieu.length() < 2 || chatLieu.length() > 150) {
-            throw new IllegalArgumentException("Chất liệu sản phẩm phải từ 2 đến 150 ký tự!");
-        }
-        sp.setChatLieu(chatLieu);
+        sp.setChatLieu(chatLieu.isEmpty() ? null : chatLieu);
 
         String formDang = sp.getFormDang() != null ? sp.getFormDang().trim() : "";
-        if (formDang.isEmpty()) {
-            throw new IllegalArgumentException("Form dáng sản phẩm không được để trống!");
+        if (formDang.length() > 100) {
+            throw new IllegalArgumentException("Form dáng sản phẩm không được vượt quá 100 ký tự!");
         }
-        if (formDang.length() < 2 || formDang.length() > 100) {
-            throw new IllegalArgumentException("Form dáng sản phẩm phải từ 2 đến 100 ký tự!");
-        }
-        sp.setFormDang(formDang);
+        sp.setFormDang(formDang.isEmpty() ? null : formDang);
 
         String moTa = sp.getMoTaChiTiet() != null ? sp.getMoTaChiTiet().trim() : "";
         if (moTa.isEmpty()) {
@@ -821,7 +853,7 @@ public class SanPhamService {
         }
 
         if (sp.getGiaCoBan() == null) {
-            throw new IllegalArgumentException("Giá cơ bản không được để trống!");
+            sp.setGiaCoBan(BigDecimal.ZERO);
         }
         if (sp.getGiaCoBan().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Giá cơ bản không được nhỏ hơn 0 VNĐ!");

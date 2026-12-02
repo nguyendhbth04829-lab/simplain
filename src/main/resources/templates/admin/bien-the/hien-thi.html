@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/image-gallery-viewer.css(v=6)}">
-    <link rel="stylesheet" th:href="@{/css/sku-image-url-fields.css(v=5)}">
+    <link rel="stylesheet" th:href="@{/css/media-album-uploader.css(v=1)}">
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
     <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
@@ -697,8 +697,45 @@
             box-shadow: 0 16px 40px rgba(15, 23, 42, .16) !important;
         }
         #modalThemBienThe [hidden] { display: none !important; }
-        #modalThemNhanhSimplain .sku-modal-panel { max-width: 1120px; }
+        #modalThemNhanhSimplain [hidden], .sku-matrix-step[hidden] { display: none !important; }
+        #modalThemNhanhSimplain .sku-modal-panel { max-width: 1080px; }
         #modalThemBienThe .sku-modal-panel { max-width: 960px; }
+        .sku-matrix-product-picker { max-height: 360px; }
+        .sku-matrix-row-duplicate { background: #fef2f2 !important; }
+        .sku-matrix-row-duplicate td { border-color: #fecaca !important; }
+        .sku-matrix-shared-bar {
+            display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+            padding: 8px 12px; border: 1px solid var(--cf-border); border-radius: var(--cf-radius);
+            background: #f8fafc;
+        }
+        .sku-matrix-variant-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+        .sku-matrix-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 2px 8px; border-radius: 999px;
+            border: 1px solid var(--cf-border); background: #f8fafc;
+            font-size: 11px; font-weight: 600; color: var(--cf-text-primary);
+            white-space: nowrap;
+        }
+        .sku-matrix-row-editor td { background: #f8fafc; }
+        .sku-matrix-chip { position: relative; display: inline-flex; min-width: 0; cursor: pointer; }
+        .sku-matrix-chip input[type="checkbox"] {
+            position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
+            min-height: 0; margin: 0; opacity: 0; cursor: pointer;
+        }
+        .sku-matrix-chip-tile {
+            display: inline-flex; align-items: center; gap: 7px; min-height: 36px; max-width: 100%;
+            padding: 6px 11px; border: 1px solid var(--cf-border-dark); border-radius: var(--cf-radius);
+            background: var(--cf-white); color: var(--cf-text-primary); font-size: 13px; font-weight: 500;
+            transition: border-color .14s ease, background-color .14s ease, box-shadow .14s ease;
+        }
+        .sku-matrix-chip:hover .sku-matrix-chip-tile { border-color: var(--cf-blue); background: var(--cf-blue-soft); }
+        .sku-matrix-chip input:checked + .sku-matrix-chip-tile {
+            border-color: var(--cf-blue); background: var(--cf-blue-soft); color: var(--cf-blue);
+            font-weight: 600; box-shadow: 0 0 0 1px var(--cf-blue-border);
+        }
+        .sku-matrix-chip input:focus-visible + .sku-matrix-chip-tile { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        .sku-matrix-chip-check { display: none; font-size: 11px; }
+        .sku-matrix-chip input:checked + .sku-matrix-chip-tile .sku-matrix-chip-check { display: inline-block; }
         .sku-modal .sku-modal-panel > div:first-child {
             min-height: 58px;
             padding: 12px 18px !important;
@@ -1049,6 +1086,14 @@
             <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
+        <div data-sku-client-flash class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span data-sku-client-flash-text>Thành công!</span>
+            </div>
+            <button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
         <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
             <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
                 <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
@@ -1060,6 +1105,14 @@
         <!-- 1. PAGE HEADER: Title bên trái + Nút Đen "+ Thêm biến thể" bên phải -->
         <div class="sku-page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
+                <div th:if="${sanPhamReturnUrl != null}" class="mb-1.5">
+                    <a th:href="${sanPhamReturnUrl}"
+                       data-sku-back-to-products
+                       class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline transition">
+                        <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
+                        <span th:text="${#strings.startsWith(sanPhamReturnUrl, '/admin/san-pham/view') ? 'Quay lại chi tiết sản phẩm' : 'Quay lại danh sách sản phẩm'}">Quay lại danh sách sản phẩm</span>
+                    </a>
+                </div>
                 <h1 class="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
                     Quản lý biến thể (SKU) &amp; Tồn kho
                 </h1>
@@ -1138,6 +1191,8 @@
                   data-sku-filter-form>
                 <input type="hidden" id="skuFilterProductId" name="maSanPhamId" th:value="${maSanPhamLoc}">
                 <input type="hidden" th:if="${kichHoatLoc != null}" name="kichHoat" th:value="${kichHoatLoc}">
+                <input type="hidden" th:if="${sanPhamReturnUrl != null}" name="returnUrl" th:value="${sanPhamReturnUrl}">
+                <input type="hidden" th:if="${sanPhamReturnUrl != null and sanPhamOriginId != null}" name="originSanPhamId" th:value="${sanPhamOriginId}">
                 <div id="skuFilterOptionInputs">
                     <input th:each="optionId : ${thuocTinhOptionLoc}" type="hidden"
                            name="thuocTinhOptionLoc" th:value="${optionId}" data-filter-option-input>
@@ -1498,7 +1553,7 @@
                             <!-- Cột Thao tác -->
                             <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
-                                    <a th:href="@{/admin/bien-the/view(id=${bt.id})}"
+                                    <a th:href="@{/admin/bien-the/view(id=${bt.id}, backUrl=${currentSkuListUrl})}"
                                        class="btn-outline px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 shadow-2xs transition"
                                         title="Chỉnh sửa &amp; Quản lý album ảnh">
                                         <i class="fa-solid fa-pen-to-square text-[11px]"></i>
@@ -1558,267 +1613,336 @@
     </section>
 
     <!-- =========================================================================
-         4.1. MODAL: THÊM NHANH MA TRẬN BIẾN THỂ HÀNG LOẠT (SIMPLAIN MATRIX)
+         4.1. MODAL: THÊM NHANH MA TRẬN BIẾN THỂ HÀNG LOẠT (CONTEXT-AWARE 2/3-STEP)
          ========================================================================= -->
     <div id="modalThemNhanhSimplain"
          data-modal
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="simplainMatrixTitle"
+         tabindex="-1"
          class="sku-modal fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
 
-        <div class="sku-modal-panel bg-white rounded-3xl shadow-2xl max-w-6xl w-full my-6 overflow-hidden border border-slate-200/90 flex flex-col max-h-[94vh]">
+        <div class="sku-modal-panel bg-white rounded-3xl shadow-2xl w-full my-6 overflow-hidden border border-slate-200/90 flex flex-col max-h-[94vh]">
 
-            <!-- Header Modal SIMPLAIN Matrix -->
-            <div class="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-blue-50/80 via-white to-slate-50 flex-shrink-0">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg font-bold">
-                        <i class="fa-solid fa-table-cells text-blue-100"></i>
-                    </div>
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm sm:text-base font-black uppercase tracking-wide text-slate-900">Thêm Biến Thể Hàng Loạt</h3>
-                            <span class="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 tracking-wider">SIMPLAIN Matrix Pro</span>
-                        </div>
-                         <p class="text-[11px] text-slate-500">Ma trận nhanh Màu sắc &times; Kích thước; có thể chọn thuộc tính bổ sung cho từng SKU.</p>
-                    </div>
+            <!-- Header Modal -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 flex-shrink-0">
+                <div>
+                    <h3 id="simplainMatrixTitle" class="text-sm sm:text-base font-bold text-slate-900">
+                        Thêm biến thể hàng loạt
+                    </h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Chọn thuộc tính cần chia biến thể (tối đa 3 thuộc tính, tối đa 50 SKU/lượt) rồi điền giá &amp; tồn kho.</p>
                 </div>
                 <button type="button"
                         onclick="dongModalThemNhanhSimplain()"
+                        aria-label="Đóng thêm biến thể hàng loạt"
                         class="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition focus:outline-none cursor-pointer">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
 
-            <!-- Body Modal: Cuộn dọc mượt mà -->
-            <div class="p-6 overflow-y-auto space-y-6 flex-grow">
+            <!-- Thanh tiến trình thích ứng (2 bước nếu đã lọc SP, 3 bước nếu mở từ Tất cả SP) -->
+            <div class="px-6 pt-3 flex-shrink-0">
+                <ol id="simplainMatrixProgress" class="grid grid-cols-3 gap-2" aria-label="Tiến trình thêm hàng loạt">
+                    <li data-matrix-progress="product" class="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-800">1. Chọn sản phẩm</li>
+                    <li data-matrix-progress="attributes" class="rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-500">2. Chọn thuộc tính</li>
+                    <li data-matrix-progress="review" class="rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-500">3. Giá bán, tồn kho &amp; rà soát</li>
+                </ol>
+            </div>
 
-                <!-- BƯỚC 1: Chọn Sản phẩm gốc -->
-                <div class="space-y-1.5">
-                    <label class="block text-xs font-black uppercase tracking-wider text-slate-800">
-                        1. Chọn Sản phẩm gốc <span class="text-red-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <select id="simplainSelectSP" onchange="capNhatSanPhamSimplain()"
-                                class="w-full px-4 py-2.5 rounded-xl border border-slate-300 bg-white focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-xs font-semibold outline-none transition cursor-pointer text-slate-800">
-                            <option value="">-- Vui lòng chọn sản phẩm cần tạo biến thể --</option>
-                            <option th:each="sp : ${listSanPham}"
-                                    th:value="${sp.id}"
-                                    th:attr="data-masp=${sp.maSanPham},data-giacoban=${sp.giaCoBan},data-tensp=${sp.tenSanPham}"
-                                    th:text="${sp.maSanPham + ' - ' + sp.tenSanPham}"></option>
-                        </select>
-                    </div>
+            <!-- Banner thông báo lỗi inline -->
+            <div id="simplainMatrixErrorBanner" role="alert" hidden
+                 class="mx-6 mt-3 px-4 py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center justify-between gap-2 text-xs font-semibold flex-shrink-0">
+                <div class="flex items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-triangle-exclamation text-red-600 flex-shrink-0" aria-hidden="true"></i>
+                    <span id="simplainMatrixErrorText"></span>
                 </div>
+                <button type="button" onclick="anLoiMatrix()" aria-label="Đóng thông báo lỗi"
+                        class="text-red-500 hover:text-red-800 p-1 cursor-pointer flex-shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
 
-                <!-- BƯỚC 2: Phân loại 1 - Màu sắc (Multi-select Chips) -->
-                <div class="space-y-2 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90">
-                    <div class="flex items-center justify-between">
-                        <label class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                            <i class="fa-solid fa-palette text-blue-600"></i>
-                            <span>Phân loại 1: Màu sắc sản phẩm</span>
-                            <span id="simplainDemMau" class="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full ml-1">0 đã chọn</span>
-                        </label>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="simplainChonTatCaMau(true)" class="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer">
-                                Chọn tất cả
-                            </button>
-                            <span class="text-slate-300">|</span>
-                            <button type="button" onclick="simplainChonTatCaMau(false)" class="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer">
-                                Bỏ chọn
-                            </button>
-                        </div>
+            <!-- Body Modal -->
+            <div class="p-6 overflow-y-auto flex-grow">
+
+                <!-- BƯỚC CHỌN SẢN PHẨM (chỉ hiện khi chưa lọc sẵn Sản phẩm gốc) -->
+                <section id="simplainMatrixStepProduct" data-matrix-step="product" aria-labelledby="simplainMatrixHeadingProduct" class="sku-matrix-step space-y-3">
+                    <div>
+                        <h4 id="simplainMatrixHeadingProduct" tabindex="-1" class="text-sm font-bold text-slate-900">Chọn sản phẩm gốc</h4>
+                        <p class="mt-0.5 text-xs text-slate-500">Chọn 1 sản phẩm để tạo biến thể hàng loạt.</p>
                     </div>
-
-                    <!-- Danh sách chip Màu sắc -->
-                    <div class="flex flex-wrap gap-2 pt-1" id="simplainKhungMauSac">
-                        <label th:each="ms : ${listMauSac}"
-                               class="simplain-chip-mau inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-xs font-semibold transition select-none shadow-2xs">
-                            <input type="checkbox"
-                                   class="simplain-cb-mau sr-only"
-                                   th:value="${ms.id}"
-                                   th:attr="data-tenmau=${ms.tenMau},data-mamau=${ms.maMau}"
-                                   onchange="simplainToggleCheckboxMau(this)">
-                            <span class="w-3.5 h-3.5 rounded-full border border-black/20 shadow-2xs inline-block flex-shrink-0"
-                                  th:style="'background-color: ' + ${ms.maMau}"></span>
-                            <span th:text="${ms.tenMau}">Màu</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- BƯỚC 3: Phân loại 2 - Kích thước / Size (Multi-select Chips) -->
-                <div class="space-y-2 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/90">
-                    <div class="flex items-center justify-between">
-                        <label class="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
-                            <i class="fa-solid fa-ruler-combined text-indigo-600"></i>
-                            <span>Phân loại 2: Kích thước (Size)</span>
-                            <span id="simplainDemSize" class="text-[10px] font-bold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full ml-1">0 đã chọn</span>
-                        </label>
-                        <div class="flex items-center gap-2">
-                            <button type="button" onclick="simplainChonTatCaSize(true)" class="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer">
-                                Chọn tất cả
-                            </button>
-                            <span class="text-slate-300">|</span>
-                            <button type="button" onclick="simplainChonTatCaSize(false)" class="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer">
-                                Bỏ chọn
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Danh sách chip Kích thước -->
-                    <div class="flex flex-wrap gap-2 pt-1" id="simplainKhungKichThuoc">
-                        <label th:each="kt : ${listKichThuoc}"
-                               class="simplain-chip-size inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 cursor-pointer text-xs font-bold transition select-none shadow-2xs font-mono">
-                            <input type="checkbox"
-                                   class="simplain-cb-size sr-only"
-                                   th:value="${kt.id}"
-                                   th:attr="data-masize=${kt.maKichThuoc},data-tensize=${kt.tenKichThuoc}"
-                                   onchange="simplainToggleCheckboxSize(this)">
-                            <span th:text="${kt.maKichThuoc}">SIZE</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- BƯỚC 3.5: NÚT XÁC NHẬN THÊM BIẾN THỂ VÀO BẢNG -->
-                <div class="p-4 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/60 to-white border-2 border-blue-200/90 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center text-lg font-bold shadow-md shadow-blue-200 flex-shrink-0">
-                            <i class="fa-solid fa-cart-plus"></i>
-                        </div>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-black uppercase text-slate-900 tracking-wide">Xác nhận phân loại đã chọn</span>
-                                <span id="simplainBadgePreview" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
-                                    0 biến thể sẵn sàng
+                    <input type="search" id="simplainProductSearch" autocomplete="off"
+                           aria-controls="simplainProductList" placeholder="Tìm sản phẩm theo tên hoặc mã sản phẩm..."
+                           oninput="filtrarSanPhamMatrix()"
+                           class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white text-sm outline-none focus:border-blue-600">
+                    <div id="simplainProductList" role="radiogroup" aria-labelledby="simplainMatrixHeadingProduct"
+                         class="sku-product-picker sku-matrix-product-picker">
+                        <label th:each="sp : ${listSanPham}" class="sku-product-option" data-matrix-product-card
+                               th:attr="data-matrix-product-search=${sp.tenSanPham + ' ' + sp.maSanPham}">
+                            <span class="sku-product-option-main">
+                                <input type="radio" name="simplainMatrixProductChoice"
+                                       th:value="${sp.id}" data-matrix-product-option
+                                       th:attr="data-masp=${sp.maSanPham},data-tensp=${sp.tenSanPham},data-giacoban=${sp.giaCoBan}"
+                                       onchange="chonSanPhamMatrix(this.value)">
+                                <span class="sku-product-option-meta">
+                                    <span class="sku-product-option-name" th:text="${sp.tenSanPham}">Tên sản phẩm</span>
+                                    <span class="sku-product-option-code" th:text="${sp.maSanPham}">SP-001</span>
                                 </span>
-                            </div>
-                            <p id="simplainMoTaPreview" class="text-[11px] text-slate-500 mt-0.5">
-                                Chọn Màu &amp; Size ở trên rồi bấm nút bên cạnh để thêm vào bảng biến thể bên dưới
-                            </p>
-                        </div>
-                    </div>
-
-                    <button type="button"
-                            id="btnThemVaoBangSimplain"
-                            onclick="simplainThemBienTheVaoBang()"
-                            class="w-full sm:w-auto btn-navy text-white font-black text-xs py-2.5 px-6 rounded-xl shadow-md flex items-center justify-center gap-2 transition cursor-pointer transform hover:-translate-y-0.5 active:translate-y-0 flex-shrink-0">
-                        <i class="fa-solid fa-plus-circle text-sm text-blue-300"></i>
-                        <span>Thêm vào bảng</span>
-                    </button>
-                </div>
-
-                <!-- BƯỚC 4: THANH CÔNG CỤ ÁP DỤNG HÀNG LOẠT (BATCH APPLY BAR) -->
-                <div id="simplainBatchApplyBar" class="p-4 rounded-2xl bg-gradient-to-r from-blue-50/90 via-indigo-50/60 to-slate-50 border border-blue-200/90 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div class="flex items-center gap-2">
-                            <i class="fa-solid fa-wand-magic-sparkles text-blue-600"></i>
-                            <span class="text-xs font-black uppercase text-slate-900 tracking-wide">Áp dụng chung cho tất cả dòng biến thể</span>
-                        </div>
-                        <span class="text-[11px] font-bold text-blue-700">Điền giá bán, giá gốc &amp; tồn kho tức thì 1-Click</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Giá bán chung (đ)</label>
-                            <input type="number" id="simplainGiaBanChung" placeholder="VD: 250000" min="0" step="1000"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-200">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Giá gốc chung (đ)</label>
-                            <input type="number" id="simplainGiaGocChung" placeholder="VD: 300000" min="0" step="1000"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-200">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">Tồn kho chung (cái)</label>
-                            <input type="number" id="simplainTonKhoChung" placeholder="VD: 50" min="0" step="1"
-                                   class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-200">
-                        </div>
-                        <div>
-                            <button type="button"
-                                    onclick="simplainApDungHangLoat()"
-                                    class="w-full btn-blue text-white font-extrabold text-xs py-2 px-3 rounded-xl shadow-md flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-bolt"></i>
-                                <span>Áp dụng tất cả</span>
+                            </span>
+                            <button type="button" class="sku-product-option-image" data-image-gallery-trigger
+                                    th:if="${sp.anhDaiDienUrl != null and !sp.anhDaiDienUrl.isBlank()}"
+                                    th:attr="data-gallery-src=${sp.anhDaiDienUrl},data-gallery-title=${sp.tenSanPham}"
+                                    th:aria-label="${'Xem ảnh sản phẩm ' + sp.tenSanPham}">
+                                <img th:src="${sp.anhDaiDienUrl}" th:alt="${sp.tenSanPham}" loading="lazy" decoding="async"
+                                     onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+                                <i class="fa-regular fa-image" hidden></i>
                             </button>
+                            <span class="sku-product-option-image" th:if="${sp.anhDaiDienUrl == null or sp.anhDaiDienUrl.isBlank()}" aria-hidden="true">
+                                <i class="fa-regular fa-image"></i>
+                            </span>
+                        </label>
+                        <div th:if="${#lists.isEmpty(listSanPham)}" class="sku-product-picker-empty">
+                            Chưa có sản phẩm nào.
                         </div>
                     </div>
-                </div>
+                    <p id="simplainProductNoResults" class="sku-product-picker-empty" role="status" hidden>
+                        Không tìm thấy sản phẩm phù hợp.
+                    </p>
+                    <select id="simplainSelectSP" hidden aria-hidden="true" tabindex="-1">
+                        <option value=""></option>
+                        <option th:each="sp : ${listSanPham}"
+                                th:value="${sp.id}"
+                                th:attr="data-masp=${sp.maSanPham},data-giacoban=${sp.giaCoBan},data-tensp=${sp.tenSanPham}"
+                                th:text="${sp.maSanPham + ' - ' + sp.tenSanPham}"></option>
+                    </select>
+                </section>
 
-                <!-- BƯỚC 5: BẢNG MA TRẬN BIẾN THỂ (CHO PHÉP CHỈNH SỬA TRỰC TIẾP MÀU, SIZE, GIÁ, TỒN, SKU, BARCODE NGAY TẠI BẢNG) -->
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                        <div class="flex items-center gap-2">
-                            <h4 class="text-xs font-black uppercase tracking-wider text-slate-900">Danh sách biến thể phân loại</h4>
-                            <span id="simplainTongSoBienTheBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">0 biến thể</span>
+                <!-- BƯỚC CHỌN THUỘC TÍNH ĐỘNG ĐỒNG ĐẲNG -->
+                <section id="simplainMatrixStepAttributes" data-matrix-step="attributes" aria-labelledby="simplainMatrixHeadingAttributes" class="sku-matrix-step space-y-4" hidden>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <span id="simplainMatrixHeadingAttributes" tabindex="-1" class="text-xs font-semibold text-slate-500">Sản phẩm:</span>
+                            <strong id="simplainMatrixAttrProductName" class="text-sm font-bold text-slate-900 truncate">Sản phẩm</strong>
+                            <span id="simplainMatrixAttrProductCode" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-600"></span>
+                        </div>
+                        <span class="text-[11px] text-slate-500">Chọn 1 giá trị = gắn cố định · Nhiều giá trị (tối đa 3 nhóm) = nhân tổ hợp</span>
+                    </div>
+
+                    <div th:unless="${coNhomThuocTinhTaoSku}" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                        Chưa có giá trị thuộc tính SKU để chọn.
+                    </div>
+
+                    <div th:if="${coNhomThuocTinhTaoSku}" class="sku-attribute-groups">
+                        <fieldset th:each="thuocTinh : ${listThuocTinhTaoSku}"
+                                  th:if="${!#lists.isEmpty(giaTriThuocTinhTaoSku[thuocTinh.id])}"
+                                  class="sku-attribute-group"
+                                  data-matrix-attribute-group
+                                  data-expanded="false"
+                                  tabindex="-1"
+                                  th:attr="data-matrix-attribute=${thuocTinh.maThuocTinh},
+                                           data-attribute-label=${thuocTinh.tenThuocTinh},
+                                           data-required-attribute=${thuocTinh.maThuocTinh == 'mauSac' or thuocTinh.maThuocTinh == 'kichThuoc'},
+                                           data-large-options=${#lists.size(giaTriThuocTinhTaoSku[thuocTinh.id]) > 10}">
+                            <legend>
+                                <span th:text="${thuocTinh.tenThuocTinh}">Thuộc tính</span>
+                                <span th:if="${thuocTinh.maThuocTinh == 'mauSac' or thuocTinh.maThuocTinh == 'kichThuoc'}" class="text-red-500 text-[11px] font-medium">(bắt buộc)</span>
+                                <span th:unless="${thuocTinh.maThuocTinh == 'mauSac' or thuocTinh.maThuocTinh == 'kichThuoc'}" class="text-slate-400 text-[11px] font-medium">(tùy chọn)</span>
+                                <span data-matrix-attr-count class="ml-1.5 text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">0 đã chọn</span>
+                            </legend>
+
+                            <button th:if="${#lists.size(giaTriThuocTinhTaoSku[thuocTinh.id]) > 10}"
+                                    type="button" class="sku-attribute-toggle" data-attribute-toggle
+                                    aria-expanded="false"
+                                    th:attr="aria-controls=${'simplainMatrixPicker-' + thuocTinh.maThuocTinh}">
+                                <span data-attribute-toggle-label>Mở danh sách giá trị</span>
+                                <span class="text-slate-500" th:text="${#lists.size(giaTriThuocTinhTaoSku[thuocTinh.id]) + ' giá trị'}">11 giá trị</span>
+                                <i class="fa-solid fa-chevron-down" data-attribute-toggle-chevron aria-hidden="true"></i>
+                            </button>
+
+                            <div th:id="${'simplainMatrixPicker-' + thuocTinh.maThuocTinh}"
+                                 class="sku-attribute-picker-content space-y-2" data-attribute-content
+                                 th:hidden="${#lists.size(giaTriThuocTinhTaoSku[thuocTinh.id]) > 10}">
+                                <div class="flex items-center justify-between gap-2 pt-1">
+                                    <input th:if="${#lists.size(giaTriThuocTinhTaoSku[thuocTinh.id]) > 10}"
+                                           type="search" autocomplete="off"
+                                           th:placeholder="${'Tìm ' + thuocTinh.tenThuocTinh + '...'}"
+                                           th:attr="aria-label=${'Tìm giá trị ' + thuocTinh.tenThuocTinh}"
+                                           oninput="filtrarGiaTriThuocTinhMatrix(this)"
+                                           class="flex-1 min-w-0 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-blue-600">
+                                    <div class="flex items-center gap-2 ml-auto flex-shrink-0">
+                                        <button th:if="${#lists.size(giaTriThuocTinhTaoSku[thuocTinh.id]) <= 10}"
+                                                type="button" onclick="simplainChonNhomThuocTinh(this, true)"
+                                                class="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer">
+                                            Chọn tất cả
+                                        </button>
+                                        <span th:if="${#lists.size(giaTriThuocTinhTaoSku[thuocTinh.id]) <= 10}" class="text-slate-300">|</span>
+                                        <button type="button" onclick="simplainChonNhomThuocTinh(this, false)"
+                                                class="text-[11px] font-bold text-slate-500 hover:underline cursor-pointer">
+                                            Bỏ chọn
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div th:id="${thuocTinh.maThuocTinh == 'mauSac' ? 'simplainKhungMauSac' : (thuocTinh.maThuocTinh == 'kichThuoc' ? 'simplainKhungKichThuoc' : 'simplainKhungThuocTinh-' + thuocTinh.maThuocTinh)}"
+                                     class="sku-attribute-option-list">
+                                    <label th:each="catalogOption : ${giaTriThuocTinhTaoSku[thuocTinh.id]}"
+                                           th:if="${catalogOption.option.kichHoat and ((thuocTinh.maThuocTinh != 'mauSac' and thuocTinh.maThuocTinh != 'kichThuoc') or catalogOption.legacyLookupId != null)}"
+                                           class="sku-matrix-chip"
+                                           th:attr="data-attribute-option=true,data-option-label=${catalogOption.option.giaTri}">
+                                        <input type="checkbox"
+                                               data-matrix-option
+                                               th:value="${catalogOption.option.id}"
+                                               th:attr="data-attribute-code=${thuocTinh.maThuocTinh},
+                                                        data-attribute-label=${thuocTinh.tenThuocTinh},
+                                                        data-option-label=${catalogOption.option.giaTri},
+                                                        data-hex=${catalogOption.option.maMauHex},
+                                                        data-legacy-id=${catalogOption.legacyLookupId}"
+                                               onchange="simplainToggleOptionMatrix(this)">
+                                        <span class="sku-matrix-chip-tile">
+                                            <span th:if="${catalogOption.option.maMauHex != null and catalogOption.option.maMauHex matches '^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$'}"
+                                                  class="sku-attribute-swatch" aria-hidden="true"
+                                                  th:style="'background-color:' + ${catalogOption.option.maMauHex}"></span>
+                                            <span th:text="${catalogOption.option.giaTri}">Giá trị</span>
+                                            <i class="fa-solid fa-check sku-matrix-chip-check" aria-hidden="true"></i>
+                                        </span>
+                                    </label>
+                                    <p class="sku-attribute-no-results" role="status" hidden>Không tìm thấy giá trị phù hợp.</p>
+                                </div>
+                            </div>
+                        </fieldset>
+                    </div>
+                </section>
+
+                <!-- BƯỚC RÀ SOÁT & NHẬP GIÁ / TỒN KHO -->
+                <section id="simplainMatrixStepReview" data-matrix-step="review" aria-labelledby="simplainStep2ProductName" class="sku-matrix-step space-y-4" hidden>
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex flex-wrap items-center gap-2 min-w-0">
+                            <span id="simplainStep2ProductName" tabindex="-1" class="text-sm font-bold text-slate-900 truncate">Sản phẩm</span>
+                            <span id="simplainStep2ProductCode" class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-slate-100 text-slate-600"></span>
+                            <span id="simplainTongSoBienTheBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">0 biến thể</span>
                         </div>
 
                         <div class="flex items-center gap-2">
-                            <!-- Nút Thêm 1 dòng biến thể tùy chỉnh thủ công -->
                             <button type="button"
                                     onclick="simplainThemDongThuCong()"
-                                    class="text-xs font-bold text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 px-3 py-1.5 rounded-xl border border-blue-200 transition flex items-center gap-1.5 cursor-pointer">
-                                <i class="fa-solid fa-plus-circle"></i>
-                                <span>+ Thêm 1 dòng phân loại</span>
+                                    class="btn-outline px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-plus text-[11px]"></i>
+                                <span>Thêm 1 dòng</span>
                             </button>
-
-                            <!-- Nút Xóa sạch bảng -->
                             <button type="button"
                                     onclick="simplainXoaSachBang()"
-                                    class="text-xs font-bold text-slate-400 hover:text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-xl border border-transparent transition flex items-center gap-1 cursor-pointer" title="Làm mới lại danh sách biến thể">
-                                <i class="fa-solid fa-rotate-right"></i>
-                                <span>Đặt lại</span>
+                                    class="text-xs font-semibold text-slate-500 hover:text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-xl transition flex items-center gap-1 cursor-pointer"
+                                    title="Xóa hết các dòng trong bảng">
+                                <i class="fa-solid fa-trash-can text-[11px]"></i>
+                                <span>Xóa hết</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-                        <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+                    <div id="simplainBatchApplyBar" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                            <div>
+                                <label for="simplainGiaBanChung" class="block text-[11px] font-bold text-slate-700 mb-1">Giá bán chung (đ)</label>
+                                <input type="number" id="simplainGiaBanChung" placeholder="VD: 299000" min="1000" step="1000"
+                                       class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono outline-none focus:border-blue-600">
+                            </div>
+                            <div>
+                                <label for="simplainGiaGocChung" class="block text-[11px] font-bold text-slate-700 mb-1">Giá gốc chung (đ)</label>
+                                <input type="number" id="simplainGiaGocChung" placeholder="VD: 399000" min="0" step="1000"
+                                       class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono outline-none focus:border-blue-600">
+                            </div>
+                            <div>
+                                <label for="simplainTonKhoChung" class="block text-[11px] font-bold text-slate-700 mb-1">Tồn kho chung</label>
+                                <input type="number" id="simplainTonKhoChung" placeholder="VD: 20" min="0" step="1"
+                                       class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono outline-none focus:border-blue-600">
+                            </div>
+                            <div>
+                                <button type="button"
+                                        onclick="simplainApDungHangLoat()"
+                                        class="w-full btn-outline font-bold text-xs py-2 px-3 rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer">
+                                    <i class="fa-solid fa-bolt text-blue-600"></i>
+                                    <span>Áp dụng tất cả</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="simplainMatrixSharedAttrs" hidden class="sku-matrix-shared-bar"></div>
+
+                    <div class="border border-slate-200 rounded-xl overflow-hidden">
+                        <div class="overflow-x-auto max-h-[340px] overflow-y-auto">
                             <table class="w-full text-left text-xs border-collapse">
-                                <thead class="bg-slate-100/95 text-slate-700 font-extrabold uppercase text-[10px] tracking-wider sticky top-0 z-10 border-b border-slate-200 shadow-2xs">
+                                <thead id="simplainMatrixHead" class="bg-slate-50 text-slate-600 font-bold uppercase text-[10px] tracking-wider sticky top-0 z-10 border-b border-slate-200">
                                     <tr>
-                                        <th class="px-3 py-2.5 min-w-[150px]">Sản phẩm gốc</th>
-                                        <th class="px-3 py-2.5 min-w-[130px]">Màu sắc (Chọn lại)</th>
-                                        <th class="px-3 py-2.5 min-w-[105px]">Kích thước (Chọn lại)</th>
-                                        <th th:each="thuocTinh : ${listThuocTinhTuyChon}"
-                                            class="px-3 py-2.5 min-w-[150px]"
-                                            th:text="${thuocTinh.tenThuocTinh}">Thuộc tính</th>
-                                        <th class="px-3 py-2.5 min-w-[170px]">Mã SKU (Tự sinh/Sửa)</th>
-                                        <th class="px-3 py-2.5 min-w-[145px]">Mã Barcode (Tự sinh/Sửa)</th>
-                                        <th class="px-3 py-2.5 min-w-[110px]">Giá bán (đ) <span class="text-red-500">*</span></th>
-                                        <th class="px-3 py-2.5 min-w-[110px]">Giá gốc (đ)</th>
-                                        <th class="px-3 py-2.5 min-w-[85px]">Tồn kho <span class="text-red-500">*</span></th>
-                                        <th class="px-2 py-2.5 text-center">Bán</th>
-                                        <th class="px-2 py-2.5 text-center">Xóa</th>
+                                        <th class="px-3 py-2.5 min-w-[215px]">Phân loại</th>
+                                        <th class="px-3 py-2.5 w-[215px]">Mã SKU &amp; Barcode</th>
+                                        <th class="px-2.5 py-2.5 w-[120px]">Giá bán (đ) <span class="text-red-500">*</span></th>
+                                        <th class="px-2.5 py-2.5 w-[110px]">Giá gốc (đ)</th>
+                                        <th class="px-2.5 py-2.5 w-[82px]">Tồn kho <span class="text-red-500">*</span></th>
+                                        <th class="px-2 py-2.5 w-[46px] text-center">Bán</th>
+                                        <th class="px-2 py-2.5 w-[44px] text-center">Xóa</th>
                                     </tr>
                                 </thead>
                                 <tbody id="simplainMatrixBody" class="divide-y divide-slate-100 bg-white">
                                     <tr>
-                                        <td th:attr="colspan=${10 + #lists.size(listThuocTinhTuyChon)}"
-                                            class="px-4 py-8 text-center text-slate-400 italic">
-                                            Vui lòng chọn Sản phẩm gốc và ít nhất 1 Màu sắc &amp; 1 Kích thước ở trên rồi bấm nút "Thêm vào bảng".
+                                        <td colspan="7" class="px-4 py-8 text-center text-slate-400 italic">
+                                            Chưa có biến thể nào trong bảng.
                                         </td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
                     </div>
-                </div>
+
+                    <p class="text-[11px] text-slate-500">
+                        <i class="fa-solid fa-circle-info text-blue-600 mr-1" aria-hidden="true"></i>
+                        Nếu tổ hợp sản phẩm &amp; thuộc tính đã tồn tại, hệ thống sẽ cập nhật giá mới và cộng dồn thêm số lượng tồn kho bạn nhập.
+                    </p>
+                </section>
 
             </div>
 
-            <!-- Footer Modal SIMPLAIN Matrix -->
-            <div class="px-6 py-4 border-t border-slate-100 flex items-center justify-between bg-slate-50/70 flex-shrink-0">
-                <div class="text-xs text-slate-500 flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-check text-blue-600"></i>
-                    <span>Bạn có thể sửa trực tiếp Màu, Size, Giá, Tồn kho ngay tại bảng trước khi bấm Lưu.</span>
+            <!-- Footer Modal -->
+            <div class="px-6 py-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70 flex-shrink-0">
+                <div id="simplainMoTaPreview" class="text-xs text-slate-500">
+                    Chọn thuộc tính rồi bấm Tiếp tục.
                 </div>
-                <div class="flex items-center gap-3">
+                <div class="flex items-center gap-2.5">
                     <button type="button"
-                            onclick="dongModalThemNhanhSimplain()"
-                            class="btn-outline font-semibold text-xs px-4 py-2.5 rounded-xl cursor-pointer">
-                        Hủy bỏ
+                            id="btnMatrixBackToProduct"
+                            onclick="diDenBuocMatrix('product')"
+                            hidden
+                            class="btn-outline font-semibold text-xs px-4 py-2 rounded-xl cursor-pointer">
+                        &larr; Đổi sản phẩm
+                    </button>
+                    <button type="button"
+                            id="btnQuayLaiMatrixStep1"
+                            onclick="diDenBuocMatrix('attributes')"
+                            hidden
+                            class="btn-outline font-semibold text-xs px-4 py-2 rounded-xl cursor-pointer">
+                        &larr; Sửa thuộc tính
+                    </button>
+                    <button type="button"
+                            id="btnMatrixNextFromProduct"
+                            onclick="tiepTucTuChonSanPhamMatrix()"
+                            hidden
+                            class="btn-navy text-white font-bold text-xs px-5 py-2 rounded-xl cursor-pointer flex items-center gap-1.5">
+                        <span>Tiếp tục &rarr;</span>
+                    </button>
+                    <button type="button"
+                            id="btnThemVaoBangSimplain"
+                            onclick="simplainThemBienTheVaoBang()"
+                            hidden
+                            class="btn-navy text-white font-bold text-xs px-5 py-2 rounded-xl cursor-pointer flex items-center gap-1.5">
+                        <span id="labelBtnTiepTucMatrix">Tiếp tục &rarr;</span>
                     </button>
                     <button type="button"
                             id="btnLuuSimplainMatrix"
                             onclick="luuTatCaBienTheSimplain()"
-                            class="btn-navy font-extrabold text-xs px-6 py-2.5 rounded-xl shadow-md flex items-center gap-2 cursor-pointer transition transform hover:-translate-y-0.5">
-                        <i class="fa-solid fa-check text-blue-400"></i>
+                            hidden
+                            class="btn-navy font-bold text-xs px-5 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-check text-white/90"></i>
                         <span id="labelBtnLuuSimplain">Lưu tất cả biến thể</span>
                     </button>
                 </div>
@@ -1861,6 +1985,8 @@
                   enctype="multipart/form-data" class="flex flex-col flex-grow overflow-hidden" novalidate
                   onsubmit="return chuanBiGuiWizard()">
                 <input th:if="${maSanPhamLoc != null}" type="hidden" name="maSanPhamLoc" th:value="${maSanPhamLoc}">
+                <input th:if="${sanPhamReturnUrl != null}" type="hidden" name="returnUrl" th:value="${sanPhamReturnUrl}">
+                <input th:if="${sanPhamReturnUrl != null and sanPhamOriginId != null}" type="hidden" name="originSanPhamId" th:value="${sanPhamOriginId}">
                 <input type="hidden" name="wizardStep" id="wizardStepInput" th:value="${wizardStep ?: 3}">
 
                 <div class="px-6 pt-4 flex-shrink-0">
@@ -2058,31 +2184,7 @@
                             </div>
                         </div>
 
-                        <div class="p-3.5 rounded-xl bg-blue-50/40 border border-blue-100 space-y-2">
-                            <div class="flex items-center justify-between">
-                                <label for="inputMultiFiles" class="block text-xs font-bold uppercase tracking-wider text-slate-800">
-                                    Hình ảnh
-                                </label>
-                                <span id="labelDemAnh" class="text-xs font-bold text-blue-700">0 ảnh</span>
-                            </div>
-                             <input type="file" name="filesAnh" id="inputMultiFiles" multiple accept="image/*"
-                                     onchange="xemTruocAnhModal(this)"
-                                     class="w-full text-sm text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white cursor-pointer bg-white p-1 rounded-lg border border-slate-200">
-                            <div id="khungPreviewModal" class="hidden flex flex-wrap gap-1 pt-1"></div>
-                            <div id="skuImageUrlPreviewWizard" class="sku-image-url-preview" data-sku-image-url-preview
-                                 role="group" aria-label="Xem trước ảnh từ liên kết" hidden></div>
-                            <div id="skuImageUrlFieldsWizard" class="sku-image-url-fields" data-sku-image-url-fields
-                                 role="group" aria-labelledby="skuImageUrlWizardLabel">
-                                <div id="skuImageUrlWizardLabel" class="sku-image-url-label">Thêm bằng link ảnh</div>
-                                <div id="skuImageUrlListWizard" class="sku-image-url-list" data-sku-image-url-list>
-                                </div>
-                                <button type="button" class="sku-image-url-add" data-sku-image-url-add
-                                        aria-controls="skuImageUrlListWizard">
-                                    <span aria-hidden="true">+</span><span>Thêm URL ảnh</span>
-                                </button>
-                                <input type="hidden" name="duongDanAnhUrl" data-sku-image-url-value>
-                            </div>
-                        </div>
+                        <div th:replace="~{admin/fragments/media-album-uploader :: uploader('skuWizardMedia', 'inputMultiFiles', 'duongDanAnhUrlWizard', 'Hình ảnh biến thể', 'Ảnh đầu tiên sẽ làm ảnh đại diện cho biến thể SKU này.', false)}"></div>
 
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
                             <div>
@@ -2152,8 +2254,7 @@
     </div>
 
     <script th:src="@{/js/image-gallery-viewer.js(v=5)}"></script>
-    <script th:src="@{/js/sku-image-upload-preview.js(v=2)}"></script>
-    <script th:src="@{/js/sku-image-url-fields.js(v=7)}"></script>
+    <script th:src="@{/js/media-album-uploader.js(v=1)}"></script>
     <script th:src="@{/js/sku-activation-state.js(v=1)}"></script>
                     <script th:src="@{/js/sku-attribute-picker.js(v=2)}"></script>
                     <script th:src="@{/js/sku-list-filter.js(v=2)}"></script>
@@ -2211,26 +2312,37 @@
         }
 
         let buocWizardSku = 1;
+        let wizardHasLockedProduct = false;
         let focusTraVeWizardSku = null;
         let skuPreviewGeneration = 0;
         const initialWizardStock = Number(document.getElementById('inputSoLuong')?.value || 0);
         let wizardActivationManuallyChosen = initialWizardStock > 0
             && !document.getElementById('skuActivationPreview')?.checked;
-        let skuUploadPreview = SkuImageUploadPreview.create({
-            input: document.getElementById('inputMultiFiles'),
-            preview: document.getElementById('khungPreviewModal'),
-            countLabel: document.getElementById('labelDemAnh'),
+        const skuWizardMedia = MediaAlbumUploader.create(document.getElementById('skuWizardMedia'), {
             gallery: window.ImageGallery
         });
-        const skuWizardImageUrlFields = SkuImageUrlFields.create(
-            document.getElementById('skuImageUrlFieldsWizard'),
-            { preview: document.getElementById('skuImageUrlPreviewWizard') });
 
         function thuHoiUrlAnhUploadSku() {
-            skuUploadPreview.clear();
-            skuWizardImageUrlFields.clear();
+            skuWizardMedia?.clear();
         }
-        window.addEventListener('pagehide', () => skuUploadPreview.revokePreviewUrls());
+        window.addEventListener('pagehide', () => skuWizardMedia?.revokePreviewUrls());
+
+        function capNhatTienTrinhWizardSku() {
+            const progressList = document.getElementById('skuWizardProgress');
+            if (progressList) {
+                progressList.classList.toggle('grid-cols-2', wizardHasLockedProduct);
+                progressList.classList.toggle('grid-cols-3', !wizardHasLockedProduct);
+            }
+            const p1 = progressList?.querySelector('[data-wizard-progress="1"]');
+            const p2 = progressList?.querySelector('[data-wizard-progress="2"]');
+            const p3 = progressList?.querySelector('[data-wizard-progress="3"]');
+            if (p1) {
+                p1.hidden = wizardHasLockedProduct;
+                p1.textContent = '1. Sản phẩm';
+            }
+            if (p2) p2.textContent = wizardHasLockedProduct ? '1. Thuộc tính' : '2. Thuộc tính';
+            if (p3) p3.textContent = wizardHasLockedProduct ? '2. SKU & kho' : '3. SKU & kho';
+        }
 
         function moModalThemBienThe() {
             const modal = document.getElementById('modalThemBienThe');
@@ -2241,8 +2353,10 @@
             modal.classList.add('flex');
             document.body.style.overflow = 'hidden';
 
-            const filterProduct = modal.getAttribute('data-filter-product');
-            if (filterProduct && product && !product.value) product.value = filterProduct;
+            const filterProduct = modal.getAttribute('data-filter-product') || document.getElementById('skuFilterProductId')?.value || '';
+            wizardHasLockedProduct = Boolean(filterProduct);
+            if (filterProduct && product) product.value = filterProduct;
+            capNhatTienTrinhWizardSku();
             dongBoLuaChonSanPhamWizard();
             const initialStep = Number(modal.getAttribute('data-initial-step')) || 1;
             diDenBuocSku(filterProduct && initialStep === 1 ? 2 : initialStep, true);
@@ -2266,7 +2380,7 @@
             }
             let firstInvalid = null;
             panel?.querySelectorAll('input, select').forEach(field => {
-                if (field.matches('[data-sku-option], [data-sku-image-url-input]')) return;
+                if (field.matches('[data-sku-option], [data-media-url-input], [data-media-file-input]')) return;
                 if (!field.willValidate) return;
                 const invalid = !field.checkValidity();
                 field.setAttribute('aria-invalid', invalid ? 'true' : 'false');
@@ -2343,7 +2457,8 @@
         }
 
         function diDenBuocSku(step, skipValidation) {
-            const target = Math.max(1, Math.min(3, Number(step) || 1));
+            const minStep = wizardHasLockedProduct ? 2 : 1;
+            const target = Math.max(minStep, Math.min(3, Number(step) || minStep));
             if (!skipValidation && target > buocWizardSku) {
                 const currentPanel = document.getElementById(`skuWizardStep${buocWizardSku}`);
                 if (!validateWizardPanel(currentPanel)) return;
@@ -2363,7 +2478,7 @@
                 item.classList.toggle('font-bold', active);
                 item.classList.toggle('text-slate-500', !active);
             });
-            document.getElementById('skuWizardBack').hidden = target === 1;
+            document.getElementById('skuWizardBack').hidden = target <= minStep;
             document.getElementById('skuWizardNext').hidden = target === 3;
             document.getElementById('skuWizardSubmit').hidden = target !== 3;
             document.getElementById('wizardStepInput').value = target;
@@ -2531,46 +2646,27 @@
         }
 
         // =========================================================================
-        // LOGIC THÊM NHANH MA TRẬN BIẾN THỂ HÀNG LOẠT (SIMPLAIN MATRIX)
+        // LOGIC THÊM NHANH MA TRẬN BIẾN THỂ HÀNG LOẠT (THUỘC TÍNH ĐỘNG & 2/3 BƯỚC)
         // =========================================================================
-        function layDanhSachMauSacTuDom() {
-            const list = [];
-            document.querySelectorAll('.simplain-cb-mau').forEach(cb => {
-                list.push({
-                    id: Number(cb.value),
-                    tenMau: cb.getAttribute('data-tenmau') || '',
-                    maMau: cb.getAttribute('data-mamau') || '#000000'
-                });
-            });
-            return list;
-        }
+        const MATRIX_MAX_ROWS = 50;
+        const MATRIX_MAX_MULTI_ATTRS = 3;
 
-        function layDanhSachKichThuocTuDom() {
-            const list = [];
-            document.querySelectorAll('.simplain-cb-size').forEach(cb => {
-                list.push({
-                    id: Number(cb.value),
-                    maKichThuoc: cb.getAttribute('data-masize') || '',
-                    tenKichThuoc: cb.getAttribute('data-tensize') || ''
-                });
-            });
-            return list;
-        }
-
-        function layDanhSachThuocTinhTuDom() {
-            return Array.from(document.querySelectorAll('.simplain-custom-attribute')).map(attribute => ({
-                code: attribute.getAttribute('data-code') || '',
-                label: attribute.getAttribute('data-label') || '',
-                options: Array.from(attribute.querySelectorAll('.simplain-custom-option')).map(option => ({
-                    id: Number(option.getAttribute('data-id')),
-                    label: option.getAttribute('data-label') || '',
-                    hex: option.getAttribute('data-hex') || ''
+        function layDanhSachThuocTinhMatrixTuDom() {
+            return Array.from(document.querySelectorAll('[data-matrix-attribute-group]')).map(group => ({
+                code: group.getAttribute('data-matrix-attribute') || '',
+                label: group.getAttribute('data-attribute-label') || '',
+                required: group.getAttribute('data-required-attribute') === 'true',
+                options: Array.from(group.querySelectorAll('[data-matrix-option]')).map(input => ({
+                    id: Number(input.value),
+                    label: input.getAttribute('data-option-label') || '',
+                    hex: input.getAttribute('data-hex') || '',
+                    legacyId: input.getAttribute('data-legacy-id') ? Number(input.getAttribute('data-legacy-id')) : null
                 }))
             }));
         }
 
         function taoMapGiaTriOptionRong() {
-            return Object.fromEntries(DANH_SACH_THUOC_TINH.map(attribute => [attribute.code, null]));
+            return Object.fromEntries(DANH_SACH_THUOC_TINH_MATRIX.map(attribute => [attribute.code, null]));
         }
 
         function cungLuaChonThuocTinh(left, right) {
@@ -2604,55 +2700,219 @@
         }
 
         let DANH_SACH_SAN_PHAM = [];
-        let DANH_SACH_MAU_SAC = [];
-        let DANH_SACH_KICH_THUOC = [];
-        let DANH_SACH_THUOC_TINH = [];
+        let DANH_SACH_THUOC_TINH_MATRIX = [];
 
         function damBaoDanhMucDuLieu() {
             if (DANH_SACH_SAN_PHAM.length === 0) {
                 DANH_SACH_SAN_PHAM = layDanhSachSanPhamTuDom();
             }
-            if (DANH_SACH_MAU_SAC.length === 0) {
-                DANH_SACH_MAU_SAC = layDanhSachMauSacTuDom();
-            }
-            if (DANH_SACH_KICH_THUOC.length === 0) {
-                DANH_SACH_KICH_THUOC = layDanhSachKichThuocTuDom();
-            }
-            if (DANH_SACH_THUOC_TINH.length === 0) {
-                DANH_SACH_THUOC_TINH = layDanhSachThuocTinhTuDom();
+            if (DANH_SACH_THUOC_TINH_MATRIX.length === 0) {
+                DANH_SACH_THUOC_TINH_MATRIX = layDanhSachThuocTinhMatrixTuDom();
             }
         }
 
-        document.addEventListener('DOMContentLoaded', damBaoDanhMucDuLieu);
         document.addEventListener('DOMContentLoaded', () => {
+            damBaoDanhMucDuLieu();
             capNhatThongTinWizard();
             capNhatTrangThaiKichHoat();
+            const flashMsg = sessionStorage.getItem('simplainSkuFlash');
+            if (flashMsg) {
+                sessionStorage.removeItem('simplainSkuFlash');
+                const flashBox = document.querySelector('[data-sku-client-flash]');
+                const flashText = document.querySelector('[data-sku-client-flash-text]');
+                if (flashBox && flashText) {
+                    flashText.textContent = flashMsg;
+                    flashBox.classList.remove('hidden');
+                }
+            }
         });
 
         let danhSachDongMatrix = [];
-        // Tập hợp ghi nhớ các cặp đã bị người dùng bấm nút xóa (key: `${maMauId}_${maSizeId}`)
-        // Đảm bảo tuyệt đối: Dù chọn màu/size khác cũng KHÔNG BAO GIỜ tự sinh lại cặp đã xóa!
-        const tapHopCapDaXoaThuCong = new Set();
+        let matrixHasLockedProduct = false;
+        let matrixCurrentStep = 'attributes';
+        let matrixEditingRowUid = null;
         let nextRowId = 1;
+
+        function hienLoiMatrix(message) {
+            const banner = document.getElementById('simplainMatrixErrorBanner');
+            const textEl = document.getElementById('simplainMatrixErrorText');
+            if (!banner || !textEl) return;
+            textEl.textContent = message || 'Vui lòng kiểm tra lại dữ liệu nhập.';
+            banner.hidden = false;
+        }
+
+        function anLoiMatrix() {
+            const banner = document.getElementById('simplainMatrixErrorBanner');
+            const textEl = document.getElementById('simplainMatrixErrorText');
+            if (textEl) textEl.textContent = '';
+            if (banner) banner.hidden = true;
+        }
+
+        function diDenBuocMatrix(step) {
+            const normalized = (step === 'product' && !matrixHasLockedProduct)
+                ? 'product'
+                : (step === 'review' ? 'review' : 'attributes');
+            matrixCurrentStep = normalized;
+
+            document.querySelectorAll('#modalThemNhanhSimplain [data-matrix-step]').forEach(panel => {
+                panel.hidden = panel.getAttribute('data-matrix-step') !== normalized;
+            });
+
+            const progressList = document.getElementById('simplainMatrixProgress');
+            if (progressList) {
+                progressList.classList.toggle('grid-cols-2', matrixHasLockedProduct);
+                progressList.classList.toggle('grid-cols-3', !matrixHasLockedProduct);
+            }
+            const progressLabels = matrixHasLockedProduct
+                ? { attributes: '1. Chọn thuộc tính', review: '2. Giá bán, tồn kho & rà soát' }
+                : { product: '1. Chọn sản phẩm', attributes: '2. Chọn thuộc tính', review: '3. Giá bán, tồn kho & rà soát' };
+
+            document.querySelectorAll('#simplainMatrixProgress [data-matrix-progress]').forEach(item => {
+                const key = item.getAttribute('data-matrix-progress');
+                const isHidden = key === 'product' && matrixHasLockedProduct;
+                item.hidden = isHidden;
+                if (progressLabels[key]) item.textContent = progressLabels[key];
+                const active = key === normalized;
+                if (active) item.setAttribute('aria-current', 'step');
+                else item.removeAttribute('aria-current');
+                item.className = active
+                    ? 'rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-800'
+                    : 'rounded-lg border border-slate-200 px-3 py-2 text-[11px] font-semibold text-slate-500';
+            });
+
+            const btnBackProduct = document.getElementById('btnMatrixBackToProduct');
+            const btnBackAttrs = document.getElementById('btnQuayLaiMatrixStep1');
+            const btnNextProduct = document.getElementById('btnMatrixNextFromProduct');
+            const btnNextAttrs = document.getElementById('btnThemVaoBangSimplain');
+            const btnSave = document.getElementById('btnLuuSimplainMatrix');
+
+            if (btnBackProduct) btnBackProduct.hidden = !(normalized === 'attributes' && !matrixHasLockedProduct);
+            if (btnBackAttrs) btnBackAttrs.hidden = normalized !== 'review';
+            if (btnNextProduct) btnNextProduct.hidden = normalized !== 'product';
+            if (btnNextAttrs) btnNextAttrs.hidden = normalized !== 'attributes';
+            if (btnSave) btnSave.hidden = normalized !== 'review';
+
+            if (normalized === 'attributes' && window.SkuAttributePicker) {
+                document.querySelectorAll('#modalThemNhanhSimplain [data-matrix-attribute-group][data-large-options="true"]').forEach(group => {
+                    if (group.querySelector('input[data-matrix-option]:checked')) {
+                        const toggleBtn = group.querySelector('[data-attribute-toggle]');
+                        if (toggleBtn) SkuAttributePicker.setExpanded(group, toggleBtn, true);
+                    }
+                });
+            }
+
+            const spInfo = layThongTinSanPhamHienTai();
+            const attrName = document.getElementById('simplainMatrixAttrProductName');
+            const attrCode = document.getElementById('simplainMatrixAttrProductCode');
+            if (attrName) attrName.textContent = spInfo.tenSp || 'Chưa chọn sản phẩm';
+            if (attrCode) {
+                attrCode.textContent = spInfo.maSp || '';
+                attrCode.hidden = !spInfo.maSp;
+            }
+
+            const step2Name = document.getElementById('simplainStep2ProductName');
+            const step2Code = document.getElementById('simplainStep2ProductCode');
+            if (step2Name) step2Name.textContent = spInfo.tenSp || 'Sản phẩm đã chọn';
+            if (step2Code) {
+                step2Code.textContent = spInfo.maSp || '';
+                step2Code.hidden = !spInfo.maSp;
+            }
+            anLoiMatrix();
+            capNhatThongTinChuanBiThem();
+        }
+
+        function tiepTucTuChonSanPhamMatrix() {
+            anLoiMatrix();
+            if (!document.getElementById('simplainSelectSP')?.value) {
+                hienLoiMatrix('Vui lòng chọn 1 sản phẩm gốc trước khi tiếp tục.');
+                document.getElementById('simplainProductSearch')?.focus();
+                return;
+            }
+            diDenBuocMatrix('attributes');
+        }
+
+        function dongBoRadioSanPhamMatrix(productId) {
+            const targetVal = String(productId || '');
+            const selectSP = document.getElementById('simplainSelectSP');
+            if (selectSP) selectSP.value = targetVal;
+            document.querySelectorAll('[data-matrix-product-option]').forEach(radio => {
+                const matched = Boolean(targetVal && radio.value === targetVal);
+                radio.checked = matched;
+                radio.closest('[data-matrix-product-card]')?.classList.toggle('is-selected', matched);
+            });
+        }
+
+        function chonSanPhamMatrix(spId) {
+            const prevId = document.getElementById('simplainSelectSP')?.value || '';
+            dongBoRadioSanPhamMatrix(spId);
+            if (prevId && String(spId || '') !== String(prevId)) {
+                danhSachDongMatrix = [];
+                matrixEditingRowUid = null;
+                datLaiFormPhanLoai();
+                renderBangMatrix();
+            }
+            anLoiMatrix();
+            capNhatSanPhamSimplain();
+            capNhatThongTinChuanBiThem();
+        }
+
+        function filtrarSanPhamMatrix() {
+            const search = document.getElementById('simplainProductSearch');
+            const noResults = document.getElementById('simplainProductNoResults');
+            const needle = String(search?.value || '').trim().toLowerCase();
+            let visibleCount = 0;
+            document.querySelectorAll('[data-matrix-product-card]').forEach(card => {
+                const hay = String(card.getAttribute('data-matrix-product-search') || '').toLowerCase();
+                const matches = !needle || hay.includes(needle);
+                card.hidden = !matches;
+                if (matches) visibleCount++;
+            });
+            if (noResults) noResults.hidden = !needle || visibleCount > 0;
+        }
+
+        function filtrarGiaTriThuocTinhMatrix(search) {
+            const group = search.closest('[data-matrix-attribute-group]');
+            if (!group) return;
+            const options = Array.from(group.querySelectorAll('[data-attribute-option]'));
+            const visibleCount = SkuAttributePicker.filterOptions(options, search.value, option => option.dataset.optionLabel);
+            const noResults = group.querySelector('.sku-attribute-no-results');
+            if (noResults) noResults.hidden = visibleCount > 0;
+        }
 
         function moModalThemNhanhSimplain() {
             damBaoDanhMucDuLieu();
             const modal = document.getElementById('modalThemNhanhSimplain');
-            if (modal) {
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                document.body.style.overflow = 'hidden';
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
 
-                // Tự chọn sản phẩm đang lọc nếu có
-                const spLoc = document.querySelector('select[name="maSanPhamId"]');
-                const simplainSP = document.getElementById('simplainSelectSP');
-                if (spLoc && spLoc.value && simplainSP && !simplainSP.value) {
-                    simplainSP.value = spLoc.value;
-                    capNhatSanPhamSimplain();
+            const spLoc = document.getElementById('skuFilterProductId') || document.querySelector('[name="maSanPhamId"]');
+            const filteredId = spLoc?.value || '';
+            matrixHasLockedProduct = Boolean(filteredId);
+            const currentId = document.getElementById('simplainSelectSP')?.value || '';
+            let resetSelection = danhSachDongMatrix.length === 0;
+
+            if (matrixHasLockedProduct) {
+                if (filteredId !== currentId) {
+                    danhSachDongMatrix = [];
+                    matrixEditingRowUid = null;
+                    resetSelection = true;
                 }
-                datLaiFormPhanLoai();
-                renderBangMatrix();
+                dongBoRadioSanPhamMatrix(filteredId);
+                capNhatSanPhamSimplain();
+            } else {
+                dongBoRadioSanPhamMatrix(currentId);
             }
+
+            const search = document.getElementById('simplainProductSearch');
+            if (search) {
+                search.value = '';
+                filtrarSanPhamMatrix();
+            }
+            if (resetSelection) datLaiFormPhanLoai();
+            renderBangMatrix();
+            diDenBuocMatrix(matrixHasLockedProduct ? 'attributes' : 'product');
         }
 
         function dongModalThemNhanhSimplain() {
@@ -2662,120 +2922,129 @@
                 modal.classList.remove('flex');
                 document.body.style.overflow = '';
             }
+            anLoiMatrix();
         }
 
         function capNhatSanPhamSimplain() {
             const selectSP = document.getElementById('simplainSelectSP');
             const opt = selectSP ? selectSP.options[selectSP.selectedIndex] : null;
-            if (opt && opt.value) {
-                const giaCoBan = opt.getAttribute('data-giacoban');
-                if (giaCoBan) {
-                    const inputGia = document.getElementById('simplainGiaBanChung');
-                    const inputGoc = document.getElementById('simplainGiaGocChung');
-                    if (inputGia) inputGia.value = giaCoBan;
-                    if (inputGoc) inputGoc.value = giaCoBan;
-                }
+            const inputGia = document.getElementById('simplainGiaBanChung');
+            const inputGoc = document.getElementById('simplainGiaGocChung');
+            if (!opt || !opt.value) return;
+            const giaCoBan = Number(opt.getAttribute('data-giacoban') || 0);
+            if (inputGia) inputGia.value = giaCoBan > 0 ? String(giaCoBan) : '';
+            if (inputGoc) inputGoc.value = '';
+        }
+
+        function phanTichLuaChonMatrix() {
+            damBaoDanhMucDuLieu();
+            const selectedGroups = [];
+            const missingRequired = [];
+
+            DANH_SACH_THUOC_TINH_MATRIX.forEach(attr => {
+                const groupEl = document.querySelector(`[data-matrix-attribute-group][data-matrix-attribute="${attr.code}"]`);
+                const checkedInputs = groupEl
+                    ? Array.from(groupEl.querySelectorAll('input[data-matrix-option]:checked'))
+                    : [];
+                const countEl = groupEl?.querySelector('[data-matrix-attr-count]');
+                if (countEl) countEl.textContent = `${checkedInputs.length} đã chọn`;
+
+                const items = checkedInputs.map(input => ({
+                    id: Number(input.value),
+                    label: input.getAttribute('data-option-label') || '',
+                    hex: input.getAttribute('data-hex') || '',
+                    legacyId: input.getAttribute('data-legacy-id') ? Number(input.getAttribute('data-legacy-id')) : null
+                }));
+
+                if (attr.required && items.length === 0) missingRequired.push(attr);
+                if (items.length > 0) selectedGroups.push({ ...attr, items });
+            });
+
+            const multiGroups = selectedGroups.filter(g => g.items.length > 1);
+            const fixedGroups = selectedGroups.filter(g => g.items.length === 1);
+            const totalCombos = selectedGroups.length === 0
+                ? 0
+                : selectedGroups.reduce((acc, g) => acc * g.items.length, 1);
+
+            return { selectedGroups, multiGroups, fixedGroups, missingRequired, totalCombos };
+        }
+
+        function simplainToggleOptionMatrix(cb) {
+            const analysis = phanTichLuaChonMatrix();
+            if (cb?.checked && analysis.multiGroups.length > MATRIX_MAX_MULTI_ATTRS) {
+                cb.checked = false;
+                phanTichLuaChonMatrix();
+                capNhatThongTinChuanBiThem();
+                hienLoiMatrix(`Chỉ được chọn nhiều giá trị ở tối đa ${MATRIX_MAX_MULTI_ATTRS} thuộc tính. Các thuộc tính khác chọn 1 giá trị cố định.`);
+                return;
             }
-        }
-
-        function simplainToggleCheckboxMau(cb) {
-            capNhatGiaoDienChipMau();
+            anLoiMatrix();
             capNhatThongTinChuanBiThem();
         }
 
-        function simplainToggleCheckboxSize(cb) {
-            capNhatGiaoDienChipSize();
+        function simplainChonNhomThuocTinh(btn, trangThai) {
+            const group = btn?.closest('[data-matrix-attribute-group]');
+            if (!group) return;
+            const checkboxes = Array.from(group.querySelectorAll('input[data-matrix-option]'));
+            const prevStates = checkboxes.map(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = trangThai);
+
+            const analysis = phanTichLuaChonMatrix();
+            if (trangThai && analysis.multiGroups.length > MATRIX_MAX_MULTI_ATTRS) {
+                checkboxes.forEach((cb, idx) => cb.checked = prevStates[idx]);
+                phanTichLuaChonMatrix();
+                capNhatThongTinChuanBiThem();
+                hienLoiMatrix(`Chỉ được chọn nhiều giá trị ở tối đa ${MATRIX_MAX_MULTI_ATTRS} thuộc tính.`);
+                return;
+            }
+            anLoiMatrix();
             capNhatThongTinChuanBiThem();
-        }
-
-        function simplainChonTatCaMau(trangThai) {
-            const cbs = document.querySelectorAll('.simplain-cb-mau');
-            cbs.forEach(cb => cb.checked = trangThai);
-            capNhatGiaoDienChipMau();
-            capNhatThongTinChuanBiThem();
-        }
-
-        function simplainChonTatCaSize(trangThai) {
-            const cbs = document.querySelectorAll('.simplain-cb-size');
-            cbs.forEach(cb => cb.checked = trangThai);
-            capNhatGiaoDienChipSize();
-            capNhatThongTinChuanBiThem();
-        }
-
-        function capNhatGiaoDienChipMau() {
-            const cbsMau = document.querySelectorAll('.simplain-cb-mau');
-            let dem = 0;
-            cbsMau.forEach(cb => {
-                const label = cb.closest('.simplain-chip-mau');
-                if (cb.checked) {
-                    dem++;
-                    if (label) {
-                        label.classList.add('bg-blue-50', 'border-blue-500', 'text-blue-800', 'ring-2', 'ring-blue-200');
-                        label.classList.remove('bg-white', 'border-slate-200');
-                    }
-                } else {
-                    if (label) {
-                        label.classList.remove('bg-blue-50', 'border-blue-500', 'text-blue-800', 'ring-2', 'ring-blue-200');
-                        label.classList.add('bg-white', 'border-slate-200');
-                    }
-                }
-            });
-            const demEl = document.getElementById('simplainDemMau');
-            if (demEl) demEl.innerText = dem + ' đã chọn';
-        }
-
-        function capNhatGiaoDienChipSize() {
-            const cbsSize = document.querySelectorAll('.simplain-cb-size');
-            let dem = 0;
-            cbsSize.forEach(cb => {
-                const label = cb.closest('.simplain-chip-size');
-                if (cb.checked) {
-                    dem++;
-                    if (label) {
-                        label.classList.add('bg-indigo-50', 'border-indigo-500', 'text-indigo-800', 'ring-2', 'ring-indigo-200');
-                        label.classList.remove('bg-white', 'border-slate-200');
-                    }
-                } else {
-                    if (label) {
-                        label.classList.remove('bg-indigo-50', 'border-indigo-500', 'text-indigo-800', 'ring-2', 'ring-indigo-200');
-                        label.classList.add('bg-white', 'border-slate-200');
-                    }
-                }
-            });
-            const demEl = document.getElementById('simplainDemSize');
-            if (demEl) demEl.innerText = dem + ' đã chọn';
         }
 
         function capNhatThongTinChuanBiThem() {
-            const cbsMau = document.querySelectorAll('.simplain-cb-mau:checked');
-            const cbsSize = document.querySelectorAll('.simplain-cb-size:checked');
-            const demMau = cbsMau.length;
-            const demSize = cbsSize.length;
-            const tongSo = demMau * demSize;
-
-            const badge = document.getElementById('simplainBadgePreview');
+            const { selectedGroups, multiGroups, fixedGroups, missingRequired, totalCombos } = phanTichLuaChonMatrix();
+            const existingCount = danhSachDongMatrix.length;
             const moTa = document.getElementById('simplainMoTaPreview');
+            const labelNext = document.getElementById('labelBtnTiepTucMatrix');
 
-            if (badge) {
-                if (tongSo > 0) {
-                    badge.innerText = `${tongSo} biến thể sẵn sàng`;
-                    badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
-                } else {
-                    badge.innerText = '0 biến thể sẵn sàng';
-                    badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200';
-                }
+            if (labelNext) {
+                if (totalCombos > 0) labelNext.textContent = existingCount > 0 ? `Tiếp tục (${totalCombos} biến thể) →` : `Tiếp tục: Tạo ${totalCombos} biến thể →`;
+                else if (existingCount > 0) labelNext.textContent = `Tiếp tục (${existingCount} biến thể) →`;
+                else labelNext.textContent = 'Tiếp tục →';
             }
 
-            if (moTa) {
-                if (demMau > 0 && demSize > 0) {
-                    moTa.innerText = `Đã chọn ${demMau} màu × ${demSize} kích thước (${tongSo} biến thể). Bấm nút "Thêm vào bảng" bên cạnh để tạo danh sách bên dưới.`;
-                } else if (demMau > 0) {
-                    moTa.innerText = `Đã chọn ${demMau} màu sắc. Vui lòng chọn thêm ít nhất 1 Kích thước (Size) ở Phân loại 2.`;
-                } else if (demSize > 0) {
-                    moTa.innerText = `Đã chọn ${demSize} kích thước. Vui lòng chọn thêm ít nhất 1 Màu sắc ở Phân loại 1.`;
-                } else {
-                    moTa.innerText = 'Chọn Màu & Size ở trên rồi bấm nút bên cạnh để thêm vào bảng biến thể bên dưới.';
-                }
+            if (!moTa) return;
+            moTa.className = 'text-xs text-slate-500';
+            if (matrixCurrentStep === 'product') {
+                moTa.textContent = 'Chọn 1 sản phẩm gốc rồi bấm Tiếp tục.';
+                return;
+            }
+            if (matrixCurrentStep === 'review') {
+                moTa.textContent = `Đang rà soát ${existingCount} biến thể trước khi lưu.`;
+                return;
+            }
+            if (selectedGroups.length === 0) {
+                moTa.textContent = existingCount > 0
+                    ? `Đang có ${existingCount} dòng tự thêm ở bảng. Chọn thuộc tính hoặc bấm Tiếp tục.`
+                    : 'Chọn giá trị ở các thuộc tính rồi bấm Tiếp tục.';
+                return;
+            }
+
+            const multiText = multiGroups.length > 0
+                ? `${multiGroups.map(g => `${g.items.length} ${g.label}`).join(' × ')} = ${totalCombos} biến thể`
+                : '1 biến thể';
+            const fixedText = fixedGroups.length > 0
+                ? ` · Cố định: ${fixedGroups.map(g => `${g.label} (${g.items[0].label})`).join(', ')}`
+                : '';
+            const syncNote = existingCount > 0 ? ' (giữ nguyên giá/tồn của các dòng đã nhập)' : '';
+
+            if (totalCombos > MATRIX_MAX_ROWS) {
+                moTa.className = 'text-xs font-semibold text-red-600';
+                moTa.textContent = `${multiText}${fixedText} — Vượt giới hạn ${MATRIX_MAX_ROWS} biến thể/lượt.`;
+            } else if (missingRequired.length > 0) {
+                moTa.textContent = `${multiText}${fixedText} · Còn thiếu: ${missingRequired.map(g => g.label).join(', ')}.`;
+            } else {
+                moTa.textContent = `${multiText}${fixedText}${syncNote}.`;
             }
         }
 
@@ -2783,7 +3052,7 @@
             const selectSP = document.getElementById('simplainSelectSP');
             const optSP = selectSP ? selectSP.options[selectSP.selectedIndex] : null;
             const maSpId = optSP ? optSP.value : '';
-            const maSp = optSP ? (optSP.getAttribute('data-masp') || 'SP' + maSpId) : 'SP';
+            const maSp = optSP ? (optSP.getAttribute('data-masp') || (maSpId ? 'SP' + maSpId : '')) : '';
             const tenSp = optSP ? (optSP.getAttribute('data-tensp') || optSP.text || '') : '';
             const giaCoBan = optSP ? (optSP.getAttribute('data-giacoban') || '') : '';
             return { maSpId, maSp, tenSp, giaCoBan };
@@ -2822,155 +3091,253 @@
                     if (inputBarcode) inputBarcode.value = generated.barcode;
                 }
             } catch (error) {
-                // The service validates the same identity on save; preview failures do not block editing.
+                // Backend validates SKU & barcode uniqueness on save.
             }
         }
 
-        // Người dùng chủ động bấm nút: "Thêm vào bảng"
+        async function chayTheoLo(tasks, concurrency = 4) {
+            for (let i = 0; i < tasks.length; i += concurrency) {
+                await Promise.all(tasks.slice(i, i + concurrency).map(run => run()));
+            }
+        }
+
+        function khoaToHopDongMatrix(item) {
+            const optionKey = DANH_SACH_THUOC_TINH_MATRIX
+                .map(attr => `${attr.code}:${item.giaTriThuocTinhOptionIds?.[attr.code] || ''}`)
+                .join('|');
+            return `${item.maSanPhamId}_${optionKey}`;
+        }
+
+        function layDanhSachChiSoTrungMatrix() {
+            const seen = new Map();
+            const duplicates = new Set();
+            danhSachDongMatrix.forEach((item, index) => {
+                const key = khoaToHopDongMatrix(item);
+                if (seen.has(key)) {
+                    duplicates.add(seen.get(key));
+                    duplicates.add(index);
+                } else {
+                    seen.set(key, index);
+                }
+            });
+            return duplicates;
+        }
+
+        function capNhatHighlightTrungMatrix() {
+            const duplicateIndices = layDanhSachChiSoTrungMatrix();
+            danhSachDongMatrix.forEach((item, index) => {
+                document.getElementById(`simplainRow-${item.uid}`)
+                    ?.classList.toggle('sku-matrix-row-duplicate', duplicateIndices.has(index));
+            });
+            return duplicateIndices;
+        }
+
+        function tichDescartesMatrix(selectedGroups) {
+            if (!selectedGroups || selectedGroups.length === 0) return [];
+            return selectedGroups.reduce((acc, group) => {
+                const next = [];
+                acc.forEach(prefix => {
+                    group.items.forEach(item => {
+                        next.push([...prefix, { code: group.code, item }]);
+                    });
+                });
+                return next;
+            }, [ [] ]);
+        }
+
+        function dongBoTruongLegacyTuOptions(item) {
+            const colorAttr = DANH_SACH_THUOC_TINH_MATRIX.find(a => a.code === 'mauSac');
+            const sizeAttr = DANH_SACH_THUOC_TINH_MATRIX.find(a => a.code === 'kichThuoc');
+            const colorOpt = colorAttr?.options.find(o => Number(o.id) === Number(item.giaTriThuocTinhOptionIds?.mauSac));
+            const sizeOpt = sizeAttr?.options.find(o => Number(o.id) === Number(item.giaTriThuocTinhOptionIds?.kichThuoc));
+            item.maMauSacId = colorOpt?.legacyId || null;
+            item.tenMau = colorOpt?.label || '';
+            item.maMau = colorOpt?.hex || '#cbd5e1';
+            item.maKichThuocId = sizeOpt?.legacyId || null;
+            item.maKichThuoc = sizeOpt?.label || '';
+            item.tenKichThuoc = sizeOpt?.label || '';
+        }
+
         async function simplainThemBienTheVaoBang() {
             damBaoDanhMucDuLieu();
+            anLoiMatrix();
             const spInfo = layThongTinSanPhamHienTai();
             const maSpId = spInfo.maSpId;
-            const maSp = spInfo.maSp;
-            const tenSp = spInfo.tenSp;
-            const giaCoBan = spInfo.giaCoBan;
 
             if (!maSpId) {
-                alert('Vui lòng chọn Sản phẩm gốc ở phần đầu form trước!');
-                const selectSP = document.getElementById('simplainSelectSP');
-                if (selectSP) selectSP.focus();
+                diDenBuocMatrix('product');
+                hienLoiMatrix('Vui lòng chọn Sản phẩm gốc trước khi tiếp tục.');
                 return;
             }
 
-            const cbsMauChecked = Array.from(document.querySelectorAll('.simplain-cb-mau:checked'));
-            const cbsSizeChecked = Array.from(document.querySelectorAll('.simplain-cb-size:checked'));
+            const { selectedGroups, multiGroups, missingRequired, totalCombos } = phanTichLuaChonMatrix();
 
-            if (cbsMauChecked.length === 0) {
-                alert('Vui lòng chọn ít nhất 1 Màu sắc ở Phân loại 1!');
+            if (selectedGroups.length === 0) {
+                if (danhSachDongMatrix.some(it => it.isManual && String(it.maSanPhamId) === String(maSpId))) {
+                    renderBangMatrix();
+                    diDenBuocMatrix('review');
+                    return;
+                }
+                hienLoiMatrix('Vui lòng chọn ít nhất 1 giá trị cho các thuộc tính bắt buộc.');
                 return;
             }
 
-            if (cbsSizeChecked.length === 0) {
-                alert('Vui lòng chọn ít nhất 1 Kích thước (Size) ở Phân loại 2!');
+            if (missingRequired.length > 0) {
+                hienLoiMatrix(`Vui lòng chọn ít nhất 1 giá trị cho: ${missingRequired.map(g => g.label).join(', ')}.`);
+                return;
+            }
+            if (multiGroups.length > MATRIX_MAX_MULTI_ATTRS) {
+                hienLoiMatrix(`Chỉ được chọn nhiều giá trị ở tối đa ${MATRIX_MAX_MULTI_ATTRS} thuộc tính.`);
+                return;
+            }
+            if (totalCombos > MATRIX_MAX_ROWS) {
+                hienLoiMatrix(`Số tổ hợp (${totalCombos}) vượt giới hạn tối đa ${MATRIX_MAX_ROWS} biến thể mỗi lượt. Hãy bỏ bớt giá trị.`);
                 return;
             }
 
-            const giaBanChung = document.getElementById('simplainGiaBanChung').value || giaCoBan || '250000';
-            const giaGocChung = document.getElementById('simplainGiaGocChung').value || giaBanChung || '300000';
-            const tonKhoChung = document.getElementById('simplainTonKhoChung').value || '50';
+            const giaBanVal = document.getElementById('simplainGiaBanChung')?.value || '';
+            const giaGocVal = document.getElementById('simplainGiaGocChung')?.value || '';
+            const tonKhoVal = document.getElementById('simplainTonKhoChung')?.value || '0';
+            const giaBanChung = giaBanVal || (Number(spInfo.giaCoBan) > 0 ? String(spInfo.giaCoBan) : '');
+            const giaGocChung = giaGocVal || '0';
+            const tonKhoChung = tonKhoVal !== '' ? tonKhoVal : '0';
 
-            let demThemMoi = 0;
-            let demDaCo = 0;
-            const previewRequests = [];
+            const combos = tichDescartesMatrix(selectedGroups);
+            const nextRows = [];
+            const previewTasks = [];
+            const usedUids = new Set();
 
-            for (const cbMau of cbsMauChecked) {
-                const mauId = Number(cbMau.value);
-                const tenMau = cbMau.getAttribute('data-tenmau') || '';
-                const maMau = cbMau.getAttribute('data-mamau') || '#000000';
+            combos.forEach(parts => {
+                const optionMap = taoMapGiaTriOptionRong();
+                parts.forEach(part => { optionMap[part.code] = part.item.id; });
 
-                for (const cbSize of cbsSizeChecked) {
-                    const sizeId = Number(cbSize.value);
-                    const maSize = cbSize.getAttribute('data-masize') || '';
-                    const tenSize = cbSize.getAttribute('data-tensize') || '';
+                const existing = danhSachDongMatrix.find(item =>
+                    !usedUids.has(item.uid) &&
+                    Number(item.maSanPhamId) === Number(maSpId) &&
+                    cungLuaChonThuocTinh(item.giaTriThuocTinhOptionIds, optionMap)
+                );
+                if (existing) {
+                    usedUids.add(existing.uid);
+                    nextRows.push(existing);
+                    return;
+                }
 
-                    const capKey = `${maSpId}_${mauId}_${sizeId}`;
+                const newItem = {
+                    uid: nextRowId++,
+                    maSanPhamId: Number(maSpId),
+                    maSanPham: spInfo.maSp,
+                    tenSanPham: spInfo.tenSp || ('SP #' + maSpId),
+                    maSku: '',
+                    maVachBarcode: '',
+                    giaBan: giaBanChung,
+                    giaGoc: giaGocChung,
+                    soLuong: tonKhoChung,
+                    giaTriThuocTinhOptionIds: optionMap,
+                    kichHoat: true,
+                    isManual: false
+                };
+                dongBoTruongLegacyTuOptions(newItem);
+                nextRows.push(newItem);
+                previewTasks.push(() => capNhatMaTuDongChoDong(newItem));
+            });
 
-                    // Khi người dùng bấm nút "Thêm vào bảng", gỡ bỏ cờ đã xóa nếu có (cho phép thêm lại chủ động)
-                    tapHopCapDaXoaThuCong.delete(capKey);
+            danhSachDongMatrix.forEach(item => {
+                if (item.isManual && Number(item.maSanPhamId) === Number(maSpId) && !usedUids.has(item.uid)) {
+                    nextRows.push(item);
+                }
+            });
 
-                    // Skip only an exact product + selected catalog-value match.
-                    const daCo = danhSachDongMatrix.some(item =>
-                        Number(item.maSanPhamId) === Number(maSpId) &&
-                        Number(item.maMauSacId) === mauId &&
-                        Number(item.maKichThuocId) === sizeId &&
-                        cungLuaChonThuocTinh(item.giaTriThuocTinhOptionIds, taoMapGiaTriOptionRong())
-                    );
+            if (nextRows.length > MATRIX_MAX_ROWS) {
+                hienLoiMatrix(`Tổng số dòng (${nextRows.length}) vượt quá giới hạn ${MATRIX_MAX_ROWS} biến thể mỗi lượt.`);
+                return;
+            }
 
-                    if (!daCo) {
-                        const newItem = {
-                            uid: nextRowId++,
-                            maSanPhamId: Number(maSpId),
-                            maSanPham: maSp,
-                            tenSanPham: tenSp || ('SP #' + maSpId),
-                            maMauSacId: mauId,
-                            tenMau: tenMau,
-                            maMau: maMau,
-                            maKichThuocId: sizeId,
-                            maKichThuoc: maSize,
-                            tenKichThuoc: tenSize,
-                            maSku: '',
-                            maVachBarcode: '',
-                            giaBan: giaBanChung,
-                            giaGoc: giaGocChung,
-                            soLuong: tonKhoChung,
-                            giaTriThuocTinhOptionIds: taoMapGiaTriOptionRong(),
-                            kichHoat: true,
-                            tuThemThuCong: false
-                        };
-                        danhSachDongMatrix.push(newItem);
-                        previewRequests.push(capNhatMaTuDongChoDong(newItem));
-                        demThemMoi++;
-                    } else {
-                        demDaCo++;
-                    }
+            danhSachDongMatrix = nextRows;
+            if (matrixEditingRowUid && !danhSachDongMatrix.some(it => it.uid === matrixEditingRowUid)) {
+                matrixEditingRowUid = null;
+            }
+            renderBangMatrix();
+            diDenBuocMatrix('review');
+            await chayTheoLo(previewTasks, 4);
+        }
+
+        function datLaiFormPhanLoai() {
+            document.querySelectorAll('#modalThemNhanhSimplain input[data-matrix-option]').forEach(cb => cb.checked = false);
+            capNhatThongTinChuanBiThem();
+        }
+
+        function layThuocTinhChungMatrix() {
+            if (danhSachDongMatrix.length <= 1) return [];
+            const shared = [];
+            let hasVaryingAttr = false;
+
+            DANH_SACH_THUOC_TINH_MATRIX.forEach(attr => {
+                const firstVal = danhSachDongMatrix[0].giaTriThuocTinhOptionIds?.[attr.code];
+                const allSame = danhSachDongMatrix.every(it =>
+                    String(it.giaTriThuocTinhOptionIds?.[attr.code] || '') === String(firstVal || '')
+                );
+                if (!allSame) {
+                    hasVaryingAttr = true;
+                    return;
+                }
+                if (firstVal) {
+                    const opt = attr.options.find(o => String(o.id) === String(firstVal));
+                    if (opt) shared.push({ attr, option: opt });
+                }
+            });
+
+            return hasVaryingAttr ? shared : [];
+        }
+
+        function taoPillThuocTinhMatrix(attr, opt, showAttrPrefix) {
+            const swatchHtml = maHexHopLe(opt.hex)
+                ? `<span class="w-2.5 h-2.5 rounded-full border border-black/20 flex-shrink-0" style="background-color:${escapeHtml(opt.hex)}"></span>`
+                : '';
+            const prefix = showAttrPrefix
+                ? `<span class="text-slate-500 font-medium">${escapeHtml(attr.label)}:</span>`
+                : '';
+            return `<span class="sku-matrix-pill">${swatchHtml}${prefix}<span>${escapeHtml(opt.label)}</span></span>`;
+        }
+
+        function renderBangMatrix() {
+            damBaoDanhMucDuLieu();
+            const sharedBar = document.getElementById('simplainMatrixSharedAttrs');
+            const thead = document.getElementById('simplainMatrixHead');
+            const tbody = document.getElementById('simplainMatrixBody');
+            if (!tbody) return;
+
+            const sharedAttrs = layThuocTinhChungMatrix();
+            const sharedCodes = new Set(sharedAttrs.map(item => item.attr.code));
+            if (sharedBar) {
+                if (sharedAttrs.length > 0) {
+                    sharedBar.hidden = false;
+                    sharedBar.innerHTML = `<span class="text-[11px] font-bold text-slate-600">Thuộc tính chung:</span>` +
+                        sharedAttrs.map(({ attr, option }) => taoPillThuocTinhMatrix(attr, option, true)).join('');
+                } else {
+                    sharedBar.hidden = true;
+                    sharedBar.innerHTML = '';
                 }
             }
 
-            renderBangMatrix();
-            await Promise.all(previewRequests);
-
-            if (demThemMoi > 0) {
-                // Sau khi thêm vào bảng thành công, đặt lại các chip chọn ở form
-                datLaiFormPhanLoai();
-
-                // Cuộn mượt đến bảng
-                const tbl = document.getElementById('simplainMatrixBody');
-                if (tbl) tbl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-            } else if (demDaCo > 0) {
-                alert('Tất cả các biến thể phân loại đã chọn của sản phẩm này hiện đã có trong bảng!');
+            if (thead) {
+                thead.innerHTML = `
+                    <tr>
+                        <th class="px-3 py-2.5 min-w-[215px]">Phân loại</th>
+                        <th class="px-3 py-2.5 w-[215px]">Mã SKU &amp; Barcode</th>
+                        <th class="px-2.5 py-2.5 w-[120px]">Giá bán (đ) <span class="text-red-500">*</span></th>
+                        <th class="px-2.5 py-2.5 w-[110px]">Giá gốc (đ)</th>
+                        <th class="px-2.5 py-2.5 w-[82px]">Tồn kho <span class="text-red-500">*</span></th>
+                        <th class="px-2 py-2.5 w-[46px] text-center">Bán</th>
+                        <th class="px-2 py-2.5 w-[44px] text-center">Xóa</th>
+                    </tr>
+                `;
             }
-        }
-
-        // Đặt lại các chip chọn ở form Màu và Size về trạng thái ban đầu (0 đã chọn)
-        function datLaiFormPhanLoai() {
-            const cbsMau = document.querySelectorAll('.simplain-cb-mau');
-            cbsMau.forEach(cb => cb.checked = false);
-            const cbsSize = document.querySelectorAll('.simplain-cb-size');
-            cbsSize.forEach(cb => cb.checked = false);
-            capNhatGiaoDienChipMau();
-            capNhatGiaoDienChipSize();
-            capNhatThongTinChuanBiThem();
-        }
-
-        // Đồng bộ bỏ chọn chip Màu và Size khi người dùng xóa dòng tương ứng ở bảng
-        function dongBoBoChonChipTheoDongDaXoa(mauId, sizeId) {
-            const spInfo = layThongTinSanPhamHienTai();
-            const conMau = danhSachDongMatrix.some(it => Number(it.maSanPhamId) === Number(spInfo.maSpId) && Number(it.maMauSacId) === Number(mauId));
-            if (!conMau) {
-                const cbMau = document.querySelector(`.simplain-cb-mau[value="${mauId}"]`);
-                if (cbMau) cbMau.checked = false;
-            }
-            const conSize = danhSachDongMatrix.some(it => Number(it.maSanPhamId) === Number(spInfo.maSpId) && Number(it.maKichThuocId) === Number(sizeId));
-            if (!conSize) {
-                const cbSize = document.querySelector(`.simplain-cb-size[value="${sizeId}"]`);
-                if (cbSize) cbSize.checked = false;
-            }
-            capNhatGiaoDienChipMau();
-            capNhatGiaoDienChipSize();
-            capNhatThongTinChuanBiThem();
-        }
-
-        // Render toàn bộ bảng từ mảng `danhSachDongMatrix`
-        function renderBangMatrix() {
-            damBaoDanhMucDuLieu();
-            const tbody = document.getElementById('simplainMatrixBody');
-            const spInfo = layThongTinSanPhamHienTai();
 
             if (danhSachDongMatrix.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="${10 + DANH_SACH_THUOC_TINH.length}" class="px-4 py-8 text-center text-slate-400 italic">
-                            ${!spInfo.maSpId ? 'Vui lòng chọn Sản phẩm gốc ở trên.' : 'Chưa có biến thể nào trong bảng. Chọn Màu sắc &amp; Size ở trên rồi bấm nút "Thêm vào bảng" hoặc "+ Thêm 1 dòng phân loại" bên dưới.'}
+                        <td colspan="7" class="px-4 py-8 text-center text-slate-400 italic">
+                            Chưa có biến thể nào. Bấm "Sửa thuộc tính" hoặc "Thêm 1 dòng" để tạo biến thể.
                         </td>
                     </tr>
                 `;
@@ -2978,153 +3345,149 @@
                 return;
             }
 
+            const duplicateIndices = layDanhSachChiSoTrungMatrix();
             let html = '';
-            danhSachDongMatrix.forEach(item => {
-                // Tạo dropdown chọn Sản phẩm cho dòng này
-                let optSpHtml = '';
-                DANH_SACH_SAN_PHAM.forEach(s => {
-                    const selected = Number(s.id) === Number(item.maSanPhamId) ? 'selected' : '';
-                    optSpHtml += `<option value="${s.id}" data-masp="${s.maSp}" data-tensp="${s.tenSp}" ${selected}>${s.maSp} - ${s.tenSp}</option>`;
+            danhSachDongMatrix.forEach((item, index) => {
+                const isEditing = matrixEditingRowUid === item.uid;
+                const rowPills = [];
+                DANH_SACH_THUOC_TINH_MATRIX.forEach(attr => {
+                    if (sharedCodes.has(attr.code)) return;
+                    const selectedId = item.giaTriThuocTinhOptionIds?.[attr.code];
+                    if (!selectedId) return;
+                    const opt = attr.options.find(o => String(o.id) === String(selectedId));
+                    if (opt) rowPills.push(taoPillThuocTinhMatrix(attr, opt, !attr.required));
                 });
 
-                // Tạo dropdown chọn Màu sắc cho dòng này
-                let optMauHtml = '';
-                DANH_SACH_MAU_SAC.forEach(m => {
-                    const selected = Number(m.id) === Number(item.maMauSacId) ? 'selected' : '';
-                    optMauHtml += `<option value="${m.id}" data-tenmau="${m.tenMau}" data-mamau="${m.maMau}" ${selected}>${m.tenMau}</option>`;
-                });
+                const pillsHtml = rowPills.length > 0
+                    ? rowPills.join('')
+                    : `<span class="text-[11px] text-amber-700 font-semibold">Chưa đủ thuộc tính bắt buộc</span>`;
 
-                // Tạo dropdown chọn Kích thước cho dòng này
-                let optSizeHtml = '';
-                DANH_SACH_KICH_THUOC.forEach(k => {
-                    const selected = Number(k.id) === Number(item.maKichThuocId) ? 'selected' : '';
-                    optSizeHtml += `<option value="${k.id}" data-masize="${k.maKichThuoc}" data-tensize="${k.tenKichThuoc}" ${selected}>${k.maKichThuoc}</option>`;
-                });
+                const activation = SkuActivationState.editState(item.soLuong, item.kichHoat !== false);
+                const rowClass = duplicateIndices.has(index) ? 'sku-matrix-row-duplicate' : 'hover:bg-blue-50/30';
 
-                let customAttributeCells = '';
-                DANH_SACH_THUOC_TINH.forEach(attribute => {
-                    const selectedId = item.giaTriThuocTinhOptionIds?.[attribute.code];
-                    let optionsHtml = '<option value="">-- Không chọn --</option>';
-                    attribute.options.forEach(option => {
-                        const selected = String(option.id) === String(selectedId ?? '') ? 'selected' : '';
-                        optionsHtml += `<option value="${option.id}" ${selected}>${escapeHtml(option.label)}</option>`;
-                    });
-                    customAttributeCells += `
-                        <td class="px-2.5 py-2 min-w-[150px]">
-                            <select onchange="simplainDoiGiaTriThuocTinh(${item.uid}, '${attribute.code}', this.value)"
-                                    aria-label="${escapeHtml(attribute.label)}"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:border-blue-600 outline-none">
-                                ${optionsHtml}
-                            </select>
-                        </td>
-                    `;
-                });
-
-                // Tìm mã màu hex hiện tại
-                const mauHienTai = DANH_SACH_MAU_SAC.find(m => Number(m.id) === Number(item.maMauSacId));
-                const colorHex = mauHienTai ? mauHienTai.maMau : (item.maMau || '#000000');
                 html += `
-                    <tr id="simplainRow-${item.uid}" class="hover:bg-blue-50/30 transition border-b border-slate-100">
-                        <!-- CỘT 0: Sản phẩm gốc (Chỉnh sửa trực tiếp qua Select Dropdown) -->
-                        <td class="px-2.5 py-2 min-w-[170px] max-w-[220px]">
-                            <select onchange="simplainDoiSanPhamDong(${item.uid}, this.value)"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-xs text-slate-900 focus:border-blue-600 focus:ring-1 focus:ring-blue-100 outline-none transition cursor-pointer truncate">
-                                ${optSpHtml}
-                            </select>
-                        </td>
-
-                        <!-- CỘT 1: Màu sắc (Chỉnh sửa trực tiếp qua Select Dropdown) -->
-                        <td class="px-2.5 py-2">
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-3.5 h-3.5 rounded-full border border-black/20 flex-shrink-0 shadow-2xs"
-                                      id="simplainDotMau-${item.uid}"
-                                      style="background-color: ${colorHex}"></span>
-                                <select onchange="simplainDoiMauDong(${item.uid}, this.value)"
-                                        class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold focus:border-blue-600 focus:ring-1 focus:ring-blue-100 outline-none transition cursor-pointer">
-                                    ${optMauHtml}
-                                </select>
+                    <tr id="simplainRow-${item.uid}" class="${rowClass} transition border-b border-slate-100">
+                        <td class="px-3 py-2 align-top">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="sku-matrix-variant-pills min-w-0">${pillsHtml}</div>
+                                <button type="button"
+                                        onclick="simplainToggleSuaThuocTinhDong(${item.uid})"
+                                        aria-expanded="${isEditing ? 'true' : 'false'}"
+                                        aria-controls="simplainRowEditor-${item.uid}"
+                                        class="text-[11px] font-bold px-2 py-0.5 rounded-md border flex-shrink-0 cursor-pointer transition ${isEditing ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-slate-200 bg-white text-slate-600 hover:border-blue-400 hover:text-blue-600'}">
+                                    ${isEditing ? 'Đóng' : 'Sửa'}
+                                </button>
                             </div>
                         </td>
 
-                        <!-- CỘT 2: Kích thước / Size (Chỉnh sửa trực tiếp qua Select Dropdown) -->
-                        <td class="px-2.5 py-2">
-                            <select onchange="simplainDoiSizeDong(${item.uid}, this.value)"
-                                    class="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white font-mono font-bold text-xs text-blue-700 focus:border-blue-600 focus:ring-1 focus:ring-blue-100 outline-none transition cursor-pointer">
-                                ${optSizeHtml}
-                            </select>
-                    </td>
-
-                    ${customAttributeCells}
-
-                        <!-- CỘT 3: Mã SKU (Tự sinh theo Màu + Size mới, chỉnh sửa trực tiếp) -->
-                        <td class="px-2.5 py-2">
-                            <input type="text"
-                                   id="simplainSku-${item.uid}"
-                                   value="${item.maSku || ''}"
-                                   oninput="simplainCapNhatTruong(${item.uid}, 'maSku', this.value)"
-                                   placeholder="Mã SKU..."
-                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs uppercase focus:border-blue-600 outline-none bg-slate-50/60 focus:bg-white transition">
+                        <td class="px-2.5 py-2 align-top">
+                            <div class="space-y-1.5">
+                                <input type="text"
+                                       id="simplainSku-${item.uid}"
+                                       value="${escapeHtml(item.maSku || '')}"
+                                       oninput="simplainCapNhatTruong(${item.uid}, 'maSku', this.value)"
+                                       placeholder="SKU tự sinh..."
+                                       aria-label="Mã SKU"
+                                       class="w-full px-2.5 py-1 rounded-lg border border-slate-200 font-mono text-xs uppercase focus:border-blue-600 outline-none bg-slate-50/60 focus:bg-white transition">
+                                <input type="text"
+                                       id="simplainBarcode-${item.uid}"
+                                       value="${escapeHtml(item.maVachBarcode || '')}"
+                                       oninput="simplainCapNhatTruong(${item.uid}, 'maVachBarcode', this.value)"
+                                       placeholder="Barcode tự sinh..."
+                                       aria-label="Barcode"
+                                       class="w-full px-2.5 py-1 rounded-lg border border-slate-200 font-mono text-[11px] uppercase text-slate-600 focus:border-blue-600 outline-none bg-slate-50/60 focus:bg-white transition">
+                            </div>
                         </td>
 
-                        <!-- CỘT 4: Mã Barcode (Tự sinh theo SKU mới, chỉnh sửa trực tiếp) -->
-                        <td class="px-2.5 py-2">
-                            <input type="text"
-                                   id="simplainBarcode-${item.uid}"
-                                   value="${item.maVachBarcode || ''}"
-                                   oninput="simplainCapNhatTruong(${item.uid}, 'maVachBarcode', this.value)"
-                                   placeholder="Barcode..."
-                                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 font-mono text-xs uppercase focus:border-blue-600 outline-none bg-slate-50/60 focus:bg-white transition">
-                        </td>
-
-                        <!-- CỘT 5: Giá bán (Chỉnh sửa trực tiếp) -->
-                        <td class="px-2.5 py-2">
+                        <td class="px-2 py-2 align-top">
                             <input type="number"
                                    id="simplainGiaBan-${item.uid}"
-                                   value="${item.giaBan !== undefined ? item.giaBan : ''}"
-                                   min="0" step="1000"
+                                   value="${escapeHtml(item.giaBan !== undefined && item.giaBan !== null ? item.giaBan : '')}"
+                                   min="1000" step="1000" placeholder="Bắt buộc"
+                                   aria-label="Giá bán"
                                    oninput="simplainCapNhatTruong(${item.uid}, 'giaBan', this.value)"
                                    class="w-full px-2 py-1.5 rounded-lg border border-slate-200 font-mono text-xs text-right focus:border-blue-600 outline-none transition font-semibold text-slate-900">
                         </td>
 
-                        <!-- CỘT 6: Giá gốc (Chỉnh sửa trực tiếp) -->
-                        <td class="px-2.5 py-2">
+                        <td class="px-2 py-2 align-top">
                             <input type="number"
                                    id="simplainGiaGoc-${item.uid}"
-                                   value="${item.giaGoc !== undefined ? item.giaGoc : ''}"
+                                   value="${escapeHtml(item.giaGoc !== undefined && item.giaGoc !== null ? item.giaGoc : '0')}"
                                    min="0" step="1000"
+                                   aria-label="Giá gốc"
                                    oninput="simplainCapNhatTruong(${item.uid}, 'giaGoc', this.value)"
                                    class="w-full px-2 py-1.5 rounded-lg border border-slate-200 font-mono text-xs text-right focus:border-blue-600 outline-none transition text-slate-500">
                         </td>
 
-                        <!-- CỘT 7: Tồn kho (Chỉnh sửa trực tiếp) -->
-                        <td class="px-2.5 py-2">
+                        <td class="px-2 py-2 align-top">
                             <input type="number"
                                    id="simplainSoLuong-${item.uid}"
-                                   value="${item.soLuong !== undefined ? item.soLuong : ''}"
+                                   value="${escapeHtml(item.soLuong !== undefined && item.soLuong !== null ? item.soLuong : '0')}"
                                    min="0" step="1"
-                                   oninput="simplainCapNhatTruong(${item.uid}, 'soLuong', this.value)"
-                                   class="w-full px-2 py-1.5 rounded-lg border border-slate-200 font-mono font-black text-xs text-center focus:border-blue-600 outline-none transition">
+                                   aria-label="Tồn kho"
+                                   oninput="simplainCapNhatTonKho(${item.uid}, this.value)"
+                                   class="w-full px-2 py-1.5 rounded-lg border border-slate-200 font-mono font-bold text-xs text-center focus:border-blue-600 outline-none transition">
                         </td>
 
-                        <!-- CỘT 8: Kích hoạt mở bán -->
-                        <td class="px-2 py-2 text-center">
+                        <td class="px-2 py-2.5 text-center align-top">
                             <input type="checkbox"
-                                   ${item.kichHoat !== false ? 'checked' : ''}
+                                   id="simplainKichHoat-${item.uid}"
+                                   ${activation.checked ? 'checked' : ''}
+                                   ${activation.disabled ? 'disabled title="Tồn kho = 0 nên tạm ngưng mở bán"' : ''}
+                                   aria-label="Mở bán"
                                    onchange="simplainCapNhatTruong(${item.uid}, 'kichHoat', this.checked)"
-                                   class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                   class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50">
                         </td>
 
-                        <!-- CỘT 9: Nút Xóa dòng -->
-                        <td class="px-2 py-2 text-center">
+                        <td class="px-2 py-2 text-center align-top">
                             <button type="button"
                                     onclick="simplainXoaDong(${item.uid})"
-                                    title="Xóa biến thể này khỏi bảng"
+                                    title="Xóa biến thể này"
+                                    aria-label="Xóa biến thể này"
                                     class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition cursor-pointer mx-auto">
                                 <i class="fa-solid fa-trash-can text-xs"></i>
                             </button>
                         </td>
                     </tr>
                 `;
+
+                if (isEditing) {
+                    const attrSelectsHtml = DANH_SACH_THUOC_TINH_MATRIX.map(attr => {
+                        const selectedId = item.giaTriThuocTinhOptionIds?.[attr.code];
+                        let optionsHtml = attr.required ? '' : '<option value="">-- Không chọn --</option>';
+                        attr.options.forEach(option => {
+                            const selected = String(option.id) === String(selectedId ?? '') ? 'selected' : '';
+                            optionsHtml += `<option value="${option.id}" ${selected}>${escapeHtml(option.label)}</option>`;
+                        });
+                        return `
+                            <label class="block min-w-0">
+                                <span class="block text-[10px] font-bold text-slate-600 mb-1 truncate">${escapeHtml(attr.label)}${attr.required ? ' *' : ''}</span>
+                                <select onchange="simplainDoiThuocTinhDong(${item.uid}, '${escapeHtml(attr.code)}', this.value)"
+                                        class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold focus:border-blue-600 outline-none cursor-pointer">
+                                    ${optionsHtml}
+                                </select>
+                            </label>
+                        `;
+                    }).join('');
+
+                    html += `
+                        <tr id="simplainRowEditor-${item.uid}" class="sku-matrix-row-editor">
+                            <td colspan="7" class="px-3.5 py-3 border-b border-slate-200">
+                                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                    <span class="text-[11px] font-bold text-slate-700">Chỉnh thuộc tính cho biến thể này</span>
+                                    <button type="button"
+                                            onclick="simplainToggleSuaThuocTinhDong(${item.uid})"
+                                            class="text-[11px] font-bold text-blue-600 hover:underline cursor-pointer">
+                                        Xong
+                                    </button>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    ${attrSelectsHtml}
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }
             });
 
             tbody.innerHTML = html;
@@ -3135,96 +3498,34 @@
             const count = danhSachDongMatrix.length;
             const badge = document.getElementById('simplainTongSoBienTheBadge');
             const labelBtn = document.getElementById('labelBtnLuuSimplain');
-            if (badge) badge.innerText = `${count} biến thể`;
-            if (labelBtn) labelBtn.innerText = `Lưu tất cả (${count}) biến thể`;
+            if (badge) badge.textContent = `${count} biến thể`;
+            if (labelBtn) labelBtn.textContent = `Lưu tất cả (${count}) biến thể`;
+            capNhatThongTinChuanBiThem();
         }
 
-        // Xóa một dòng khỏi bảng và GHI NHỚ để KHÔNG bao giờ tự sinh lại khi chọn màu khác
+        function simplainToggleSuaThuocTinhDong(rowId) {
+            matrixEditingRowUid = matrixEditingRowUid === rowId ? null : rowId;
+            renderBangMatrix();
+        }
+
         function simplainXoaDong(rowId) {
             const idx = danhSachDongMatrix.findIndex(item => item.uid === rowId);
-            if (idx !== -1) {
-                const item = danhSachDongMatrix[idx];
-                if (item.maMauSacId && item.maKichThuocId) {
-                    tapHopCapDaXoaThuCong.add(`${item.maSanPhamId}_${item.maMauSacId}_${item.maKichThuocId}`);
-                }
-                danhSachDongMatrix.splice(idx, 1);
-                const tr = document.getElementById(`simplainRow-${rowId}`);
-                if (tr) tr.remove();
-                capNhatBadgeSoLuong();
-
-                // Đồng bộ bỏ chọn chip ở form nếu chip đó vừa bị xóa khỏi bảng VÀ cùng sản phẩm đang chọn
-                const spInfo = layThongTinSanPhamHienTai();
-                if (String(item.maSanPhamId) === String(spInfo.maSpId)) {
-                    dongBoBoChonChipTheoDongDaXoa(item.maMauSacId, item.maKichThuocId);
-                }
-
-                if (danhSachDongMatrix.length === 0) {
-                    datLaiFormPhanLoai();
-                    renderBangMatrix();
-                }
-            }
+            if (idx === -1) return;
+            danhSachDongMatrix.splice(idx, 1);
+            if (matrixEditingRowUid === rowId) matrixEditingRowUid = null;
+            renderBangMatrix();
+            anLoiMatrix();
         }
 
-        // Đổi sản phẩm trực tiếp trên dropdown của dòng
-        function simplainDoiSanPhamDong(rowId, newSpId) {
+        function simplainDoiThuocTinhDong(rowId, attributeCode, valueId) {
             damBaoDanhMucDuLieu();
-            const item = danhSachDongMatrix.find(it => it.uid === rowId);
-            if (!item) return;
-
-            const spObj = DANH_SACH_SAN_PHAM.find(s => Number(s.id) === Number(newSpId));
-            if (spObj) {
-                item.maSanPhamId = Number(newSpId);
-                item.maSanPham = spObj.maSp;
-                item.tenSanPham = spObj.tenSp;
-
-                // Tự sinh lại SKU và Barcode tương ứng theo mã sản phẩm mới của dòng này
-                capNhatMaTuDongChoDong(item);
-            }
-        }
-
-        // Đổi màu trực tiếp trên dropdown của dòng
-        function simplainDoiMauDong(rowId, newMauId) {
-            damBaoDanhMucDuLieu();
-            const item = danhSachDongMatrix.find(it => it.uid === rowId);
-            if (!item) return;
-
-            const mauObj = DANH_SACH_MAU_SAC.find(m => Number(m.id) === Number(newMauId));
-            if (mauObj) {
-                item.maMauSacId = Number(newMauId);
-                item.tenMau = mauObj.tenMau;
-                item.maMau = mauObj.maMau;
-
-                // Cập nhật chấm màu
-                const dot = document.getElementById(`simplainDotMau-${rowId}`);
-                if (dot) dot.style.backgroundColor = mauObj.maMau;
-
-                // Tự sinh lại SKU và Barcode tương ứng theo mã sản phẩm của chính dòng này
-                capNhatMaTuDongChoDong(item);
-            }
-        }
-
-        // Đổi size trực tiếp trên dropdown của dòng
-        function simplainDoiSizeDong(rowId, newSizeId) {
-            damBaoDanhMucDuLieu();
-            const item = danhSachDongMatrix.find(it => it.uid === rowId);
-            if (!item) return;
-
-            const sizeObj = DANH_SACH_KICH_THUOC.find(k => Number(k.id) === Number(newSizeId));
-            if (sizeObj) {
-                item.maKichThuocId = Number(newSizeId);
-                item.maKichThuoc = sizeObj.maKichThuoc;
-                item.tenKichThuoc = sizeObj.tenKichThuoc;
-
-                // Tự sinh lại SKU và Barcode tương ứng theo mã sản phẩm của chính dòng này
-                capNhatMaTuDongChoDong(item);
-            }
-        }
-
-        function simplainDoiGiaTriThuocTinh(rowId, attributeCode, valueId) {
             const item = danhSachDongMatrix.find(it => it.uid === rowId);
             if (!item) return;
             if (!item.giaTriThuocTinhOptionIds) item.giaTriThuocTinhOptionIds = taoMapGiaTriOptionRong();
             item.giaTriThuocTinhOptionIds[attributeCode] = valueId ? Number(valueId) : null;
+            dongBoTruongLegacyTuOptions(item);
+            renderBangMatrix();
+            anLoiMatrix();
             capNhatMaTuDongChoDong(item);
         }
 
@@ -3232,133 +3533,205 @@
             const item = danhSachDongMatrix.find(it => it.uid === rowId);
             if (item) {
                 item[field] = val;
+                anLoiMatrix();
             }
         }
 
-        // Thêm 1 dòng phân loại tùy chỉnh thủ công ngay trên bảng
+        function simplainCapNhatTonKho(rowId, val) {
+            const item = danhSachDongMatrix.find(it => it.uid === rowId);
+            if (!item) return;
+            item.soLuong = val;
+            const cb = document.getElementById(`simplainKichHoat-${rowId}`);
+            const activation = SkuActivationState.editState(val, item.kichHoat !== false);
+            if (cb) {
+                cb.checked = activation.checked;
+                cb.disabled = activation.disabled;
+                cb.title = activation.disabled ? 'Tồn kho = 0 nên tạm ngưng mở bán' : '';
+            }
+            anLoiMatrix();
+        }
+
         async function simplainThemDongThuCong() {
             damBaoDanhMucDuLieu();
+            anLoiMatrix();
             const spInfo = layThongTinSanPhamHienTai();
-            const maSpId = spInfo.maSpId || (document.getElementById('simplainSelectSP')?.options[1]?.value) || '1';
-            const maSp = spInfo.maSp || 'SP';
-            const tenSp = spInfo.tenSp || 'Sản phẩm';
+            const maSpId = spInfo.maSpId;
+            if (!maSpId) {
+                diDenBuocMatrix('product');
+                hienLoiMatrix('Vui lòng chọn Sản phẩm gốc.');
+                return;
+            }
+            if (danhSachDongMatrix.length >= MATRIX_MAX_ROWS) {
+                hienLoiMatrix(`Mỗi lượt chỉ tạo tối đa ${MATRIX_MAX_ROWS} biến thể.`);
+                return;
+            }
 
-            const mauMacDinh = DANH_SACH_MAU_SAC.length > 0 ? DANH_SACH_MAU_SAC[0] : { id: 1, tenMau: 'Đen', maMau: '#000000' };
-            const sizeMacDinh = DANH_SACH_KICH_THUOC.length > 0 ? DANH_SACH_KICH_THUOC[0] : { id: 1, maKichThuoc: 'M', tenKichThuoc: 'Size M' };
+            const requiredAttrs = DANH_SACH_THUOC_TINH_MATRIX.filter(a => a.required);
+            if (requiredAttrs.some(a => a.options.length === 0)) {
+                hienLoiMatrix('Chưa có đủ giá trị cho thuộc tính bắt buộc.');
+                return;
+            }
 
-            const giaBanChung = document.getElementById('simplainGiaBanChung').value || spInfo.giaCoBan || '250000';
-            const giaGocChung = document.getElementById('simplainGiaGocChung').value || giaBanChung || '300000';
-            const tonKhoChung = document.getElementById('simplainTonKhoChung').value || '50';
+            let optionMap = taoMapGiaTriOptionRong();
+            const firstComboAttrs = DANH_SACH_THUOC_TINH_MATRIX.filter(a => a.required || danhSachDongMatrix.some(it => it.giaTriThuocTinhOptionIds?.[a.code]));
+            const searchSpace = firstComboAttrs.length > 0 ? firstComboAttrs : requiredAttrs;
+
+            // Find the first unused option combination across the primary two columns (or defaults).
+            const baseMap = taoMapGiaTriOptionRong();
+            searchSpace.forEach(attr => {
+                if (attr.options.length > 0) baseMap[attr.code] = attr.options[0].id;
+            });
+
+            if (danhSachDongMatrix.length > 0 && searchSpace.length >= 2) {
+                const [firstAttr, secondAttr] = searchSpace;
+                let found = false;
+                for (const optA of firstAttr.options) {
+                    for (const optB of secondAttr.options) {
+                        const candidate = { ...baseMap, [firstAttr.code]: optA.id, [secondAttr.code]: optB.id };
+                        const exists = danhSachDongMatrix.some(it => cungLuaChonThuocTinh(it.giaTriThuocTinhOptionIds, candidate));
+                        if (!exists) {
+                            optionMap = candidate;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (found) break;
+                }
+                if (!found) optionMap = baseMap;
+            } else {
+                optionMap = baseMap;
+            }
+
+            const giaBanVal = document.getElementById('simplainGiaBanChung')?.value || '';
+            const giaGocVal = document.getElementById('simplainGiaGocChung')?.value || '';
+            const tonKhoVal = document.getElementById('simplainTonKhoChung')?.value || '0';
 
             const newItem = {
                 uid: nextRowId++,
                 maSanPhamId: Number(maSpId),
-                maSanPham: maSp,
-                tenSanPham: tenSp,
-                maMauSacId: mauMacDinh.id,
-                tenMau: mauMacDinh.tenMau,
-                maMau: mauMacDinh.maMau,
-                maKichThuocId: sizeMacDinh.id,
-                maKichThuoc: sizeMacDinh.maKichThuoc,
-                tenKichThuoc: sizeMacDinh.tenKichThuoc,
+                maSanPham: spInfo.maSp,
+                tenSanPham: spInfo.tenSp || ('SP #' + maSpId),
                 maSku: '',
                 maVachBarcode: '',
-                giaBan: giaBanChung,
-                giaGoc: giaGocChung,
-                soLuong: tonKhoChung,
-                giaTriThuocTinhOptionIds: taoMapGiaTriOptionRong(),
+                giaBan: giaBanVal || (Number(spInfo.giaCoBan) > 0 ? String(spInfo.giaCoBan) : ''),
+                giaGoc: giaGocVal || '0',
+                soLuong: tonKhoVal !== '' ? tonKhoVal : '0',
+                giaTriThuocTinhOptionIds: optionMap,
                 kichHoat: true,
-                tuThemThuCong: true
+                isManual: true
             };
+            dongBoTruongLegacyTuOptions(newItem);
 
             danhSachDongMatrix.push(newItem);
+            matrixEditingRowUid = newItem.uid;
             renderBangMatrix();
             await capNhatMaTuDongChoDong(newItem);
         }
 
-        // Xóa sạch bảng và xóa danh sách đã xóa để bắt đầu lại
         function simplainXoaSachBang() {
-            if (confirm('Bạn có chắc chắn muốn đặt lại toàn bộ danh sách biến thể trong bảng?')) {
-                danhSachDongMatrix = [];
-                tapHopCapDaXoaThuCong.clear();
-                datLaiFormPhanLoai();
-                renderBangMatrix();
-            }
+            danhSachDongMatrix = [];
+            matrixEditingRowUid = null;
+            datLaiFormPhanLoai();
+            renderBangMatrix();
+            anLoiMatrix();
         }
 
-        // Áp dụng hàng loạt cho tất cả các dòng hiện có
         function simplainApDungHangLoat() {
-            const giaBan = document.getElementById('simplainGiaBanChung').value;
-            const giaGoc = document.getElementById('simplainGiaGocChung').value;
-            const tonKho = document.getElementById('simplainTonKhoChung').value;
+            anLoiMatrix();
+            const giaBan = document.getElementById('simplainGiaBanChung')?.value ?? '';
+            const giaGoc = document.getElementById('simplainGiaGocChung')?.value ?? '';
+            const tonKho = document.getElementById('simplainTonKhoChung')?.value ?? '';
 
-            if (!giaBan && !giaGoc && !tonKho) {
-                alert('Vui lòng nhập ít nhất Giá bán, Giá gốc hoặc Tồn kho để áp dụng hàng loạt!');
+            if (giaBan === '' && giaGoc === '' && tonKho === '') {
+                hienLoiMatrix('Nhập ít nhất Giá bán, Giá gốc hoặc Tồn kho chung để áp dụng.');
                 return;
             }
-
             if (danhSachDongMatrix.length === 0) {
-                alert('Chưa có dòng biến thể nào trong bảng để áp dụng!');
+                hienLoiMatrix('Chưa có dòng biến thể nào trong bảng.');
                 return;
             }
 
             danhSachDongMatrix.forEach(item => {
-                if (giaBan) {
+                if (giaBan !== '') {
                     item.giaBan = giaBan;
                     const el = document.getElementById(`simplainGiaBan-${item.uid}`);
                     if (el) el.value = giaBan;
                 }
-                if (giaGoc) {
+                if (giaGoc !== '') {
                     item.giaGoc = giaGoc;
                     const el = document.getElementById(`simplainGiaGoc-${item.uid}`);
                     if (el) el.value = giaGoc;
                 }
-                if (tonKho) {
+                if (tonKho !== '') {
                     item.soLuong = tonKho;
                     const el = document.getElementById(`simplainSoLuong-${item.uid}`);
                     if (el) el.value = tonKho;
+                    const cb = document.getElementById(`simplainKichHoat-${item.uid}`);
+                    const activation = SkuActivationState.editState(tonKho, item.kichHoat !== false);
+                    if (cb) {
+                        cb.checked = activation.checked;
+                        cb.disabled = activation.disabled;
+                        cb.title = activation.disabled ? 'Tồn kho = 0 nên tạm ngưng mở bán' : '';
+                    }
                 }
             });
 
-            // Hiệu ứng phản hồi visual
             const bar = document.getElementById('simplainBatchApplyBar');
             if (bar) {
                 bar.classList.add('ring-2', 'ring-emerald-500');
-                setTimeout(() => bar.classList.remove('ring-2', 'ring-emerald-500'), 800);
+                setTimeout(() => bar.classList.remove('ring-2', 'ring-emerald-500'), 700);
             }
         }
 
-        // Lưu tất cả biến thể trong bảng
         async function luuTatCaBienTheSimplain() {
+            anLoiMatrix();
             const spInfo = layThongTinSanPhamHienTai();
             const maSanPhamId = spInfo.maSpId;
 
+            if (!maSanPhamId) {
+                diDenBuocMatrix('product');
+                hienLoiMatrix('Vui lòng chọn Sản phẩm gốc.');
+                return;
+            }
             if (danhSachDongMatrix.length === 0) {
-                alert('Danh sách biến thể đang trống, vui lòng chọn Màu & Size và bấm "Thêm vào bảng" hoặc bấm "+ Thêm 1 dòng phân loại"!');
+                hienLoiMatrix('Bảng biến thể đang trống. Hãy thêm ít nhất 1 biến thể.');
+                return;
+            }
+            if (danhSachDongMatrix.length > MATRIX_MAX_ROWS) {
+                hienLoiMatrix(`Mỗi lượt chỉ lưu tối đa ${MATRIX_MAX_ROWS} biến thể.`);
                 return;
             }
 
-            // Validate các dòng trước khi gửi
+            const duplicateIndices = capNhatHighlightTrungMatrix();
+            if (duplicateIndices.size > 0) {
+                hienLoiMatrix('Có các dòng trùng tổ hợp thuộc tính (đã tô đỏ). Hãy đổi thuộc tính hoặc xóa bớt.');
+                return;
+            }
+
             for (let i = 0; i < danhSachDongMatrix.length; i++) {
                 const item = danhSachDongMatrix[i];
-                if (!item.maSanPhamId && !maSanPhamId) {
-                    alert(`Dòng thứ ${i + 1} chưa xác định được Sản phẩm gốc!`);
+                dongBoTruongLegacyTuOptions(item);
+                const giaBan = Number(item.giaBan);
+                const giaGoc = item.giaGoc === '' || item.giaGoc === undefined ? 0 : Number(item.giaGoc);
+                const soLuong = Number(item.soLuong);
+
+                if (!item.maMauSacId || !item.maKichThuocId) {
+                    hienLoiMatrix(`Dòng ${i + 1}: Vui lòng chọn đầy đủ thuộc tính bắt buộc.`);
                     return;
                 }
-                if (!item.maMauSacId) {
-                    alert(`Dòng thứ ${i + 1} chưa chọn Màu sắc!`);
+                if (item.giaBan === '' || item.giaBan === undefined || !Number.isFinite(giaBan) || giaBan <= 0) {
+                    hienLoiMatrix(`Dòng ${i + 1}: Giá bán phải lớn hơn 0đ.`);
+                    document.getElementById(`simplainGiaBan-${item.uid}`)?.focus();
                     return;
                 }
-                if (!item.maKichThuocId) {
-                    alert(`Dòng thứ ${i + 1} chưa chọn Kích thước (Size)!`);
+                if (!Number.isFinite(giaGoc) || giaGoc < 0 || (giaGoc > 0 && giaGoc < giaBan)) {
+                    hienLoiMatrix(`Dòng ${i + 1}: Giá gốc phải bằng 0 hoặc lớn hơn hay bằng giá bán.`);
+                    document.getElementById(`simplainGiaGoc-${item.uid}`)?.focus();
                     return;
                 }
-                if (item.giaBan === undefined || item.giaBan === '' || Number(item.giaBan) < 0) {
-                    alert(`Vui lòng nhập Giá bán hợp lệ cho dòng thứ ${i + 1} (SKU: ${item.maSku || 'Mới'})!`);
-                    return;
-                }
-                if (item.soLuong === undefined || item.soLuong === '' || Number(item.soLuong) < 0) {
-                    alert(`Vui lòng nhập Số lượng tồn kho hợp lệ cho dòng thứ ${i + 1} (SKU: ${item.maSku || 'Mới'})!`);
+                if (item.soLuong === '' || item.soLuong === undefined || !Number.isInteger(soLuong) || soLuong < 0) {
+                    hienLoiMatrix(`Dòng ${i + 1}: Tồn kho phải là số nguyên không âm.`);
+                    document.getElementById(`simplainSoLuong-${item.uid}`)?.focus();
                     return;
                 }
             }
@@ -3366,56 +3739,73 @@
             const btn = document.getElementById('btnLuuSimplainMatrix');
             const label = document.getElementById('labelBtnLuuSimplain');
             btn.disabled = true;
-            label.innerText = 'Đang lưu vào hệ thống...';
+            if (label) label.textContent = 'Đang lưu vào hệ thống...';
 
             try {
-                const defaultMaSpId = maSanPhamId ? Number(maSanPhamId) : (danhSachDongMatrix[0]?.maSanPhamId ? Number(danhSachDongMatrix[0].maSanPhamId) : null);
+                const defaultMaSpId = Number(maSanPhamId);
                 const payload = {
                     maSanPhamId: defaultMaSpId,
-                    danhSachBienThe: danhSachDongMatrix.map(item => ({
-                        maSanPhamId: Number(item.maSanPhamId || defaultMaSpId),
-                        maSanPham: item.maSanPham,
-                        tenSanPham: item.tenSanPham,
-                        maMauSacId: Number(item.maMauSacId),
-                        tenMau: item.tenMau,
-                        maHex: item.maMau,
-                        maKichThuocId: Number(item.maKichThuocId),
-                        maKichThuoc: item.maKichThuoc,
-                        tenKichThuoc: item.tenKichThuoc,
-                        maSku: item.maSku,
-                        maVachBarcode: item.maVachBarcode,
-                        giaBan: Number(item.giaBan),
-                        giaGoc: item.giaGoc ? Number(item.giaGoc) : Number(item.giaBan),
-                        soLuong: Number(item.soLuong),
-                        giaTriThuocTinhOptionIds: item.giaTriThuocTinhOptionIds || {},
-                        kichHoat: item.kichHoat !== false
-                    }))
+                    danhSachBienThe: danhSachDongMatrix.map(item => {
+                        const giaBan = Number(item.giaBan);
+                        const giaGoc = item.giaGoc !== '' && item.giaGoc !== undefined ? Number(item.giaGoc) : 0;
+                        const soLuong = Number(item.soLuong);
+                        return {
+                            maSanPhamId: defaultMaSpId,
+                            maSanPham: item.maSanPham,
+                            tenSanPham: item.tenSanPham,
+                            maMauSacId: Number(item.maMauSacId),
+                            tenMau: item.tenMau,
+                            maHex: item.maMau,
+                            maKichThuocId: Number(item.maKichThuocId),
+                            maKichThuoc: item.maKichThuoc,
+                            tenKichThuoc: item.tenKichThuoc,
+                            maSku: item.maSku,
+                            maVachBarcode: item.maVachBarcode,
+                            giaBan,
+                            giaGoc,
+                            soLuong,
+                            giaTriThuocTinhOptionIds: item.giaTriThuocTinhOptionIds || {},
+                            kichHoat: SkuActivationState.editState(soLuong, item.kichHoat !== false).checked
+                        };
+                    })
                 };
 
                 const res = await fetch('/admin/bien-the/api/them-hang-loat', {
                     method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
                 });
-
                 const data = await res.json();
 
                 if (res.ok && data.success) {
-                    alert(data.message || 'Thêm nhanh biến thể thành công!');
+                    sessionStorage.setItem('simplainSkuFlash', data.message || 'Đã lưu biến thể thành công!');
+                    const returnUrlInput = document.querySelector('#boLocContent input[name="returnUrl"]');
+                    const originInput = document.querySelector('#boLocContent input[name="originSanPhamId"]');
+                    const originId = originInput?.value || '';
+                    const keepReturnUrl = Boolean(
+                        returnUrlInput?.value && originId &&
+                        payload.danhSachBienThe.every(item => String(item.maSanPhamId) === originId)
+                    );
                     danhSachDongMatrix = [];
-                    window.location.href = '/admin/bien-the/hien-thi';
+                    matrixEditingRowUid = null;
+                    datLaiFormPhanLoai();
+                    if (keepReturnUrl) {
+                        window.location.href = `/admin/bien-the/hien-thi?maSanPhamId=${encodeURIComponent(originId)}&returnUrl=${encodeURIComponent(returnUrlInput.value)}&originSanPhamId=${encodeURIComponent(originId)}`;
+                    } else if (defaultMaSpId) {
+                        window.location.href = `/admin/bien-the/hien-thi?maSanPhamId=${encodeURIComponent(defaultMaSpId)}`;
+                    } else {
+                        window.location.href = '/admin/bien-the/hien-thi';
+                    }
                 } else {
-                    alert(data.message || 'Có lỗi xảy ra khi lưu biến thể!');
+                    hienLoiMatrix(data.message || 'Có lỗi xảy ra khi lưu biến thể.');
                     btn.disabled = false;
-                    label.innerText = `Lưu tất cả (${danhSachDongMatrix.length}) biến thể`;
+                    if (label) label.textContent = `Lưu tất cả (${danhSachDongMatrix.length}) biến thể`;
                 }
             } catch (err) {
                 console.error(err);
-                alert('Lỗi kết nối máy chủ, vui lòng thử lại!');
+                hienLoiMatrix('Lỗi kết nối máy chủ, vui lòng thử lại!');
                 btn.disabled = false;
-                label.innerText = `Lưu tất cả (${danhSachDongMatrix.length}) biến thể`;
+                if (label) label.textContent = `Lưu tất cả (${danhSachDongMatrix.length}) biến thể`;
             }
         }
 
@@ -3473,9 +3863,6 @@
             }
         });
 
-        function xemTruocAnhModal(input) {
-            skuUploadPreview.appendBatch(input.files);
-        }
     </script>
 
         <script th:if="${thongBaoLoi != null}">

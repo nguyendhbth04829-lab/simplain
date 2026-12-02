@@ -160,6 +160,45 @@ class DanhMucHierarchyTest {
         verify(repository, never()).save(any(DanhMuc.class));
     }
 
+    @Test
+    void buildsSlugHierarchyPathAlongsideDisplayNamePath() {
+        DanhMuc root = category(1L, null, "têm t", "tem-t");
+        DanhMuc child = category(2L, 1L, "7h", "7h");
+        DanhMuc grandchild = category(3L, 2L, "Áo polo", "ao-polo");
+        when(repository.findAll(any(Sort.class))).thenReturn(List.of(root, child, grandchild));
+
+        List<DanhMuc> all = service.layTatCa();
+        assertEquals("tem-t", all.get(0).getDuongDanSlugPhanCap());
+        assertEquals("tem-t › 7h", all.get(1).getDuongDanSlugPhanCap());
+        assertEquals("tem-t › 7h › ao-polo", all.get(2).getDuongDanSlugPhanCap());
+
+        when(repository.findAll(any(Sort.class))).thenReturn(List.of(root, child, grandchild));
+        var page = service.layDanhSachPhanTrang(null, null, null, 2, PageRequest.of(0, 10, Sort.by("id")));
+        assertEquals(1, page.getContent().size());
+        assertEquals("tem-t › 7h", page.getContent().get(0).getDuongDanSlugPhanCap());
+    }
+
+    @Test
+    void layTatCaReturnsStrictDfsPreOrderAndPopulatesChildCounts() {
+        DanhMuc root1 = category(1L, null, "Áo", "ao");
+        DanhMuc root2 = category(2L, null, "Quần", "quan");
+        DanhMuc child1 = category(3L, 1L, "Áo Polo", "ao-polo");
+        DanhMuc grandchild1 = category(4L, 3L, "Polo Trơn", "polo-tron");
+        DanhMuc child2 = category(5L, 2L, "Quần Short", "quan-short");
+
+        // Intentionally shuffled DB order (all roots first, children interleaved later)
+        when(repository.findAll(any(Sort.class)))
+                .thenReturn(List.of(root1, root2, child2, child1, grandchild1));
+
+        List<DanhMuc> ordered = service.layTatCa();
+
+        assertEquals(List.of(1L, 3L, 4L, 2L, 5L), ordered.stream().map(DanhMuc::getId).toList());
+        assertEquals(1, root1.getSoDanhMucCon());
+        assertEquals(1, child1.getSoDanhMucCon());
+        assertEquals(0, grandchild1.getSoDanhMucCon());
+        assertEquals(1, root2.getSoDanhMucCon());
+    }
+
     private static DanhMuc category(Long id, Long parentId, String name, String slug) {
         return DanhMuc.builder()
                 .id(id)

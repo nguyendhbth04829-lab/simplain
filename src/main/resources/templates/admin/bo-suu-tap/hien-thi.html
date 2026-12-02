@@ -4,21 +4,297 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Bộ sưu tập &amp; Banner | SIMPLAIN CMS</title>
-    <!-- Tailwind CSS CDN -->
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
-    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" th:href="@{/css/image-gallery-viewer.css(v=6)}" href="/css/image-gallery-viewer.css?v=6">
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
+        .collection-admin-page {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            min-width: 0;
+            width: 100%;
+            color: var(--cf-text-secondary);
+            font-size: 14px;
+        }
+        .collection-admin-page .collection-page-title {
+            color: var(--cf-text-primary);
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .collection-admin-page .collection-page-subtitle {
+            color: var(--cf-text-muted);
+            font-size: 13px;
+        }
+        .collection-admin-page .collection-stat-card,
+        .collection-admin-page .collection-filter-card,
+        .collection-admin-page .collection-table-card {
+            border-color: var(--cf-border) !important;
+            border-radius: var(--cf-radius-lg) !important;
+            box-shadow: none !important;
+        }
+        .collection-admin-page .bg-blue-600 { background-color: var(--cf-blue) !important; }
+        .collection-admin-page .text-blue-600 { color: var(--cf-blue) !important; }
+        .collection-admin-page .border-blue-600 { border-color: var(--cf-blue) !important; }
+        .collection-admin-page .hover\:bg-blue-700:hover { background-color: var(--cf-blue-hover) !important; }
+        .collection-admin-page .btn-navy,
+        .collection-admin-page .btn-black,
+        .collection-admin-page .btn-primary,
+        .collection-modal .btn-navy,
+        .collection-modal .btn-black,
+        .collection-modal .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: 1px solid var(--cf-blue) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-blue) !important;
+            color: #fff !important;
+            font-weight: 600;
+            box-shadow: none !important;
+            text-decoration: none;
+            transition: background .15s ease;
+        }
+        .collection-admin-page .btn-navy:hover,
+        .collection-admin-page .btn-black:hover,
+        .collection-admin-page .btn-primary:hover,
+        .collection-modal .btn-navy:hover,
+        .collection-modal .btn-black:hover,
+        .collection-modal .btn-primary:hover {
+            border-color: var(--cf-blue-hover) !important;
+            background: var(--cf-blue-hover) !important;
+            color: #fff !important;
+        }
+        .collection-admin-page .btn-outline,
+        .collection-modal .btn-outline {
+            border: 1px solid var(--cf-border-dark) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-white) !important;
+            color: var(--cf-text-secondary) !important;
+            box-shadow: none !important;
+        }
+        .collection-admin-page .btn-outline:hover,
+        .collection-modal .btn-outline:hover {
+            background: #f9fafb !important;
+            color: var(--cf-text-primary) !important;
+        }
+        .collection-admin-page .error,
+        .collection-modal .error {
+            color: #ef4444;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: .25rem;
+            display: block;
+        }
+        .collection-admin-page .status-badge-active,
+        .collection-admin-page .status-badge-inactive {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            min-width: 122px;
+            padding: 5px 10px;
+            border: 2px solid;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .collection-admin-page .status-badge-toggle { cursor: pointer; font: inherit; }
+        .collection-admin-page .status-badge-toggle:focus-visible { outline: 2px solid var(--cf-blue); outline-offset: 2px; }
+        .collection-admin-page .status-badge-toggle:disabled { cursor: wait; opacity: .7; }
+        .collection-admin-page .status-badge-active {
+            border-color: var(--cf-green-border);
+            background: var(--cf-green-soft);
+            color: var(--cf-green);
+        }
+        .collection-admin-page .status-badge-inactive {
+            border-color: #cbd5e1;
+            background: #f3f4f6;
+            color: #475569;
+        }
+        .collection-admin-page .pulse-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
+        .collection-admin-page input[type="checkbox"],
+        .collection-modal input[type="checkbox"] { accent-color: var(--cf-blue); }
+        .collection-admin-page .collection-table-card th {
+            background: #fcfdfe;
+            border-bottom: 1px solid var(--cf-border);
+            color: var(--cf-text-muted);
+            font-weight: 600;
+        }
+        .collection-admin-page .collection-banner-trigger {
+            display: inline-flex;
+            padding: 0;
+            border: 1px solid var(--cf-border);
+            border-radius: 8px;
+            overflow: hidden;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: border-color .15s ease, transform .15s ease;
+        }
+        .collection-admin-page .collection-banner-trigger:hover {
+            border-color: var(--cf-blue);
+        }
+        .collection-admin-page .collection-banner-trigger:focus-visible {
+            outline: 2px solid var(--cf-blue);
+            outline-offset: 2px;
+        }
+        .collection-modal { position: fixed; inset: 0; z-index: 1200 !important; }
+        .collection-modal-panel {
+            max-height: calc(100vh - 32px);
+            max-height: calc(100dvh - 32px);
+            overflow-y: auto !important;
+            border-color: var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+        }
+        .collection-modal-header { align-items: flex-start; gap: 16px; padding-top: 24px !important; padding-bottom: 20px !important; }
+        .collection-modal-close {
+            display: grid;
+            width: 36px;
+            height: 36px;
+            flex: 0 0 36px;
+            place-items: center;
+            margin-top: -4px;
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+        .collection-modal-close:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        .collection-modal .collection-input,
+        .collection-admin-page .collection-input {
+            border-color: var(--cf-border-dark);
+            border-radius: var(--cf-radius) !important;
+        }
+        .collection-modal .collection-input:focus,
+        .collection-admin-page .collection-input:focus {
+            border-color: var(--cf-blue) !important;
+            box-shadow: 0 0 0 2px rgba(0, 81, 195, .15) !important;
+            outline: none;
+        }
+        .collection-toggle-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; flex-shrink: 0; }
+        .collection-toggle-track {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #cbd5e1;
+            transition: background-color 160ms;
+        }
+        .collection-toggle-thumb {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .2);
+            transition: transform 160ms;
+        }
+        .collection-toggle-switch input[type="checkbox"]:checked ~ .collection-toggle-track { background: var(--cf-blue); }
+        .collection-toggle-switch input[type="checkbox"]:checked ~ .collection-toggle-track .collection-toggle-thumb { transform: translateX(18px); }
+        .collection-toggle-switch input[type="checkbox"]:focus-visible ~ .collection-toggle-track { outline: 2px solid var(--cf-blue); outline-offset: 2px; }
+        .banner-source-tabs {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 4px;
+            padding: 4px;
+            border: 1px solid var(--cf-border);
+            border-radius: 10px;
+            background: #f1f5f9;
+        }
+        .banner-source-tab {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 7px 10px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            background: transparent;
+            cursor: pointer;
+            transition: background-color 150ms, color 150ms, box-shadow 150ms;
+        }
+        .banner-source-tab:hover { color: #0f172a; }
+        .banner-source-tab.is-active {
+            background: #fff;
+            color: var(--cf-blue);
+            font-weight: 700;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+        }
+        .banner-url-group {
+            display: flex;
+            align-items: stretch;
+            border: 1px solid var(--cf-border-dark);
+            border-radius: var(--cf-radius);
+            background: #f8fafc;
+            overflow: hidden;
+        }
+        .banner-url-group:focus-within {
+            background: #fff;
+            border-color: var(--cf-blue);
+            box-shadow: 0 0 0 2px rgba(0, 81, 195, .15);
+        }
+        .banner-url-btn {
+            display: grid;
+            place-items: center;
+            width: 38px;
+            flex: 0 0 38px;
+            background: transparent;
+            color: #475569;
+            cursor: pointer;
+            transition: background-color 120ms, color 120ms;
+        }
+        .banner-url-btn:hover { background: #e2e8f0; color: #0f172a; }
+        .banner-url-input {
+            flex: 1 1 auto;
+            min-width: 0;
+            border: 0;
+            background: transparent;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #1e293b;
+            outline: none;
+        }
+        .banner-preview-card { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--cf-border); background: #f8fafc; }
+        .banner-preview-trigger { display: block; width: 100%; cursor: pointer; position: relative; }
+        .banner-preview-remove {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            z-index: 5;
+            width: 28px;
+            height: 28px;
+            display: grid;
+            place-items: center;
+            border-radius: 9999px;
+            border: 1px solid rgba(255, 255, 255, .35);
+            background: rgba(15, 23, 42, .78);
+            color: #fff;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background-color 120ms;
+        }
+        .banner-preview-remove:hover { background: #dc2626; }
+        .collection-admin-page [class~="text-xs"], .collection-modal [class~="text-xs"] { font-size: 13px !important; }
+        .collection-admin-page [class~="text-sm"], .collection-modal [class~="text-sm"] { font-size: 15px !important; }
+        .collection-admin-page [class~="text-[10px]"], .collection-modal [class~="text-[10px]"] { font-size: 11px !important; }
+        .collection-admin-page [class~="text-[11px]"], .collection-modal [class~="text-[11px]"] { font-size: 12px !important; }
+        @media (max-width: 640px) {
+            .collection-admin-page .collection-page-header { align-items: flex-start; flex-direction: column; }
+            .collection-admin-page .collection-page-header > div:last-child { width: 100%; }
+            .collection-admin-page .collection-stat-card { padding: 12px !important; }
+        }
     </style>
 </head>
-<body class="bg-[#f8fafc] text-neutral-800 flex flex-col min-h-screen">
-
-    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('bo-suu-tap')}"></div>
-
-    <main class="lg:pl-64 flex-grow p-4 sm:p-6 lg:p-8 space-y-6">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::collectionPageContent}, 'bo-suu-tap')}">
+    <th:block th:fragment="collectionPageContent">
+    <div class="collection-admin-page">
 
         <!-- Thông báo Thành công / Lỗi -->
         <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
@@ -26,7 +302,15 @@
                 <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
                 <span th:text="${thongBaoThanhCong}">Thành công!</span>
             </div>
-            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div data-client-flash-success class="hidden bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span data-client-flash-success-text>Thành công!</span>
+            </div>
+            <button type="button" onclick="this.parentElement.classList.add('hidden')" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-xl flex items-center justify-between shadow-xs">
@@ -34,21 +318,17 @@
                 <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
                 <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
             </div>
-            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
+        <div id="collectionStatusAnnouncement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
-        <!-- 1. PAGE HEADER: Title + Nút "+ Thêm bộ sưu tập" -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-2xl bg-neutral-900 text-white flex items-center justify-center text-lg border border-neutral-800 shadow-xs">
-                    <i class="fa-solid fa-images"></i>
-                </div>
-                <div>
-                    <h1 class="text-xl sm:text-2xl font-black text-neutral-900 tracking-tight flex items-center gap-2">
-                        <span>Quản lý Bộ sưu tập &amp; Banner</span>
-                    </h1>
-                    <p class="text-xs text-neutral-500 mt-0.5">Thiết lập các bộ sưu tập chiến dịch thời trang, tải ảnh Banner và gán sản phẩm cho khách xem &amp; mua</p>
-                </div>
+        <!-- 1. PAGE HEADER -->
+        <div class="collection-page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="collection-page-title text-xl sm:text-2xl font-black text-neutral-900 tracking-tight">
+                    <span>Quản lý Bộ sưu tập &amp; Banner</span>
+                </h1>
+                <p class="collection-page-subtitle text-xs text-neutral-500 mt-0.5">Thiết lập các bộ sưu tập chiến dịch, ảnh Banner và gán sản phẩm hiển thị trên cửa hàng</p>
             </div>
 
             <div class="flex items-center gap-2 self-start sm:self-auto">
@@ -58,17 +338,17 @@
                     <span>Xem trang khách</span>
                 </a>
                 <button type="button"
-                        onclick="moModal('modalThemBoSuuTap')"
+                        onclick="moModalThemBoSuuTap()"
                         class="btn-navy font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs flex items-center gap-2 cursor-pointer transition">
                     <i class="fa-solid fa-plus"></i>
-                    <span>+ Thêm bộ sưu tập</span>
+                    <span>Thêm bộ sưu tập</span>
                 </button>
             </div>
         </div>
 
-        <!-- 2. THỐNG KÊ TỔNG QUAN (METRIC CARDS) -->
+        <!-- 2. THỐNG KÊ TỔNG QUAN -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" th:if="${thongKe != null}">
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+            <div class="collection-stat-card bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-800 flex items-center justify-center text-base flex-shrink-0">
                     <i class="fa-solid fa-images"></i>
                 </div>
@@ -78,7 +358,7 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+            <div class="collection-stat-card bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-base flex-shrink-0">
                     <i class="fa-solid fa-circle-check"></i>
                 </div>
@@ -88,7 +368,7 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+            <div class="collection-stat-card bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base flex-shrink-0">
                     <i class="fa-solid fa-panorama"></i>
                 </div>
@@ -98,9 +378,9 @@
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
+            <div class="collection-stat-card bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs flex items-center gap-3.5">
                 <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-base flex-shrink-0">
-                    <i class="fa-solid fa-shirt"></i>
+                    <i class="fa-solid fa-layer-group"></i>
                 </div>
                 <div class="min-w-0">
                     <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Sản phẩm trong BST</div>
@@ -110,53 +390,65 @@
         </div>
 
         <!-- 3. BỘ LỌC TÌM KIẾM -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 space-y-4">
-            
-            <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleBoLoc()">
-                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    <i class="fa-solid fa-filter text-blue-600"></i>
-                    <span>Bộ lọc tìm kiếm</span>
+        <div class="collection-filter-card bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5">
+            <form id="boLocContent" action="/admin/bo-suu-tap/hien-thi" method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
+                <input type="hidden" name="size" th:value="${pageSize}">
+
+                <div class="sm:col-span-2 lg:col-span-4">
+                    <label for="boLocTuKhoaInput" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tìm kiếm</label>
+                    <input type="text" id="boLocTuKhoaInput" name="ten" th:value="${ten}"
+                           placeholder="Tên bộ sưu tập hoặc slug..."
+                           class="collection-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs text-slate-800 transition font-medium">
                 </div>
-                <button type="button" class="text-slate-400 hover:text-slate-600 p-1">
-                    <i id="boLocIcon" class="fa-solid fa-chevron-up text-xs"></i>
-                </button>
-            </div>
 
-            <form id="boLocContent" action="/admin/bo-suu-tap/hien-thi" method="get" class="space-y-4 pt-2">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tìm kiếm</label>
-                        <input type="text" name="ten" th:value="${ten}"
-                               placeholder="Tên bộ sưu tập hoặc slug..."
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                    </div>
+                <div class="lg:col-span-2">
+                    <label for="boLocTrangThaiSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Trạng thái</label>
+                    <select id="boLocTrangThaiSelect" name="kichHoat" onchange="this.form.submit()"
+                            class="collection-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs text-slate-800 font-medium transition">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="true" th:selected="${kichHoatLoc != null and kichHoatLoc == true}">Còn hoạt động</option>
+                        <option value="false" th:selected="${kichHoatLoc != null and kichHoatLoc == false}">Tạm ngưng</option>
+                    </select>
+                </div>
 
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Trạng thái</label>
-                        <select name="kichHoat" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 font-medium transition">
-                            <option value="">Tất cả trạng thái</option>
-                            <option value="true" th:selected="${kichHoatLoc != null and kichHoatLoc == true}">Còn hoạt động</option>
-                            <option value="false" th:selected="${kichHoatLoc != null and kichHoatLoc == false}">Tạm ngưng</option>
-                        </select>
-                    </div>
+                <div class="lg:col-span-2">
+                    <label for="boLocBannerSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Banner</label>
+                    <select id="boLocBannerSelect" name="coBanner" onchange="this.form.submit()"
+                            class="collection-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs text-slate-800 font-medium transition">
+                        <option value="">Tất cả banner</option>
+                        <option value="true" th:selected="${coBannerLoc != null and coBannerLoc == true}">Đã có banner</option>
+                        <option value="false" th:selected="${coBannerLoc != null and coBannerLoc == false}">Chưa có banner</option>
+                    </select>
+                </div>
 
-                    <div class="flex items-end gap-2">
-                        <button type="submit"
-                                class="btn-navy font-bold text-xs px-5 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs cursor-pointer transition">
-                            <i class="fa-solid fa-filter text-xs"></i>
-                            <span>Lọc</span>
-                        </button>
-                        <a href="/admin/bo-suu-tap/hien-thi"
-                           class="btn-outline font-bold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 shadow-xs transition">
-                            <i class="fa-solid fa-xmark text-xs"></i>
-                            <span>Bỏ lọc</span>
-                        </a>
-                    </div>
+                <div class="lg:col-span-2">
+                    <label for="boLocSanPhamSelect" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Sản phẩm</label>
+                    <select id="boLocSanPhamSelect" name="coSanPham" onchange="this.form.submit()"
+                            class="collection-input w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs text-slate-800 font-medium transition">
+                        <option value="">Tất cả sản phẩm</option>
+                        <option value="true" th:selected="${coSanPhamLoc != null and coSanPhamLoc == true}">Đã có sản phẩm</option>
+                        <option value="false" th:selected="${coSanPhamLoc != null and coSanPhamLoc == false}">Chưa có sản phẩm</option>
+                    </select>
+                </div>
 
+                <div class="sm:col-span-2 lg:col-span-2 flex items-end gap-2">
+                    <button type="submit"
+                            class="btn-navy font-bold text-xs px-4 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition flex-1 lg:flex-initial">
+                        <i class="fa-solid fa-filter text-xs"></i>
+                        <span>Lọc</span>
+                    </button>
+                    <a th:if="${dangLoc}"
+                       th:href="@{/admin/bo-suu-tap/hien-thi(size=${pageSize})}"
+                       class="btn-outline font-bold text-xs px-3.5 py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition whitespace-nowrap">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                        <span>Bỏ lọc</span>
+                    </a>
                 </div>
             </form>
 
+            <div th:if="${dangLoc}" class="mt-3 pt-3 border-t border-slate-100 text-xs text-slate-500">
+                Tìm thấy <strong class="text-slate-900" th:text="${pageData != null ? pageData.totalElements : #lists.size(listBoSuuTap)}">0</strong> bộ sưu tập phù hợp với bộ lọc.
+            </div>
         </div>
 
         <!-- Thanh Thao Tác Hàng Loạt (Bulk Action Bar) -->
@@ -181,7 +473,7 @@
                             onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn ẨN tất cả các bộ sưu tập đã chọn?')"
                             class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold flex items-center gap-1.5 transition shadow-xs cursor-pointer">
                         <i class="fa-solid fa-circle-pause"></i>
-                        <span>Chuyển thành: Đã ẩn</span>
+                        <span>Chuyển thành: Tạm ngưng</span>
                     </button>
                     <button type="button" onclick="boChonTatCa()"
                             class="px-3 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold transition cursor-pointer">
@@ -190,9 +482,11 @@
                 </div>
             </div>
 
-            <!-- 4. DATA TABLE CARD: Bảng dữ liệu Bộ sưu tập -->
-            <div class="bg-white rounded-2xl border border-neutral-200 shadow-xs overflow-hidden">
-                
+            <!-- 4. DATA TABLE CARD -->
+            <div class="collection-table-card bg-white rounded-2xl border border-neutral-200 shadow-xs overflow-hidden"
+                 data-responsive-collection-pagination
+                 th:attr="data-page=${page},data-page-size=${pageSize},data-total-results=${pageData.totalElements}">
+
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs border-collapse">
                         <thead>
@@ -202,7 +496,6 @@
                                            class="rounded border-neutral-300 text-black focus:ring-black cursor-pointer"
                                            title="Chọn tất cả trên trang này">
                                 </th>
-                                <th class="py-3.5 px-2 w-8 text-center text-neutral-400">⠿</th>
                                 <th class="py-3.5 px-4 font-bold">Bộ sưu tập &amp; Slug</th>
                                 <th class="py-3.5 px-4">Hình Banner</th>
                                 <th class="py-3.5 px-4 text-center">Sản phẩm</th>
@@ -212,99 +505,77 @@
                         </thead>
 
                         <tbody class="divide-y divide-neutral-100 text-neutral-700">
-                            <tr th:each="bst : ${listBoSuuTap}" class="hover:bg-neutral-50 transition group items-center">
-                                
+                            <tr th:each="bst, stat : ${listBoSuuTap}" class="hover:bg-neutral-50 transition group items-center"
+                                th:attr="data-collection-row-id=${bst.id},data-record-index=${page * pageSize + stat.index}">
+
                                 <!-- Checkbox -->
                                 <td class="py-3.5 px-3 text-center">
                                     <input type="checkbox" name="ids" th:value="${bst.id}" onchange="capNhatThanhThaoTacHangLoat()"
                                            class="item-checkbox rounded border-neutral-300 text-black focus:ring-black cursor-pointer">
                                 </td>
 
-                                <!-- Drag handle -->
-                                <td class="py-3.5 px-2 text-center text-neutral-300 group-hover:text-neutral-600 cursor-grab">
-                                    <i class="fa-solid fa-ellipsis-vertical"></i><i class="fa-solid fa-ellipsis-vertical"></i>
-                                </td>
-
-                                <!-- Cột Tên BST -->
+                                <!-- Cột Tên BST & Slug -->
                                 <td class="py-3.5 px-4 max-w-sm">
-                                    <div class="font-bold text-neutral-900 truncate hover:text-black transition text-sm" th:text="${bst.tenBoSuuTap}">
+                                    <div class="font-bold text-neutral-900 truncate text-sm" th:text="${bst.tenBoSuuTap}">
                                         Bộ Sưu Tập Chạy Bộ Pro
                                     </div>
-                                    <div class="text-[11px] text-neutral-400 font-mono mt-0.5 truncate flex items-center gap-1">
-                                        <i class="fa-solid fa-link text-[10px]"></i>
-                                        <span th:text="'/' + ${bst.duongDanSlug}">/bst-chay-bo-pro</span>
-                                    </div>
+                                    <div class="text-[11px] text-neutral-400 font-mono mt-0.5 truncate"
+                                         th:text="'/' + ${bst.duongDanSlug}">/bst-chay-bo-pro</div>
                                 </td>
 
                                 <!-- Cột Hình Banner -->
                                 <td class="py-3.5 px-4 whitespace-nowrap">
-                                    <div th:if="${bst.hinhBannerUrl != null and bst.hinhBannerUrl != ''}" class="flex items-center gap-3">
-                                        <div class="h-12 w-24 rounded-lg overflow-hidden border border-neutral-200 bg-neutral-100 flex-shrink-0 shadow-2xs">
-                                            <img th:src="${bst.hinhBannerUrl}" alt="Banner" class="w-full h-full object-cover">
-                                        </div>
-                                        <span class="border border-neutral-200 bg-neutral-100 text-neutral-800 px-2 py-0.5 rounded text-[10px] font-mono">Banner sẵn sàng</span>
-                                    </div>
+                                    <button th:if="${bst.hinhBannerUrl != null and bst.hinhBannerUrl != ''}"
+                                            type="button"
+                                            class="collection-banner-trigger h-12 w-24"
+                                            data-image-gallery-trigger
+                                            data-collection-banner-preview
+                                            th:attr="data-gallery-src=${bst.hinhBannerUrl},data-gallery-title=${bst.tenBoSuuTap},aria-label=${'Xem ảnh banner: ' + bst.tenBoSuuTap}">
+                                        <img th:src="${bst.hinhBannerUrl}" th:alt="${bst.tenBoSuuTap}" class="w-full h-full object-cover">
+                                    </button>
                                     <span th:unless="${bst.hinhBannerUrl != null and bst.hinhBannerUrl != ''}" class="text-neutral-400 text-xs italic">
-                                        Chưa tải ảnh banner
+                                        Chưa có banner
                                     </span>
                                 </td>
 
                                 <!-- Cột Số lượng Sản phẩm -->
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                     <a th:href="@{/admin/bo-suu-tap/view(id=${bst.id})}"
-                                       class="inline-flex items-center gap-1 text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full font-bold text-[11px] hover:bg-blue-100 transition"
-                                       title="Xem và quản lý sản phẩm trong BST">
-                                        <i class="fa-solid fa-shirt text-[9px]"></i>
-                                        <span th:text="${bst.soSanPham} + ' SP'">0 SP</span>
+                                       class="inline-flex items-center justify-center min-w-[36px] text-slate-700 bg-slate-100 px-2.5 py-0.5 rounded-full font-bold text-[11px] hover:bg-slate-200 transition"
+                                       title="Quản lý sản phẩm trong bộ sưu tập">
+                                        <span th:text="${bst.soSanPham}">0</span>
                                     </a>
                                 </td>
 
-                                <!-- Cột Trạng thái -->
+                                <!-- Cột Trạng thái (nút chuyển trực tiếp qua POST) -->
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap">
-                                    <span th:if="${bst.kichHoat}" class="status-badge-active">
-                                        <span class="pulse-dot bg-emerald-500"></span>
-                                        Còn hoạt động
-                                    </span>
-                                    <span th:unless="${bst.kichHoat}" class="status-badge-inactive">
-                                        <span class="pulse-dot bg-neutral-400"></span>
-                                        Tạm ngưng
-                                    </span>
+                                    <button type="button" class="status-badge-toggle"
+                                            th:classappend="${bst.kichHoat} ? ' status-badge-active' : ' status-badge-inactive'"
+                                            data-collection-status-toggle
+                                            th:attr="data-status-url=@{/admin/bo-suu-tap/api/trang-thai},data-collection-id=${bst.id},data-collection-name=${bst.tenBoSuuTap},aria-pressed=${bst.kichHoat},aria-label=${bst.kichHoat ? 'Còn hoạt động. Nhấn để tạm ngưng: ' + bst.tenBoSuuTap : 'Tạm ngưng. Nhấn để kích hoạt: ' + bst.tenBoSuuTap}">
+                                        <span th:class="${bst.kichHoat} ? 'pulse-dot bg-emerald-500' : 'pulse-dot bg-slate-400'" data-status-dot aria-hidden="true"></span>
+                                        <span data-status-label th:text="${bst.kichHoat} ? 'Còn hoạt động' : 'Tạm ngưng'">Còn hoạt động</span>
+                                    </button>
                                 </td>
 
                                 <!-- Cột Thao tác -->
                                 <td class="py-3.5 px-4 text-right whitespace-nowrap">
                                     <div class="inline-flex items-center gap-1.5">
-                                        <!-- Quản lý Sản phẩm trong BST -->
-                                        <a th:href="@{/admin/bo-suu-tap/view(id=${bst.id})}"
-                                           class="btn-navy px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 shadow-2xs transition"
-                                           title="Quản lý sản phẩm trong BST">
-                                            <i class="fa-solid fa-boxes-stacked text-[10px]"></i>
-                                            <span>Sản phẩm</span>
-                                        </a>
-
-                                        <!-- Xem trang khách -->
                                         <a th:href="@{/bo-suu-tap/{slug}(slug=${bst.duongDanSlug})}" target="_blank"
+                                           data-collection-web-link
+                                           th:classappend="${!bst.kichHoat} ? ' hidden' : ''"
+                                           th:hidden="${!bst.kichHoat}"
                                            class="btn-outline px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 shadow-2xs transition"
                                            title="Mở trang khách xem bộ sưu tập">
                                             <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-blue-600"></i>
                                             <span class="hidden sm:inline">Xem web</span>
                                         </a>
 
-                                        <!-- Chỉnh sửa -->
                                         <a th:href="@{/admin/bo-suu-tap/view(id=${bst.id})}"
                                            class="btn-outline px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 shadow-2xs transition"
-                                           title="Chỉnh sửa thông tin BST">
+                                           title="Chỉnh sửa thông tin và sản phẩm BST">
                                             <i class="fa-solid fa-pen-to-square text-[11px]"></i>
                                             <span>Sửa</span>
-                                        </a>
-
-                                        <!-- Đổi trạng thái -->
-                                        <a th:href="@{/admin/bo-suu-tap/doi-trang-thai(id=${bst.id})}"
-                                           th:class="${bst.kichHoat} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
-                                           th:title="${bst.kichHoat} ? 'Tạm ngưng hoạt động' : 'Kích hoạt bộ sưu tập'"
-                                           class="px-2.5 py-1.5 rounded-lg font-bold text-xs flex items-center gap-1 shadow-2xs transition">
-                                            <i th:class="${bst.kichHoat} ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]'"></i>
-                                            <span th:text="${bst.kichHoat} ? 'Tạm ngưng' : 'Kích hoạt'"></span>
                                         </a>
                                     </div>
                                 </td>
@@ -312,27 +583,33 @@
                             </tr>
 
                             <tr th:if="${listBoSuuTap.empty}">
-                                <td colspan="7" class="py-12 text-center text-slate-400">
-                                    <i class="fa-solid fa-images text-3xl mb-2 block text-slate-300"></i>
-                                    Không có bộ sưu tập nào. Bấm <strong>+ Thêm bộ sưu tập</strong> ở trên để tạo mới!
+                                <td colspan="6" class="py-12 text-center text-slate-400">
+                                    <span th:if="${dangLoc}">
+                                        Không tìm thấy bộ sưu tập nào khớp với bộ lọc hiện tại.
+                                        <a th:href="@{/admin/bo-suu-tap/hien-thi(size=${pageSize})}" class="text-blue-600 font-semibold hover:underline ml-1">Bỏ lọc</a>
+                                    </span>
+                                    <span th:unless="${dangLoc}">
+                                        Chưa có bộ sưu tập nào. Bấm <strong>Thêm bộ sưu tập</strong> ở trên để tạo mới!
+                                    </span>
                                 </td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
 
-                <div class="px-5 py-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500" th:if="${totalPages > 1}">
+                <div class="px-5 py-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500"
+                     data-collection-pagination th:if="${totalPages > 1}">
                     <div>
                         Trang <span class="font-bold text-slate-900" th:text="${page + 1}">1</span> / <span th:text="${totalPages}">1</span>
                     </div>
                     <div class="flex items-center gap-1">
                         <a th:if="${page > 0}"
-                           th:href="@{/admin/bo-suu-tap/hien-thi(page=${page - 1}, ten=${ten}, kichHoat=${kichHoatLoc})}"
+                           th:href="@{/admin/bo-suu-tap/hien-thi(page=${page - 1}, size=${pageSize}, ten=${ten}, kichHoat=${kichHoatLoc}, coBanner=${coBannerLoc}, coSanPham=${coSanPhamLoc})}"
                            class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
                             &larr; Trước
                         </a>
                         <a th:if="${page < totalPages - 1}"
-                           th:href="@{/admin/bo-suu-tap/hien-thi(page=${page + 1}, ten=${ten}, kichHoat=${kichHoatLoc})}"
+                           th:href="@{/admin/bo-suu-tap/hien-thi(page=${page + 1}, size=${pageSize}, ten=${ten}, kichHoat=${kichHoatLoc}, coBanner=${coBannerLoc}, coSanPham=${coSanPhamLoc})}"
                            class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
                             Sau &rarr;
                         </a>
@@ -343,189 +620,261 @@
 
         </form>
 
-    </main>
+        <!-- =========================================================================
+             5. MODAL FORM: THÊM MỚI BỘ SƯU TẬP
+             ========================================================================= -->
+        <div id="modalThemBoSuuTap"
+             data-modal
+             class="collection-modal fixed inset-0 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
 
-    <!-- =========================================================================
-         5. MODAL FORM: THÊM MỚI BỘ SƯU TẬP
-         ========================================================================= -->
-    <div id="modalThemBoSuuTap"
-         data-modal
-         class="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
-        
-        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col">
-            
-            <div class="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center text-sm font-bold">
-                        <i class="fa-solid fa-images"></i>
+            <div class="collection-modal-panel bg-white rounded-2xl shadow-2xl max-w-xl w-full my-auto overflow-hidden border border-slate-200/90 flex flex-col">
+
+                <div class="collection-modal-header px-6 pt-6 pb-5 border-b border-slate-100 flex justify-between bg-slate-50/50">
+                    <div class="min-w-0">
+                        <h3 class="text-base font-bold text-slate-900">Thêm mới bộ sưu tập</h3>
+                        <p class="text-[11px] text-slate-500">Tạo bộ sưu tập chiến dịch và tải ảnh Banner tiếp thị</p>
                     </div>
-                    <div>
-                        <h3 class="text-sm font-black uppercase tracking-wide text-slate-900">Thêm mới bộ sưu tập</h3>
-                        <p class="text-[11px] text-slate-500">Tạo chủ đề phối đồ chiến dịch &amp; tải ảnh Banner tiếp thị</p>
-                    </div>
-                </div>
-                <button type="button"
-                        onclick="dongModal('modalThemBoSuuTap')"
-                        class="text-slate-400 hover:text-slate-900 p-1.5 rounded-lg hover:bg-slate-100 transition focus:outline-none">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <form th:object="${boSuuTap}" action="/admin/bo-suu-tap/add" method="post" enctype="multipart/form-data" class="space-y-4 p-6" novalidate>
-                
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tên bộ sưu tập <span class="text-rose-500 font-bold">*</span></label>
-                    <input type="text" id="tenBoSuuTapInput" th:field="*{tenBoSuuTap}" oninput="tuDongTaoSlugBoSuuTap(this.value)"
-                           placeholder="VD: BST Thu Đông Active 2026"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                    <span class="error" th:if="${#fields.hasErrors('tenBoSuuTap')}" th:errors="*{tenBoSuuTap}"></span>
-                </div>
-
-                <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Đường dẫn Slug (URL) <span class="text-rose-500 font-bold">*</span></label>
-                        <span class="text-[10px] text-slate-400">Tự động sinh từ tên</span>
-                    </div>
-                    <input type="text" id="duongDanSlugBstInput" th:field="*{duongDanSlug}"
-                           placeholder="VD: bst-thu-dong-active-2026"
-                           class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                    <span class="error" th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}"></span>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Chọn ảnh Banner từ máy tính (Tối đa 5MB)</label>
-                    <input type="file" id="fileBannerInput" name="fileBanner" accept="image/*"
-                           onchange="xemTruocBannerModal(this)"
-                           class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-blue-600 cursor-pointer bg-slate-50/60 p-1.5 rounded-xl border border-slate-300 transition">
-                    <div id="khungPreviewBannerModal" class="hidden mt-2">
-                        <img id="imgPreviewBannerModal" src="#" alt="Preview Banner" class="w-full h-28 object-cover rounded-xl border border-slate-200 shadow-2xs">
-                    </div>
-                </div>
-
-                <label class="p-3 rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer hover:bg-slate-50">
-                    <div>
-                        <div class="text-xs font-bold text-slate-800">Trạng thái hoạt động</div>
-                        <div class="text-[10px] text-slate-400">Cho phép khách xem trên Storefront và gán sản phẩm</div>
-                    </div>
-                    <input type="checkbox" th:field="*{kichHoat}" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer">
-                </label>
-
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
                     <button type="button"
                             onclick="dongModal('modalThemBoSuuTap')"
-                            class="btn-outline font-semibold text-xs px-4 py-2.5 rounded-xl cursor-pointer">
-                        Hủy
-                    </button>
-                    <button type="submit"
-                            class="btn-navy font-bold text-xs px-6 py-2.5 rounded-xl shadow-xs hover:shadow flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-check"></i>
-                        <span>Lưu bộ sưu tập</span>
+                            class="collection-modal-close text-slate-400 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition"
+                            aria-label="Đóng">
+                        <i class="fa-solid fa-xmark text-lg"></i>
                     </button>
                 </div>
 
-            </form>
+                <form id="collectionAddForm" th:object="${boSuuTap}" action="/admin/bo-suu-tap/add" method="post" enctype="multipart/form-data" class="space-y-4 px-6 pt-4 pb-6">
+
+                    <div data-modal-error-banner
+                         th:classappend="${thongBaoLoi == null} ? ' hidden' : ''"
+                         class="bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl flex items-start gap-2 text-xs font-semibold">
+                        <i class="fa-solid fa-triangle-exclamation text-rose-500 mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+                        <span data-modal-error-text th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+                    </div>
+
+                    <div>
+                        <label for="tenBoSuuTapInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Tên bộ sưu tập <span class="text-rose-500 font-bold">*</span></label>
+                        <input type="text" id="tenBoSuuTapInput" th:field="*{tenBoSuuTap}" oninput="tuDongTaoSlugBoSuuTap(this.value)" required
+                               placeholder="VD: BST Thu Đông Active 2026"
+                               class="collection-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs text-slate-800 transition font-medium">
+                        <span class="error" th:if="${#fields.hasErrors('tenBoSuuTap')}" th:errors="*{tenBoSuuTap}"></span>
+                        <span class="error hidden" data-client-field-error="tenBoSuuTap"></span>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="duongDanSlugBstInput" class="block text-xs font-semibold text-slate-700">Đường dẫn Slug (URL) <span class="text-rose-500 font-bold">*</span></label>
+                            <span class="text-[11px] text-slate-400">Tự động sinh từ tên</span>
+                        </div>
+                        <input type="text" id="duongDanSlugBstInput" th:field="*{duongDanSlug}" required
+                               placeholder="VD: bst-thu-dong-active-2026"
+                               class="collection-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono text-slate-800 transition font-medium">
+                        <span class="error" th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}"></span>
+                        <span class="error hidden" data-client-field-error="duongDanSlug"></span>
+                    </div>
+
+                    <div id="collectionAddBannerPicker" data-banner-picker class="space-y-2.5">
+                        <label class="block text-xs font-semibold text-slate-700">Ảnh Banner (tối đa 5MB)</label>
+                        <div class="banner-source-tabs" role="tablist" aria-label="Nguồn ảnh Banner">
+                            <button type="button" role="tab" aria-selected="true"
+                                    data-banner-tab="file"
+                                    class="banner-source-tab is-active">
+                                Tải từ máy
+                            </button>
+                            <button type="button" role="tab" aria-selected="false"
+                                    data-banner-tab="url"
+                                    class="banner-source-tab">
+                                Dùng link ảnh
+                            </button>
+                        </div>
+
+                        <div data-banner-panel="file">
+                            <input type="file" id="fileBannerInput" name="fileBanner" accept="image/jpeg,image/png,image/webp,image/gif"
+                                   class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-blue-600 cursor-pointer bg-slate-50/60 p-1.5 rounded-xl border border-slate-300 transition">
+                        </div>
+
+                        <div data-banner-panel="url" class="hidden space-y-1.5">
+                            <div class="banner-url-group">
+                                <button type="button" data-banner-verify
+                                        class="banner-url-btn border-r border-slate-200"
+                                        title="Kiểm tra & xem trước ảnh"
+                                        aria-label="Kiểm tra và xem trước link ảnh">
+                                    <i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true"></i>
+                                </button>
+                                <input type="text" id="hinhBannerUrlInput" th:field="*{hinhBannerUrl}"
+                                       placeholder="https://example.com/banner.jpg"
+                                       class="banner-url-input">
+                                <button type="button" data-banner-url-clear
+                                        class="banner-url-btn border-l border-slate-200"
+                                        title="Xóa đường dẫn"
+                                        aria-label="Xóa đường dẫn ảnh">
+                                    <i class="fa-solid fa-xmark text-xs" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <p data-banner-url-status class="hidden text-[11px] font-medium" aria-live="polite"></p>
+                            <span class="error" th:if="${#fields.hasErrors('hinhBannerUrl')}" th:errors="*{hinhBannerUrl}"></span>
+                            <span class="error hidden" data-client-field-error="hinhBannerUrl"></span>
+                        </div>
+
+                        <div id="khungPreviewBannerModal" data-banner-preview-wrap class="hidden banner-preview-card">
+                            <button type="button" id="btnPreviewBannerModal"
+                                    data-image-gallery-trigger
+                                    data-banner-preview-trigger
+                                    data-gallery-src=""
+                                    data-gallery-title="Xem trước Banner"
+                                    class="banner-preview-trigger group">
+                                <img id="imgPreviewBannerModal" data-banner-preview-img src="" alt="Preview Banner" class="w-full h-36 object-cover">
+                                <span class="sr-only">Phóng to ảnh banner</span>
+                            </button>
+                            <button type="button" data-banner-remove-btn
+                                    class="banner-preview-remove"
+                                    title="Gỡ ảnh banner"
+                                    aria-label="Gỡ ảnh banner">
+                                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-1 flex items-center justify-between gap-4">
+                        <div>
+                            <div class="text-xs font-semibold text-slate-800">Trạng thái hoạt động</div>
+                            <div class="text-[11px] text-slate-400">Hiển thị trên Storefront và cho phép gán sản phẩm</div>
+                        </div>
+                        <label class="collection-toggle-switch" aria-label="Trạng thái hoạt động">
+                            <input type="checkbox" id="collectionAddActive" th:field="*{kichHoat}" class="sr-only">
+                            <span class="collection-toggle-track">
+                                <span class="collection-toggle-thumb"></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                        <button type="button"
+                                onclick="dongModal('modalThemBoSuuTap')"
+                                class="btn-outline font-semibold text-xs px-4 py-2.5 rounded-xl cursor-pointer">
+                            Hủy
+                        </button>
+                        <button type="submit"
+                                class="btn-navy font-bold text-xs px-6 py-2.5 rounded-xl shadow-xs hover:shadow cursor-pointer">
+                            <span>Lưu bộ sưu tập</span>
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
 
         </div>
 
+        <script th:src="@{/js/image-gallery-viewer.js(v=5)}" src="/js/image-gallery-viewer.js?v=5"></script>
+        <script th:src="@{/js/collection-banner-picker.js(v=1)}" src="/js/collection-banner-picker.js?v=1"></script>
+        <script th:src="@{/js/collection-add-modal.js(v=1)}" src="/js/collection-add-modal.js?v=1"></script>
+        <script th:src="@{/js/collection-status-toggle.js(v=1)}" src="/js/collection-status-toggle.js?v=1"></script>
+        <script th:src="@{/js/collection-table-pagination.js(v=2)}" src="/js/collection-table-pagination.js?v=2"></script>
+
+        <script>
+            function moModal(modalId) {
+                const modal = document.getElementById(modalId);
+                if (!modal) return;
+                if (modal.parentElement !== document.body) document.body.appendChild(modal);
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+            }
+
+            function dongModal(modalId) {
+                const modal = document.getElementById(modalId);
+                if (!modal) return;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+
+            function moModalThemBoSuuTap() {
+                window.collectionAddModal?.clearErrors();
+                const form = document.getElementById('collectionAddForm');
+                if (form) form.reset();
+                const slugInput = document.getElementById('duongDanSlugBstInput');
+                if (slugInput) slugInput.dataset.daSuaThuCong = 'false';
+                const active = document.getElementById('collectionAddActive');
+                if (active) active.checked = true;
+                window.collectionAddBannerPicker?.reset();
+                moModal('modalThemBoSuuTap');
+                document.getElementById('tenBoSuuTapInput')?.focus();
+            }
+
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') {
+                    document.querySelectorAll('[data-modal]').forEach(modal => {
+                        if (!modal.classList.contains('hidden')) dongModal(modal.id);
+                    });
+                }
+            });
+
+            function toggleSelectAll(masterCheckbox) {
+                const checkboxes = document.querySelectorAll('.item-checkbox');
+                checkboxes.forEach(cb => cb.checked = masterCheckbox.checked);
+                capNhatThanhThaoTacHangLoat();
+            }
+
+            function capNhatThanhThaoTacHangLoat() {
+                const checkboxes = document.querySelectorAll('.item-checkbox');
+                const checkedBoxes = document.querySelectorAll('.item-checkbox:checked');
+                const count = checkedBoxes.length;
+                const bar = document.getElementById('bulkActionBar');
+                const countText = document.getElementById('soLuongDaChon');
+                const masterCheck = document.getElementById('checkAll');
+
+                if (countText) countText.innerText = count;
+                if (bar) bar.classList.toggle('hidden', count === 0);
+
+                if (masterCheck && checkboxes.length > 0) {
+                    masterCheck.checked = (count === checkboxes.length);
+                    masterCheck.indeterminate = (count > 0 && count < checkboxes.length);
+                }
+            }
+
+            function boChonTatCa() {
+                const masterCheck = document.getElementById('checkAll');
+                if (masterCheck) masterCheck.checked = false;
+                document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = false);
+                capNhatThanhThaoTacHangLoat();
+            }
+
+            function xacNhanThaoTac(msg) {
+                const count = document.querySelectorAll('.item-checkbox:checked').length;
+                if (count === 0) {
+                    alert('Vui lòng tích chọn ít nhất một bộ sưu tập!');
+                    return false;
+                }
+                return confirm(msg);
+            }
+
+            function tuDongTaoSlugBoSuuTap(str) {
+                const slugInput = document.getElementById('duongDanSlugBstInput');
+                if (!slugInput || slugInput.dataset.daSuaThuCong === 'true') return;
+                const slug = str.toLowerCase()
+                    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd').replace(/Đ/g, 'd')
+                    .replace(/[^a-z0-9\s-]/g, '')
+                    .trim()
+                    .replace(/\s+/g, '-')
+                    .replace(/-+/g, '-');
+                slugInput.value = slug;
+            }
+
+            document.getElementById('duongDanSlugBstInput')?.addEventListener('input', function() {
+                this.dataset.daSuaThuCong = 'true';
+            });
+        </script>
+
+        <script th:if="${thongBaoLoi != null}">
+            window.addEventListener('DOMContentLoaded', function() {
+                moModal('modalThemBoSuuTap');
+            });
+        </script>
+
     </div>
-
-    <script>
-        // Xử lý Thao tác hàng loạt (Bulk Actions)
-        function toggleSelectAll(masterCheckbox) {
-            const checkboxes = document.querySelectorAll('.item-checkbox');
-            checkboxes.forEach(cb => cb.checked = masterCheckbox.checked);
-            capNhatThanhThaoTacHangLoat();
-        }
-
-        function capNhatThanhThaoTacHangLoat() {
-            const checkboxes = document.querySelectorAll('.item-checkbox');
-            const checkedBoxes = document.querySelectorAll('.item-checkbox:checked');
-            const count = checkedBoxes.length;
-            const bar = document.getElementById('bulkActionBar');
-            const countText = document.getElementById('soLuongDaChon');
-            const masterCheck = document.getElementById('checkAll');
-
-            if (countText) countText.innerText = count;
-
-            if (count > 0) {
-                if (bar) bar.classList.remove('hidden');
-            } else {
-                if (bar) bar.classList.add('hidden');
-            }
-
-            if (masterCheck && checkboxes.length > 0) {
-                masterCheck.checked = (count === checkboxes.length);
-                masterCheck.indeterminate = (count > 0 && count < checkboxes.length);
-            }
-        }
-
-        function boChonTatCa() {
-            const masterCheck = document.getElementById('checkAll');
-            if (masterCheck) masterCheck.checked = false;
-            const checkboxes = document.querySelectorAll('.item-checkbox');
-            checkboxes.forEach(cb => cb.checked = false);
-            capNhatThanhThaoTacHangLoat();
-        }
-
-        function xacNhanThaoTac(msg) {
-            const count = document.querySelectorAll('.item-checkbox:checked').length;
-            if (count === 0) {
-                alert('Vui lòng tích chọn ít nhất một bộ sưu tập!');
-                return false;
-            }
-            return confirm(msg);
-        }
-
-        function tuDongTaoSlugBoSuuTap(str) {
-            const slugInput = document.getElementById('duongDanSlugBstInput');
-            if (!slugInput || slugInput.dataset.daSuaThuCong === 'true') return;
-            const slug = str.toLowerCase()
-                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .replace(/đ/g, 'd').replace(/Đ/g, 'd')
-                .replace(/[^a-z0-9\s-]/g, '')
-                .trim()
-                .replace(/\s+/g, '-')
-                .replace(/-+/g, '-');
-            slugInput.value = slug;
-        }
-        document.getElementById('duongDanSlugBstInput')?.addEventListener('input', function() {
-            this.dataset.daSuaThuCong = 'true';
-        });
-
-        function xemTruocBannerModal(input) {
-            const k = document.getElementById('khungPreviewBannerModal');
-            const img = document.getElementById('imgPreviewBannerModal');
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = e => {
-                    img.src = e.target.result;
-                    k.classList.remove('hidden');
-                };
-                reader.readAsDataURL(input.files[0]);
-            } else {
-                k.classList.add('hidden');
-            }
-        }
-
-        function toggleBoLoc() {
-            const content = document.getElementById('boLocContent');
-            const icon = document.getElementById('boLocIcon');
-            if (!content) return;
-            if (content.classList.contains('hidden')) {
-                content.classList.remove('hidden');
-                if (icon) icon.className = 'fa-solid fa-chevron-up text-xs';
-            } else {
-                content.classList.add('hidden');
-                if (icon) icon.className = 'fa-solid fa-chevron-down text-xs';
-            }
-        }
-    </script>
-
-    <script th:if="${thongBaoLoi != null}">
-        window.addEventListener('DOMContentLoaded', function() {
-            moModal('modalThemBoSuuTap');
-        });
-    </script>
-
+    </th:block>
+    </th:block>
 </body>
 </html>

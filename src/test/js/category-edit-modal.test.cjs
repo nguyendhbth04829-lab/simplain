@@ -27,13 +27,13 @@ function classes(initial = '') {
 function createPage(fetch, mode = 'edit') {
     const fields = {
         rowName: { textContent: '' },
-        rowSlug: { textContent: '' },
-        rowPath: { textContent: '' },
+        rowSlugPath: { textContent: '' },
         nodeName: { textContent: '' },
         nodeSlug: { textContent: '' },
         nodePriority: { textContent: '' },
         nodePath: { textContent: '' },
         descendantPath: { textContent: '' },
+        descendantSlugPath: { textContent: '' },
         parentName: { textContent: '' },
         nameError: { textContent: '' },
         slugError: { textContent: '' },
@@ -43,8 +43,7 @@ function createPage(fetch, mode = 'edit') {
         dataset: { categoryRowId: '27', categoryParentId: '5' },
         querySelector: selector => ({
             '[data-category-name-text]': fields.rowName,
-            '[data-category-slug-text]': fields.rowSlug,
-            '[data-category-path]': fields.rowPath,
+            '[data-category-slug-path]': fields.rowSlugPath,
             '[data-category-parent-name]': fields.parentName
         }[selector] || null)
     };
@@ -59,7 +58,10 @@ function createPage(fetch, mode = 'edit') {
     };
     const descendantRow = {
         dataset: { categoryRowId: '28' },
-        querySelector: selector => selector === '[data-category-parent-name]' ? fields.parentName : null
+        querySelector: selector => ({
+            '[data-category-parent-name]': fields.parentName,
+            '[data-category-slug-path]': fields.descendantSlugPath
+        }[selector] || null)
     };
     const descendantNode = {
         dataset: { categoryNodeId: '28' },
@@ -190,6 +192,7 @@ function createPage(fetch, mode = 'edit') {
     const opened = [];
     const toggled = [];
     const initializedTrees = [];
+    let comboboxSyncs = 0;
     const window = {
         URL,
         location: { href: 'https://example.test/admin/danh-muc/hien-thi?cheDoXem=cay&ten=ao&kichHoat=false&maDanhMucCha=5&capDo=3&showOthers=true' },
@@ -200,6 +203,7 @@ function createPage(fetch, mode = 'edit') {
         moModal: id => opened.push(id),
         initializeCategoryTree: tree => initializedTrees.push(tree),
         thayDoiCapDo: level => parentRegion.classList.toggle('hidden', Number(level) === 1),
+        dongBoComboboxCha: () => { comboboxSyncs++; },
         toggleCayDanhMuc: id => {
             toggled.push(String(id));
             refreshedToggle.setAttribute('aria-expanded', 'true');
@@ -211,6 +215,7 @@ function createPage(fetch, mode = 'edit') {
         announcement, cacheWrites, closed, editButton, editOnly, errorBox, fields, form, hierarchyEditor,
         listing, location: window.location, parentRegion, parentSelect, parentWrites, radios, replacement, refreshedToggle,
         opened, submit, submitLabel, success, statusButton, treeToggle, toggled, initializedTrees, values,
+        get comboboxSyncs() { return comboboxSyncs; },
         get submitHandler() { return form.listeners.submit; },
         get moModalSua() { return window.moModalSua; },
         get chuanBiModalThem() { return window.chuanBiModalThem; }
@@ -229,7 +234,14 @@ test('edit POST refreshes the filtered hierarchy in place and updates rows, path
         parentName: 'Cha mới',
         capDo: 2,
         duongDanPhanCap: 'Thời trang › Áo mới',
-        descendantPaths: [{ id: 28, path: 'Thời trang › Áo mới › Quần', parentName: 'Áo mới', capDo: 3 }]
+        duongDanSlugPhanCap: 'thoi-trang › ao-moi',
+        descendantPaths: [{
+            id: 28,
+            path: 'Thời trang › Áo mới › Quần',
+            slugPath: 'thoi-trang › ao-moi › quan',
+            parentName: 'Áo mới',
+            capDo: 3
+        }]
     };
     let request;
     let refreshRequest;
@@ -261,12 +273,12 @@ test('edit POST refreshes the filtered hierarchy in place and updates rows, path
     assert.deepEqual(page.initializedTrees, [page.replacement]);
     assert.deepEqual(page.toggled, ['1']);
     assert.equal(page.fields.rowName.textContent, 'Áo mới');
-    assert.equal(page.fields.rowSlug.textContent, 'ao-moi');
-    assert.equal(page.fields.rowPath.textContent, 'Thời trang › Áo mới');
+    assert.equal(page.fields.rowSlugPath.textContent, 'thoi-trang › ao-moi');
     assert.equal(page.fields.nodeName.textContent, 'Áo mới');
     assert.equal(page.fields.nodeSlug.textContent, 'ao-moi');
     assert.equal(page.fields.nodePriority.textContent, 'Ưu tiên 4');
     assert.equal(page.fields.descendantPath.textContent, 'Thời trang › Áo mới › Quần');
+    assert.equal(page.fields.descendantSlugPath.textContent, 'thoi-trang › ao-moi › quan');
     assert.equal(page.fields.parentName.textContent, 'Cấp 3 · Cha: Áo mới');
     assert.equal(page.editButton.dataset.categoryName, 'Áo mới');
     assert.equal(page.editButton.dataset.categoryParentId, '5');
@@ -355,6 +367,7 @@ test('edit mode prefills category fields and disables level and parent controls'
     assert.equal(page.editOnly.hidden, false);
     assert.equal(page.values.editPriority.disabled, false);
     assert.equal(page.submitLabel.textContent, 'Lưu thay đổi');
+    assert.equal(page.comboboxSyncs, 1);
     assert.equal(page.opened[0], 'modalThemDanhMuc');
     assert.equal(page.values.tenDanhMucInput.focused, true);
 });
@@ -364,10 +377,12 @@ test('opening add mode resets stale edit fields and re-enables hierarchy control
     page.moModalSua(page.editButton);
     page.values.tenDanhMucInput.value = 'stale edit name';
     page.values.editMaDanhMucCha.value = '99';
+    page.values.statusCheckbox.checked = false;
 
     page.chuanBiModalThem();
 
     assert.equal(page.form.resetCount, 1);
+    assert.equal(page.values.statusCheckbox.checked, true);
     assert.equal(page.form.dataset.mode, 'add');
     assert.equal(page.form.action, '/admin/danh-muc/add');
     assert.equal(page.values.editCategoryId.value, '');
@@ -383,6 +398,7 @@ test('opening add mode resets stale edit fields and re-enables hierarchy control
     assert.equal(page.hierarchyEditor.classList.contains('hidden'), false);
     assert.equal(page.editOnly.hidden, true);
     assert.equal(page.submitLabel.textContent, 'Lưu danh mục');
+    assert.equal(page.comboboxSyncs, 2);
 });
 
 test('create mode leaves the browser form submission untouched', async () => {

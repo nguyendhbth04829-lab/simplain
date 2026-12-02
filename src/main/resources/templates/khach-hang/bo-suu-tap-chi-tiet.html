@@ -164,9 +164,10 @@
                         </div>
 
                         <!-- Thanh thông tin Chất liệu & Form dáng -->
-                        <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[10px] shadow-xs">
-                            <span class="font-semibold text-neutral-700 truncate" th:text="${sp.chatLieu}">Chất liệu</span>
-                            <span class="font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded text-[9px]" th:text="${sp.formDang}">Regular Fit</span>
+                        <div th:if="${(sp.chatLieu != null and !#strings.isEmpty(sp.chatLieu)) or (sp.formDang != null and !#strings.isEmpty(sp.formDang))}"
+                             class="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-1 bg-white/95 backdrop-blur-xs px-2.5 py-1 rounded-lg text-[10px] shadow-xs">
+                            <span th:if="${sp.chatLieu != null and !#strings.isEmpty(sp.chatLieu)}" class="font-semibold text-neutral-700 truncate" th:text="${sp.chatLieu}">Chất liệu</span>
+                            <span th:if="${sp.formDang != null and !#strings.isEmpty(sp.formDang)}" class="font-bold text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded text-[9px]" th:text="${sp.formDang}">Regular Fit</span>
                         </div>
                     </a>
 

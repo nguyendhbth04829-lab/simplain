@@ -317,14 +317,14 @@
 
                     <!-- Đặc tính nhanh: Form dáng & Chất liệu -->
                     <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div class="p-2.5 rounded-xl border border-neutral-200/80 bg-white">
+                        <div th:if="${sanPham.formDang != null and !#strings.isEmpty(sanPham.formDang)}" class="p-2.5 rounded-xl border border-neutral-200/80 bg-white">
                             <span class="text-neutral-400 text-[10px] font-bold uppercase tracking-wider block">Form dáng</span>
                             <span class="font-bold text-neutral-800 flex items-center gap-1.5 mt-0.5">
                                 <i class="fa-solid fa-person-rays text-indigo-600"></i>
                                 <span th:text="${sanPham.formDang}">Regular Fit</span>
                             </span>
                         </div>
-                        <div class="p-2.5 rounded-xl border border-neutral-200/80 bg-white">
+                        <div th:if="${sanPham.chatLieu != null and !#strings.isEmpty(sanPham.chatLieu)}" class="p-2.5 rounded-xl border border-neutral-200/80 bg-white">
                             <span class="text-neutral-400 text-[10px] font-bold uppercase tracking-wider block">Chất liệu</span>
                             <span class="font-bold text-neutral-800 truncate block mt-0.5" th:text="${sanPham.chatLieu}">Cotton Compact</span>
                         </div>

@@ -6,6 +6,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -17,7 +19,9 @@ import vn.fpoly.simplain.entity.SanPham;
 import vn.fpoly.simplain.service.BoSuuTapService;
 import vn.fpoly.simplain.service.DanhMucService;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Controller MVC Quản lý Bộ sưu tập thời trang kèm Banner chiến dịch & Gán sản phẩm (US06).
@@ -36,20 +40,25 @@ public class BoSuuTapController {
         this.boSuuTapService = boSuuTapService;
     }
 
+    public record BoSuuTapTrangThaiRequest(Long id) {}
+
     /**
-     * Hiển thị danh sách bộ sưu tập có phân trang, tìm kiếm và lọc trạng thái.
+     * Hiển thị danh sách bộ sưu tập có phân trang, tìm kiếm và lọc trạng thái, banner, sản phẩm.
      */
     @GetMapping({"", "/", "/hien-thi"})
     public String hienThi(Model model,
                           @RequestParam(defaultValue = "0") Integer page,
+                          @RequestParam(defaultValue = "10") Integer size,
                           @RequestParam(required = false) String ten,
-                          @RequestParam(required = false) Boolean kichHoat) {
+                          @RequestParam(required = false) Boolean kichHoat,
+                          @RequestParam(required = false) Boolean coBanner,
+                          @RequestParam(required = false) Boolean coSanPham) {
         if (page == null || page < 0) {
             page = 0;
         }
-        int size = 5;
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<BoSuuTap> boSuuTapPage = boSuuTapService.layDanhSachPhanTrang(ten, kichHoat, pageable);
+        int pageSize = Math.max(1, Math.min(10, size == null ? 10 : size));
+        Pageable pageable = PageRequest.of(page, pageSize, Sort.by("id").descending());
+        Page<BoSuuTap> boSuuTapPage = boSuuTapService.layDanhSachPhanTrang(ten, kichHoat, coBanner, coSanPham, pageable);
 
         model.addAttribute("listBoSuuTap", boSuuTapPage.getContent());
         model.addAttribute("pageData", boSuuTapPage);
@@ -58,11 +67,32 @@ public class BoSuuTapController {
             model.addAttribute("boSuuTap", new BoSuuTap());
         }
         model.addAttribute("page", page);
+        model.addAttribute("pageSize", pageSize);
         model.addAttribute("totalPages", boSuuTapPage.getTotalPages());
         model.addAttribute("ten", ten != null ? ten : "");
         model.addAttribute("kichHoatLoc", kichHoat);
+        model.addAttribute("coBannerLoc", coBanner);
+        model.addAttribute("coSanPhamLoc", coSanPham);
+        boolean dangLoc = (ten != null && !ten.isBlank()) || kichHoat != null || coBanner != null || coSanPham != null;
+        model.addAttribute("dangLoc", dangLoc);
 
         return "admin/bo-suu-tap/hien-thi";
+    }
+
+    public String hienThi(Model model,
+                          Integer page,
+                          Integer size,
+                          String ten,
+                          Boolean kichHoat) {
+        return hienThi(model, page, size, ten, kichHoat, null, null);
+    }
+
+    /**
+     * Điều hướng GET /add (ví dụ khi tải lại trang sau khi submit lỗi) về danh sách bộ sưu tập.
+     */
+    @GetMapping("/add")
+    public String redirectAddGet() {
+        return "redirect:/admin/bo-suu-tap/hien-thi";
     }
 
     /**
@@ -77,7 +107,7 @@ public class BoSuuTapController {
                       @RequestParam(value = "fileBanner", required = false) MultipartFile fileBanner) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu bộ sưu tập chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
-            return hienThi(model, page, null, null);
+            return hienThi(model, page, 10, null, null);
         }
 
         try {
@@ -87,7 +117,45 @@ public class BoSuuTapController {
             return "redirect:/admin/bo-suu-tap/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
-            return hienThi(model, page, null, null);
+            return hienThi(model, page, 10, null, null);
+        }
+    }
+
+    /**
+     * Xử lý thêm mới bộ sưu tập qua AJAX để giữ nguyên modal và ảnh banner đã chọn khi có lỗi.
+     */
+    @PostMapping(value = "/add", headers = "X-Requested-With=XMLHttpRequest", produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> addAjax(
+            @Valid @ModelAttribute("boSuuTap") BoSuuTap boSuuTap,
+            BindingResult result,
+            @RequestParam(value = "fileBanner", required = false) MultipartFile fileBanner) {
+        if (result.hasErrors()) {
+            Map<String, String> fieldErrors = new LinkedHashMap<>();
+            result.getFieldErrors().forEach(err -> fieldErrors.putIfAbsent(
+                    err.getField(),
+                    err.getDefaultMessage() != null ? err.getDefaultMessage() : "Giá trị không hợp lệ"
+            ));
+            return ResponseEntity.badRequest().body(Map.of(
+                    "ok", false,
+                    "message", "Dữ liệu bộ sưu tập chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!",
+                    "fieldErrors", fieldErrors
+            ));
+        }
+
+        try {
+            BoSuuTap saved = boSuuTapService.them(boSuuTap, fileBanner);
+            return ResponseEntity.ok(Map.of(
+                    "ok", true,
+                    "message", "Thêm mới bộ sưu tập [" + saved.getTenBoSuuTap() + "] thành công!",
+                    "redirectUrl", "/admin/bo-suu-tap/hien-thi"
+            ));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "ok", false,
+                    "message", e.getMessage(),
+                    "fieldErrors", Map.of()
+            ));
         }
     }
 
@@ -144,7 +212,7 @@ public class BoSuuTapController {
     /**
      * Gỡ bỏ sản phẩm khỏi bộ sưu tập.
      */
-    @GetMapping("/xoa-san-pham")
+    @RequestMapping(value = "/xoa-san-pham", method = {RequestMethod.POST, RequestMethod.GET})
     public String xoaSanPham(@RequestParam("boSuuTapId") Long boSuuTapId,
                              @RequestParam("sanPhamId") Long sanPhamId,
                              RedirectAttributes redirectAttributes) {
@@ -158,14 +226,15 @@ public class BoSuuTapController {
     }
 
     /**
-     * Xử lý cập nhật bộ sưu tập và thay đổi / giữ nguyên ảnh Banner.
+     * Xử lý cập nhật bộ sưu tập và thay đổi / gỡ bỏ / giữ nguyên ảnh Banner.
      */
     @PostMapping("/update")
     public String update(@Valid @ModelAttribute("boSuuTap") BoSuuTap boSuuTap,
                          BindingResult result,
                          Model model,
                          RedirectAttributes redirectAttributes,
-                         @RequestParam(value = "fileBanner", required = false) MultipartFile fileBanner) {
+                         @RequestParam(value = "fileBanner", required = false) MultipartFile fileBanner,
+                         @RequestParam(name = "xoaBanner", defaultValue = "false") boolean xoaBanner) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật bộ sưu tập chưa hợp lệ, vui lòng kiểm tra lại!");
             try {
@@ -180,7 +249,7 @@ public class BoSuuTapController {
         }
 
         try {
-            BoSuuTap updated = boSuuTapService.sua(boSuuTap.getId(), boSuuTap, fileBanner);
+            BoSuuTap updated = boSuuTapService.sua(boSuuTap.getId(), boSuuTap, fileBanner, xoaBanner);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
                     "Cập nhật bộ sưu tập [" + updated.getTenBoSuuTap() + "] thành công!");
             return "redirect:/admin/bo-suu-tap/hien-thi";
@@ -195,6 +264,30 @@ public class BoSuuTapController {
             } catch (Exception ignored) {
             }
             return "admin/bo-suu-tap/view";
+        }
+    }
+
+    @PostMapping(value = "/api/trang-thai", consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> doiTrangThaiJson(
+            @RequestBody(required = false) BoSuuTapTrangThaiRequest request) {
+        Long id = request == null ? null : request.id();
+        if (id == null) {
+            return ResponseEntity.badRequest().body(Map.of("message", "ID bộ sưu tập không được để trống."));
+        }
+        try {
+            BoSuuTap bst = boSuuTapService.doiTrangThai(id);
+            return ResponseEntity.ok(Map.of(
+                    "id", id,
+                    "kichHoat", Boolean.TRUE.equals(bst.getKichHoat()),
+                    "tenBoSuuTap", bst.getTenBoSuuTap() == null ? "" : bst.getTenBoSuuTap()));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("message",
+                    e.getMessage() == null ? "Không thể cập nhật trạng thái bộ sưu tập." : e.getMessage()));
+        } catch (Exception e) {
+            return ResponseEntity.internalServerError().body(Map.of(
+                    "message", "Không thể cập nhật trạng thái bộ sưu tập."));
         }
     }
 

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="uploader(rootId, fileInputId, urlInputId, title, subtitle, compact)">
+    <div th:id="${rootId}"
+         th:classappend="${compact} ? ' is-compact' : ''"
+         class="media-uploader"
+         data-media-uploader>
+
+        <div class="media-uploader-header">
+            <div class="min-w-0">
+                <h4 class="media-uploader-title" th:text="${title}">Album hình ảnh</h4>
+                <p class="media-uploader-subtitle"
+                   th:if="${subtitle != null and subtitle != ''}"
+                   th:text="${subtitle}">Ảnh đầu tiên làm ảnh đại diện.</p>
+            </div>
+            <span class="media-uploader-count" data-media-count aria-live="polite">0 ảnh</span>
+        </div>
+
+        <input type="file"
+               name="filesAnh"
+               th:id="${fileInputId}"
+               multiple
+               accept="image/*"
+               class="sr-only"
+               data-media-file-input>
+
+        <input type="hidden"
+               name="duongDanAnhUrl"
+               th:id="${urlInputId}"
+               data-media-url-value
+               disabled>
+
+        <div class="media-dropzone"
+             data-media-dropzone
+             role="button"
+             tabindex="0"
+             aria-label="Tải ảnh lên từ máy tính">
+            <div class="media-dropzone-icon" aria-hidden="true">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+            </div>
+            <div class="media-dropzone-title">
+                Kéo thả ảnh vào đây, hoặc <span class="media-dropzone-pick">Chọn ảnh từ máy</span>
+            </div>
+            <div class="media-dropzone-hint">JPG, PNG, WEBP, GIF &middot; Chọn nhiều ảnh hoặc dán từ clipboard (Ctrl+V)</div>
+        </div>
+
+        <div class="media-grid"
+             data-media-grid
+             role="region"
+             aria-label="Danh sách ảnh đã chọn"
+             hidden></div>
+
+        <div class="media-url-section">
+            <label class="media-url-label" th:for="${rootId + '-url-input'}">Thêm bằng link ảnh</label>
+            <div class="media-url-bar">
+                <input type="url"
+                       th:id="${rootId + '-url-input'}"
+                       class="media-url-input"
+                       data-media-url-input
+                       placeholder="Dán link ảnh (https://...) và nhấn Enter">
+                <button type="button"
+                        class="media-url-add-btn"
+                        data-media-url-add>
+                    <span aria-hidden="true">+</span>
+                    <span>Thêm link</span>
+                </button>
+            </div>
+            <p class="media-url-status"
+               data-media-url-status
+               data-status="idle"
+               role="status"
+               aria-live="polite"></p>
+        </div>
+
+    </div>
+</th:block>
+</body>
+</html>

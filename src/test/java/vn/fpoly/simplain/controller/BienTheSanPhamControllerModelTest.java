@@ -142,4 +142,96 @@ class BienTheSanPhamControllerModelTest {
         assertFalse(query.value().contains("maMauSacId"));
         assertFalse(query.value().contains("maKichThuocId"));
     }
+
+    @Test
+    void skuListValidatesAndPropagatesProductReturnUrlAcrossPagination() {
+        when(bienTheService.chuanHoaThuocTinhLoc(null)).thenReturn(Map.of());
+        when(bienTheService.layDanhSachPhanTrang(isNull(), eq(7L), eq(List.of()), isNull(), any()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 6), 0));
+        when(bienTheService.layThuocTinhTuyChonSku()).thenReturn(List.of());
+        when(bienTheService.layGiaTriTuyChonSku(List.of(), Map.of())).thenReturn(Map.of());
+        when(bienTheService.layThuocTinhTaoSku()).thenReturn(List.of());
+        when(bienTheService.layGiaTriTaoSku(List.of(), Map.of())).thenReturn(Map.of());
+        when(sanPhamService.layTatCaKemAnhDaiDien()).thenReturn(List.of());
+        when(mauSacService.layTatCa()).thenReturn(List.of());
+        when(kichThuocService.layTatCa()).thenReturn(List.of());
+
+        String validReturn = "/admin/san-pham/hien-thi?page=1&size=10&maDanhMucId=5";
+        ExtendedModelMap validModel = new ExtendedModelMap();
+        controller.hienThi(validModel, 1, 6, null, 7L, null, null, validReturn);
+        assertEquals(validReturn, validModel.get("sanPhamReturnUrl"));
+        assertEquals(7L, validModel.get("sanPhamOriginId"));
+        assertTrue(String.valueOf(validModel.get("previousPageUrl")).contains("returnUrl="));
+        assertTrue(String.valueOf(validModel.get("previousPageUrl")).contains("originSanPhamId=7"));
+        assertTrue(String.valueOf(validModel.get("currentSkuListUrl")).contains("originSanPhamId=7"));
+
+        for (String badUrl : List.of("https://evil.test/admin/san-pham/hien-thi", "//evil.test/admin/san-pham/hien-thi", "/admin/don-hang")) {
+            assertNull(BienTheSanPhamController.chuanHoaReturnUrlSanPham(badUrl));
+            ExtendedModelMap badModel = new ExtendedModelMap();
+            controller.hienThi(badModel, 1, 6, null, 7L, null, null, badUrl);
+            assertNull(badModel.get("sanPhamReturnUrl"));
+        }
+    }
+
+    @Test
+    void skuBackButtonDropsWhenProductFilterChangesOrClearsAndPreservesAcrossSameProductAddAndDetailView() {
+        when(bienTheService.chuanHoaThuocTinhLoc(null)).thenReturn(Map.of());
+        when(bienTheService.layDanhSachPhanTrang(any(), any(), eq(List.of()), any(), any()))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 6), 0));
+        when(bienTheService.layThuocTinhTuyChonSku()).thenReturn(List.of());
+        when(bienTheService.layGiaTriTuyChonSku(List.of(), Map.of())).thenReturn(Map.of());
+        when(bienTheService.layThuocTinhTaoSku()).thenReturn(List.of());
+        when(bienTheService.layGiaTriTaoSku(List.of(), Map.of())).thenReturn(Map.of());
+        when(sanPhamService.layTatCaKemAnhDaiDien()).thenReturn(List.of());
+        when(mauSacService.layTatCa()).thenReturn(List.of());
+        when(kichThuocService.layTatCa()).thenReturn(List.of());
+
+        String validReturn = "/admin/san-pham/hien-thi?page=1&size=10&noiBat=true";
+
+        ExtendedModelMap changedProductModel = new ExtendedModelMap();
+        controller.hienThi(changedProductModel, 0, 6, "SKU", 8L, null, null, validReturn, 7L);
+        assertNull(changedProductModel.get("sanPhamReturnUrl"));
+        assertNull(changedProductModel.get("sanPhamOriginId"));
+
+        ExtendedModelMap clearedProductModel = new ExtendedModelMap();
+        controller.hienThi(clearedProductModel, 0, 6, null, null, null, null, validReturn, 7L);
+        assertNull(clearedProductModel.get("sanPhamReturnUrl"));
+        assertNull(clearedProductModel.get("sanPhamOriginId"));
+
+        var bindingResult = org.mockito.Mockito.mock(org.springframework.validation.BindingResult.class);
+        var redirectAttributes = new org.springframework.web.servlet.mvc.support.RedirectAttributesModelMap();
+        when(bindingResult.hasErrors()).thenReturn(false);
+
+        BienTheSanPham sameProductSku = BienTheSanPham.builder()
+                .maSanPhamId(7L).maSku("SP07-BLK-M").tenMauSac("Đen").maKichThuoc("M")
+                .danhSachHinhAnh(List.of()).build();
+        when(bienTheService.them(any(), any(), any())).thenReturn(sameProductSku);
+        String sameProductRedirect = controller.add(sameProductSku, bindingResult, null, null,
+                new ExtendedModelMap(), redirectAttributes, 0, 6, 3, 7L, validReturn, 7L);
+        assertTrue(sameProductRedirect.startsWith("redirect:/admin/bien-the/hien-thi?"));
+        assertTrue(sameProductRedirect.contains("maSanPhamId=7"));
+        assertTrue(sameProductRedirect.contains("originSanPhamId=7"));
+        assertTrue(sameProductRedirect.contains("returnUrl="));
+
+        BienTheSanPham otherProductSku = BienTheSanPham.builder()
+                .maSanPhamId(9L).maSku("SP09-WHT-L").tenMauSac("Trắng").maKichThuoc("L")
+                .danhSachHinhAnh(List.of()).build();
+        when(bienTheService.them(any(), any(), any())).thenReturn(otherProductSku);
+        String otherProductRedirect = controller.add(otherProductSku, bindingResult, null, null,
+                new ExtendedModelMap(), redirectAttributes, 0, 6, 3, 7L, validReturn, 7L);
+        assertEquals("redirect:/admin/bien-the/hien-thi?maSanPhamId=9", otherProductRedirect);
+
+        String validSkuBack = "/admin/bien-the/hien-thi?page=0&size=6&maSanPhamId=7&returnUrl=%2Fadmin%2Fsan-pham%2Fhien-thi&originSanPhamId=7";
+        BienTheSanPham sku = BienTheSanPham.builder().id(55L).maSku("SP07-BLK-M").giaTriThuocTinhOptionIds(Map.of()).build();
+        when(bienTheService.layTheoId(55L)).thenReturn(sku);
+        ExtendedModelMap viewModel = new ExtendedModelMap();
+        assertEquals("admin/bien-the/view", controller.view(viewModel, 55L, validSkuBack, redirectAttributes));
+        assertEquals(validSkuBack, viewModel.get("skuBackUrl"));
+
+        assertNull(BienTheSanPhamController.chuanHoaReturnUrlBienThe("https://evil.test/admin/bien-the/hien-thi"));
+        assertNull(BienTheSanPhamController.chuanHoaReturnUrlBienThe("/admin/san-pham/hien-thi"));
+        when(bienTheService.sua(eq(55L), any(), any(), any())).thenReturn(sku);
+        assertEquals("redirect:" + validSkuBack, controller.update(sku, bindingResult, null, null,
+                validSkuBack, new ExtendedModelMap(), redirectAttributes));
+    }
 }

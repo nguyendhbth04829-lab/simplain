@@ -91,6 +91,48 @@ class BienTheSanPhamServiceTest {
                 contains("UPDLOCK, HOLDLOCK"), any(), any(), any(), any(), any(), any());
     }
 
+    @Test
+    void skuMutationsAutoSyncProductBasePriceToMinActiveSkuPrice() {
+        SanPham product = SanPham.builder()
+                .id(1L).maSanPham("SP01").tenSanPham("T-shirt").giaCoBan(BigDecimal.ZERO).build();
+        MauSac color = MauSac.builder().id(2L).maMau("#000").tenMau("Đen").build();
+        KichThuoc size = KichThuoc.builder().id(3L).maKichThuoc("M").tenKichThuoc("M").build();
+
+        BienTheSanPham activeCheaper = BienTheSanPham.builder()
+                .id(10L).maSanPhamId(1L).maMauSacId(2L).maKichThuocId(3L)
+                .maSku("SP01-M").giaBan(new BigDecimal("199000")).soLuong(5).kichHoat(true).build();
+        BienTheSanPham activePricier = BienTheSanPham.builder()
+                .id(11L).maSanPhamId(1L).maMauSacId(2L).maKichThuocId(3L)
+                .maSku("SP01-L").giaBan(new BigDecimal("299000")).soLuong(5).kichHoat(true).build();
+        BienTheSanPham inactiveCheaper = BienTheSanPham.builder()
+                .id(12L).maSanPhamId(1L).maMauSacId(2L).maKichThuocId(3L)
+                .maSku("SP01-XL").giaBan(new BigDecimal("99000")).soLuong(0).kichHoat(false).build();
+
+        when(sanPhamRepository.findById(1L)).thenReturn(Optional.of(product));
+        when(bienTheRepository.findById(10L)).thenReturn(Optional.of(activeCheaper));
+        when(bienTheRepository.save(any(BienTheSanPham.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(bienTheRepository.findByMaSanPhamIdOrderByIdDesc(1L)).thenReturn(
+                List.of(activeCheaper, activePricier, inactiveCheaper),
+                List.of(activePricier, inactiveCheaper),
+                List.of(inactiveCheaper)
+        );
+        when(mauSacRepository.findAll()).thenReturn(List.of(color));
+        when(kichThuocRepository.findAll()).thenReturn(List.of(size));
+
+        // 1. Updating price syncs product.giaCoBan to min active SKU price (ignores inactive 99k)
+        service.capNhatNhanhTonKhoVaGia(10L, 5, new BigDecimal("199000"), null);
+        assertEquals(new BigDecimal("199000"), product.getGiaCoBan());
+
+        // 2. Deactivating cheapest active SKU raises product.giaCoBan to next active min (299k)
+        service.doiTrangThai(10L);
+        assertEquals(new BigDecimal("299000"), product.getGiaCoBan());
+
+        // 3. Deleting last active SKU resets product.giaCoBan back to 0
+        when(jdbcTemplate.queryForObject(anyString(), eq(Long.class), eq(10L))).thenReturn(0L);
+        service.xoa(10L);
+        assertEquals(BigDecimal.ZERO, product.getGiaCoBan());
+    }
+
     private static ThuocTinhBienThe definition(Long id, String code) {
         return ThuocTinhBienThe.builder()
                 .id(id).maThuocTinh(code).tenThuocTinh(code).loaiThuocTinh("GENERAL")

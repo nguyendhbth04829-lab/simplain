@@ -60,6 +60,13 @@ test('SKU list exposes only the three requested filter controls and isolated dia
     assert.ok(filterMarkup.includes("th:name=\"${'skuFilterAttribute-' + thuocTinh.id}\""));
     assert.ok(filterMarkup.includes('th:value="${catalogOption.option.id}"'));
     assert.ok(filterMarkup.includes('action="/admin/bien-the/hien-thi" method="get"'));
+    assert.ok(template.includes('data-sku-back-to-products'));
+    assert.match(template, /th:if="\$\{sanPhamReturnUrl != null\}"[\s\S]*?data-sku-back-to-products/);
+    assert.ok(filterMarkup.includes('<input type="hidden" th:if="${sanPhamReturnUrl != null}" name="returnUrl" th:value="${sanPhamReturnUrl}">'));
+    assert.ok(filterMarkup.includes('<input type="hidden" th:if="${sanPhamReturnUrl != null and sanPhamOriginId != null}" name="originSanPhamId" th:value="${sanPhamOriginId}">'));
+    assert.ok(template.includes('name="originSanPhamId" th:value="${sanPhamOriginId}"'));
+    assert.ok(template.includes('th:href="@{/admin/bien-the/view(id=${bt.id}, backUrl=${currentSkuListUrl})}"'));
+    assert.ok(template.includes("payload.danhSachBienThe.every(item => String(item.maSanPhamId) === originId)"));
     assert.ok(template.includes('/js/sku-list-filter.js(v=2)'));
     assert.ok(filterMarkup.includes('<button type="submit"'));
     assert.ok(filterMarkup.includes('<span>Lọc</span>'));

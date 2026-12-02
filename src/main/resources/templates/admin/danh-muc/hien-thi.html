@@ -117,7 +117,7 @@
             color: var(--cf-text-muted);
             font-weight: 600;
         }
-        .category-modal { position: fixed; inset: 0; z-index: 1200; }
+        .category-modal { position: fixed; inset: 0; z-index: 1200 !important; }
         .category-modal-panel {
             max-height: calc(100vh - 32px);
             max-height: calc(100dvh - 32px);
@@ -138,8 +138,103 @@
             cursor: pointer;
         }
         .category-modal-close:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
-        .category-level-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        .category-level-choice { min-width: 0; align-items: flex-start !important; }
+        .category-level-options {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 4px;
+            padding: 4px;
+            border: 1px solid var(--cf-border);
+            border-radius: 10px;
+            background: #f1f5f9;
+        }
+        .category-level-choice {
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 10px;
+            border-radius: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 150ms, color 150ms, box-shadow 150ms;
+        }
+        .category-level-choice:hover { color: #0f172a; }
+        .category-level-choice.is-active {
+            background: #fff;
+            color: var(--cf-blue);
+            font-weight: 700;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .08);
+        }
+        .category-level-choice:has(input:focus-visible) { outline: 2px solid var(--cf-blue); outline-offset: 1px; }
+        .category-level-choice:has(input:disabled) { cursor: not-allowed; opacity: .75; }
+        .category-parent-combobox { position: relative; }
+        .category-parent-trigger {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 12px;
+            border: 1px solid var(--cf-border-dark);
+            border-radius: var(--cf-radius);
+            background: #f8fafc;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1e293b;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 150ms, box-shadow 150ms, background-color 150ms;
+        }
+        .category-parent-trigger:hover:not(:disabled) { background: #fff; border-color: #94a3b8; }
+        .category-parent-trigger:disabled { background: #f1f5f9; color: #64748b; cursor: not-allowed; opacity: .85; }
+        .category-parent-panel {
+            margin-top: 6px;
+            background: #fff;
+            border: 1px solid var(--cf-border-dark);
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, .06);
+            padding: 8px;
+        }
+        .category-parent-list { max-height: 200px; overflow-y: auto; margin-top: 6px; display: grid; gap: 2px; }
+        .category-parent-option {
+            width: 100%;
+            text-align: left;
+            padding: 7px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #1e293b;
+            background: transparent;
+            cursor: pointer;
+            transition: background-color 120ms, color 120ms;
+        }
+        .category-parent-option:hover { background: #f1f5f9; }
+        .category-parent-option.is-selected { background: #eff6ff; color: var(--cf-blue); font-weight: 600; }
+        .category-toggle-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; flex-shrink: 0; }
+        .category-toggle-track {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #cbd5e1;
+            transition: background-color 160ms;
+        }
+        .category-toggle-thumb {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .2);
+            transition: transform 160ms;
+        }
+        .category-toggle-switch input[type="checkbox"]:checked ~ .category-toggle-track { background: var(--cf-blue); }
+        .category-toggle-switch input[type="checkbox"]:checked ~ .category-toggle-track .category-toggle-thumb { transform: translateX(18px); }
+        .category-toggle-switch input[type="checkbox"]:focus-visible ~ .category-toggle-track { outline: 2px solid var(--cf-blue); outline-offset: 2px; }
         .category-admin-page [class~="text-xs"], .category-modal [class~="text-xs"] { font-size: 13px !important; }
         .category-admin-page [class~="text-sm"], .category-modal [class~="text-sm"] { font-size: 15px !important; }
         .category-admin-page [class~="text-[10px]"], .category-modal [class~="text-[10px]"] { font-size: 11px !important; }
@@ -218,7 +313,7 @@
             .category-admin-page .category-page-header > div:last-child { width: 100%; }
             .category-admin-page .category-page-header > div:last-child button { width: 100%; }
             .category-admin-page .category-stat-card { padding: 12px !important; }
-            .category-level-options { grid-template-columns: 1fr; }
+            .category-level-choice { padding: 8px 6px; font-size: 12px; }
             .category-tree-card { align-items: flex-start; flex-direction: column; }
             .category-tree-actions { width: 100%; justify-content: flex-start; padding-left: 40px; }
             .category-tree-children { margin-left: 10px; padding-left: 10px; }
@@ -396,13 +491,11 @@
                 <!-- Tab Cây phân cấp -->
                 <a th:href="@{/admin/danh-muc/hien-thi(cheDoXem='cay', ten=${ten}, kichHoat=${kichHoatLoc}, maDanhMucCha=${maDanhMucChaLoc}, capDo=${capDoLoc}, showOthers=${showOthers}, size=${pageSize})}"
                    th:class="${cheDoXem == 'cay'} ? 'category-view-tab active' : 'category-view-tab'">
-                    <i class="fa-solid fa-folder-tree"></i>
                     <span>Cấu trúc Phân cấp (Tree View)</span>
                 </a>
                 <!-- Tab Bảng dữ liệu phẳng -->
                 <a th:href="@{/admin/danh-muc/hien-thi(cheDoXem='bang', ten=${ten}, kichHoat=${kichHoatLoc}, maDanhMucCha=${maDanhMucChaLoc}, capDo=${capDoLoc}, showOthers=${showOthers}, size=${pageSize})}"
                    th:class="${cheDoXem == 'bang'} ? 'category-view-tab active' : 'category-view-tab'">
-                    <i class="fa-solid fa-table-list"></i>
                     <span>Bảng Dữ Liệu (Table View)</span>
                 </a>
             </div>
@@ -528,34 +621,27 @@
                                                class="item-checkbox rounded border-neutral-300 text-black focus:ring-black cursor-pointer">
                                     </td>
 
-                                    <!-- Cột Tên danh mục: Tên + Slug + Đường dẫn đầy đủ -->
+                                    <!-- Cột Tên danh mục: Tên + Đường dẫn slug phân cấp -->
                                     <td class="py-3.5 px-4 max-w-xs">
                                         <div class="min-w-0">
-                                <div class="font-bold text-neutral-900 truncate hover:text-black transition flex items-center gap-1.5">
-                                    <span data-category-name-text th:text="${dm.tenDanhMuc}">Áo Polo Nam</span>
-                                </div>
-                                <div class="text-[11px] text-neutral-400 mt-0.5 truncate" data-category-slug-text th:text="${dm.duongDanSlug}">
-                                    ao-polo-nam
-                                                </div>
-                                            <div class="text-[11px] text-neutral-500 mt-0.5 break-words" data-category-path
-                                                 th:attr="title=${dm.duongDanPhanCap}" th:text="${dm.duongDanPhanCap}">
-                                                Thời trang › Nam › Áo Polo
+                                            <div class="font-bold text-neutral-900 truncate hover:text-black transition flex items-center gap-1.5">
+                                                <span data-category-name-text th:text="${dm.tenDanhMuc}">Áo Polo Nam</span>
+                                            </div>
+                                            <div class="text-[11px] text-neutral-500 mt-0.5 break-words" data-category-slug-path
+                                                 th:attr="title=${dm.duongDanSlugPhanCap != null ? dm.duongDanSlugPhanCap : dm.duongDanSlug}"
+                                                 th:text="${dm.duongDanSlugPhanCap != null ? dm.duongDanSlugPhanCap : dm.duongDanSlug}">
+                                                thoi-trang › nam › ao-polo-nam
                                             </div>
                                         </div>
                                     </td>
 
                                     <!-- Cột Phân cấp -->
-                                    <td class="py-3.5 px-4">
+                                    <td class="py-3.5 px-4 text-neutral-900 text-xs font-normal">
                                         <span th:if="${dm.maDanhMucCha != null}"
-                                              class="border border-neutral-200 bg-neutral-50 text-neutral-700 px-2.5 py-0.5 rounded-full font-medium text-[11px] inline-flex items-center gap-1">
-                                            <i class="fa-solid fa-sitemap text-[9px] text-neutral-500"></i>
-                                            <span data-category-parent-name th:text="'Cấp ' + ${dm.capDo} + ' · Cha: ' + ${dm.tenDanhMucCha != null ? dm.tenDanhMucCha : ('#' + dm.maDanhMucCha)}">Cấp 2 · Cha: Áo Nam</span>
-                                        </span>
+                                              data-category-parent-name
+                                              th:text="'Cấp ' + ${dm.capDo} + ' · Cha: ' + ${dm.tenDanhMucCha != null ? dm.tenDanhMucCha : ('#' + dm.maDanhMucCha)}">Cấp 2 · Cha: Áo Nam</span>
                                         <span th:if="${dm.maDanhMucCha == null}"
-                                              class="category-root-tag bg-neutral-900 text-white px-2.5 py-0.5 rounded-full font-bold text-[11px] inline-flex items-center gap-1">
-                                            <i class="fa-solid fa-layer-group text-[9px]"></i>
-                                            <span th:text="'Danh mục gốc (Cấp ' + ${dm.capDo} + ')'">Danh mục gốc (Cấp 1)</span>
-                                        </span>
+                                              th:text="'Danh mục gốc (Cấp ' + ${dm.capDo} + ')'">Danh mục gốc (Cấp 1)</span>
                                     </td>
 
                                     <!-- Số lượng sản phẩm -->
@@ -635,13 +721,13 @@
          ========================================================================= -->
     <div id="modalThemDanhMuc"
          data-modal
-         class="category-modal fixed inset-0 z-50 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
+         class="category-modal fixed inset-0 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto">
         
-        <div class="category-modal-panel bg-white rounded-3xl shadow-2xl max-w-lg w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col">
+        <div class="category-modal-panel bg-white rounded-2xl shadow-2xl max-w-xl w-full my-auto overflow-hidden border border-slate-200/90 flex flex-col">
             
             <div class="category-modal-header px-6 pt-6 pb-5 border-b border-slate-100 flex justify-between bg-slate-50/50">
                 <div class="min-w-0">
-                    <h3 id="modalThemTitle" class="text-sm font-black uppercase tracking-wide text-slate-900">Thêm mới danh mục</h3>
+                    <h3 id="modalThemTitle" class="text-base font-bold text-slate-900">Thêm mới danh mục</h3>
                     <p id="modalThemSubtitle" class="text-[11px] text-slate-500">Tạo danh mục gốc hoặc danh mục đến cấp 3</p>
                 </div>
                 <button type="button"
@@ -664,67 +750,75 @@
             </div>
 
             <div id="categoryEditError" class="hidden mx-6 mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700" role="alert"></div>
-            <form id="categoryForm" data-mode="add" th:object="${danhMuc}" action="/admin/danh-muc/add" method="post" class="space-y-4 p-6">
-                <input type="hidden" id="editCategoryId" name="id" disabled>
-                <input type="hidden" id="editMaDanhMucCha" th:field="*{maDanhMucCha}" disabled>
+            <form id="categoryForm" data-mode="add" th:object="${danhMuc}" action="/admin/danh-muc/add" method="post" novalidate class="space-y-4 px-6 pt-4 pb-6">
+                <input type="hidden" id="editCategoryId" name="id" hidden disabled>
+                <input type="hidden" id="editMaDanhMucCha" th:field="*{maDanhMucCha}" hidden disabled>
                 
                 <!-- Chọn cấp tạo danh mục -->
-                <div id="categoryHierarchyEditor">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Cấp độ phân loại danh mục</label>
-                    <div class="category-level-options grid gap-2">
-                        <label id="labelCap1" class="category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition"
-                               th:class="${capDoPhanLoaiDaChon == '1' or (capDoPhanLoaiDaChon == null and danhMuc.maDanhMucCha == null)} ? 'category-level-choice p-3 rounded-xl border border-blue-600 bg-blue-50/50 flex gap-2.5 cursor-pointer transition' : 'category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition'">
-                            <input type="radio" name="capDoPhanLoai" id="radioCap1" value="1"
-                                   th:checked="${capDoPhanLoaiDaChon == '1' or (capDoPhanLoaiDaChon == null and danhMuc.maDanhMucCha == null)}"
-                                   onchange="thayDoiCapDo(this.value)" class="mt-0.5 text-blue-600 focus:ring-blue-500">
-                            <div>
-                                <div class="text-xs font-bold text-slate-900">Danh mục cấp 1</div>
-                                <div class="text-[10px] text-slate-500">Đứng độc lập</div>
-                            </div>
+                <div id="categoryHierarchyEditor" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Cấp danh mục</label>
+                        <div class="category-level-options" role="radiogroup" aria-label="Cấp danh mục">
+                            <label id="labelCap1"
+                                   th:class="${capDoPhanLoaiDaChon == '1' or (capDoPhanLoaiDaChon == null and danhMuc.maDanhMucCha == null)} ? 'category-level-choice is-active' : 'category-level-choice'">
+                                <input type="radio" name="capDoPhanLoai" id="radioCap1" value="1"
+                                       th:checked="${capDoPhanLoaiDaChon == '1' or (capDoPhanLoaiDaChon == null and danhMuc.maDanhMucCha == null)}"
+                                       onchange="thayDoiCapDo(this.value)" class="sr-only">
+                                <span>Cấp 1 (Gốc)</span>
+                            </label>
+                            <label id="labelCap2"
+                                   th:class="${capDoPhanLoaiDaChon == '2'} ? 'category-level-choice is-active' : 'category-level-choice'">
+                                <input type="radio" name="capDoPhanLoai" id="radioCap2" value="2"
+                                       th:checked="${capDoPhanLoaiDaChon == '2'}"
+                                       onchange="thayDoiCapDo(this.value)" class="sr-only">
+                                <span>Cấp 2</span>
+                            </label>
+                            <label id="labelCap3"
+                                   th:class="${capDoPhanLoaiDaChon == '3'} ? 'category-level-choice is-active' : 'category-level-choice'">
+                                <input type="radio" name="capDoPhanLoai" id="radioCap3" value="3"
+                                       th:checked="${capDoPhanLoaiDaChon == '3'}"
+                                       onchange="thayDoiCapDo(this.value)" class="sr-only">
+                                <span>Cấp 3</span>
+                            </label>
+                        </div>
+                        <p id="capDoDuKien" class="text-[11px] text-slate-500 mt-1.5" aria-live="polite">Danh mục cấp 1 đứng độc lập, không cần danh mục cha.</p>
+                    </div>
+
+                    <!-- Chọn cha đúng cấp cho cấp danh mục đã chọn -->
+                    <div id="vungChonDanhMucCha" class="hidden">
+                        <label for="parentComboboxTrigger" class="block text-xs font-semibold text-slate-700 mb-1.5">
+                            Danh mục cha <span class="text-rose-500 font-bold">*</span>
                         </label>
-                        <label id="labelCap2" class="category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition"
-                               th:class="${capDoPhanLoaiDaChon == '2'} ? 'category-level-choice p-3 rounded-xl border border-blue-600 bg-blue-50/50 flex gap-2.5 cursor-pointer transition' : 'category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition'">
-                            <input type="radio" name="capDoPhanLoai" id="radioCap2" value="2"
-                                   th:checked="${capDoPhanLoaiDaChon == '2'}"
-                                   onchange="thayDoiCapDo(this.value)" class="mt-0.5 text-blue-600 focus:ring-blue-500">
-                            <div>
-                                <div class="text-xs font-bold text-slate-900">Danh mục cấp 2</div>
-                                <div class="text-[10px] text-slate-500">Cha cấp 1</div>
+                        <select id="selectDanhMucCha" th:field="*{maDanhMucCha}" required class="sr-only" tabindex="-1" aria-hidden="true">
+                            <option value="">Chọn danh mục cha</option>
+                            <option th:each="dmCha : ${listDanhMucChaChoPhep}"
+                                    th:value="${dmCha.id}"
+                                    th:attr="data-cap-do=${dmCha.capDo}"
+                                    th:text="${dmCha.duongDanPhanCap}"></option>
+                        </select>
+                        <div class="category-parent-combobox" id="parentCombobox">
+                            <button type="button" id="parentComboboxTrigger"
+                                    class="category-parent-trigger category-input"
+                                    aria-haspopup="listbox" aria-expanded="false"
+                                    onclick="toggleComboboxCha()">
+                                <span id="parentComboboxLabel" class="truncate text-slate-500">Chọn danh mục cấp 1</span>
+                                <i class="fa-solid fa-chevron-down text-[11px] text-slate-400 shrink-0" aria-hidden="true"></i>
+                            </button>
+                            <div id="parentComboboxPanel" class="category-parent-panel hidden" role="listbox" aria-label="Danh sách danh mục cha">
+                                <input type="search" id="parentComboboxSearch"
+                                       placeholder="Tìm danh mục cha..."
+                                       oninput="locComboboxCha(this.value)"
+                                       class="category-input w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50/70 focus:bg-white text-xs text-slate-800 outline-none">
+                                <div id="parentComboboxList" class="category-parent-list"></div>
                             </div>
-                        </label>
-                        <label id="labelCap3" class="category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition"
-                               th:class="${capDoPhanLoaiDaChon == '3'} ? 'category-level-choice p-3 rounded-xl border border-blue-600 bg-blue-50/50 flex gap-2.5 cursor-pointer transition' : 'category-level-choice p-3 rounded-xl border border-slate-200 hover:bg-slate-50 flex gap-2.5 cursor-pointer transition'">
-                            <input type="radio" name="capDoPhanLoai" id="radioCap3" value="3"
-                                   th:checked="${capDoPhanLoaiDaChon == '3'}"
-                                   onchange="thayDoiCapDo(this.value)" class="mt-0.5 text-blue-600 focus:ring-blue-500">
-                            <div>
-                                <div class="text-xs font-bold text-slate-900">Danh mục cấp 3</div>
-                                <div class="text-[10px] text-slate-500">Cha cấp 2</div>
-                            </div>
-                        </label>
+                        </div>
+                        <span class="error" th:if="${#fields.hasErrors('maDanhMucCha')}" th:errors="*{maDanhMucCha}"></span>
+                        <span class="error" id="parentComboboxError" data-field-error="maDanhMucCha" aria-live="polite"></span>
                     </div>
                 </div>
 
-                <!-- Chọn cha đúng cấp cho cấp danh mục đã chọn -->
-                <div id="vungChonDanhMucCha" class="hidden">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                        Chọn danh mục cha <span class="text-rose-500 font-bold">*</span>
-                    </label>
-                    <select id="selectDanhMucCha" th:field="*{maDanhMucCha}" required class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                        <option value="">-- Chọn danh mục cha --</option>
-                        <option th:each="dmCha : ${listDanhMucChaChoPhep}"
-                                th:value="${dmCha.id}"
-                                th:attr="data-cap-do=${dmCha.capDo}"
-                                th:text="'Cấp ' + ${dmCha.capDo} + ' · ' + ${dmCha.duongDanPhanCap} + ' (ID: ' + ${dmCha.id} + ')'"></option>
-                    </select>
-                    <p id="capDoDuKien" class="text-[11px] text-blue-700 mt-1.5" aria-live="polite">Chọn danh mục cha để xem cấp dự kiến.</p>
-                    <span class="error" th:if="${#fields.hasErrors('maDanhMucCha')}" th:errors="*{maDanhMucCha}"></span>
-                </div>
-                </div>
-
                 <div data-edit-only hidden>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Thứ tự ưu tiên hiển thị</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Thứ tự ưu tiên hiển thị</label>
                     <input type="number" id="editPriority" name="thuTuHienThi" min="0" max="9999" value="0" disabled
                            class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 text-xs font-mono text-slate-800 transition font-medium">
                     <span class="error" data-field-error="thuTuHienThi" aria-live="polite"></span>
@@ -732,10 +826,10 @@
 
                 <!-- Tên danh mục -->
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tên danh mục <span class="text-rose-500 font-bold">*</span></label>
+                    <label for="tenDanhMucInput" class="block text-xs font-semibold text-slate-700 mb-1.5">Tên danh mục <span class="text-rose-500 font-bold">*</span></label>
                     <input type="text" id="tenDanhMucInput" th:field="*{tenDanhMuc}" oninput="tuDongTaoSlugDanhMuc(this.value)"
                            placeholder="VD: Áo Polo Thể Thao Nam"
-                           class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                           class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none text-slate-800 transition font-medium">
                     <span class="error" th:if="${#fields.hasErrors('tenDanhMuc')}" th:errors="*{tenDanhMuc}"></span>
                     <span class="error" data-field-error="tenDanhMuc" aria-live="polite"></span>
                 </div>
@@ -743,24 +837,29 @@
                 <!-- Đường dẫn Slug -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">Đường dẫn Slug (URL) <span class="text-rose-500 font-bold">*</span></label>
-                        <span class="text-[10px] text-slate-400">Tự động tạo từ tên</span>
+                        <label for="duongDanSlugInput" class="block text-xs font-semibold text-slate-700">Đường dẫn Slug (URL) <span class="text-rose-500 font-bold">*</span></label>
+                        <span class="text-[11px] text-slate-400">Tự động tạo từ tên</span>
                     </div>
                     <input type="text" id="duongDanSlugInput" th:field="*{duongDanSlug}"
                            placeholder="VD: ao-polo-the-thao-nam"
-                           class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
+                           class="category-input w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono outline-none text-slate-800 transition font-medium">
                     <span class="error" th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}"></span>
                     <span class="error" data-field-error="duongDanSlug" aria-live="polite"></span>
                 </div>
 
-                <!-- Checkbox Trạng thái -->
-                <label class="p-3 rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer hover:bg-slate-50">
+                <!-- Toggle Trạng thái -->
+                <div class="pt-1 flex items-center justify-between gap-4">
                     <div>
-                        <div class="text-xs font-bold text-slate-800">Trạng thái hoạt động</div>
-                        <div class="text-[10px] text-slate-400">Hiển thị trong menu phân loại Storefront</div>
+                        <div class="text-xs font-semibold text-slate-800">Trạng thái hoạt động</div>
+                        <div class="text-[11px] text-slate-400">Hiển thị trong menu phân loại cửa hàng</div>
                     </div>
-                    <input type="checkbox" th:field="*{kichHoat}" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer">
-                </label>
+                    <label class="category-toggle-switch" aria-label="Trạng thái hoạt động">
+                        <input type="checkbox" th:field="*{kichHoat}" class="sr-only">
+                        <span class="category-toggle-track">
+                            <span class="category-toggle-thumb"></span>
+                        </span>
+                    </label>
+                </div>
 
                 <!-- Action buttons -->
                 <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
@@ -770,8 +869,7 @@
                         Hủy
                     </button>
                     <button id="categoryFormSubmit" type="submit"
-                            class="btn-navy font-bold text-xs px-6 py-2.5 rounded-xl shadow-xs hover:shadow flex items-center gap-1.5 cursor-pointer">
-                        <i class="fa-solid fa-check"></i>
+                            class="btn-navy font-bold text-xs px-6 py-2.5 rounded-xl shadow-xs hover:shadow cursor-pointer">
                         <span>Lưu danh mục</span>
                     </button>
                 </div>
@@ -802,6 +900,7 @@
         function dongModal(modalId) {
             const modal = document.getElementById(modalId);
             if (!modal) return;
+            dongComboboxCha();
             modal.classList.add('hidden');
             modal.classList.remove('flex');
             document.body.style.overflow = '';
@@ -823,11 +922,131 @@
 
         document.addEventListener('keydown', function(event) {
             if (event.key === 'Escape') {
+                const comboboxPanel = document.getElementById('parentComboboxPanel');
+                if (comboboxPanel && !comboboxPanel.classList.contains('hidden')) {
+                    dongComboboxCha();
+                    document.getElementById('parentComboboxTrigger')?.focus();
+                    return;
+                }
                 document.querySelectorAll('[data-modal]').forEach(modal => {
                     if (!modal.classList.contains('hidden')) dongModal(modal.id);
                 });
             }
         });
+
+        document.addEventListener('click', function(event) {
+            const panel = document.getElementById('parentComboboxPanel');
+            if (!panel || panel.classList.contains('hidden')) return;
+            if (!event.target?.closest?.('#parentCombobox')) {
+                dongComboboxCha();
+            }
+        });
+
+        function chuanHoaTimKiem(str) {
+            return String(str || '').toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd').replace(/Đ/g, 'd')
+                .trim();
+        }
+
+        function capDangChon() {
+            return Number([1, 2, 3].find(level => document.getElementById('radioCap' + level)?.checked) || 1);
+        }
+
+        function dongComboboxCha() {
+            const panel = document.getElementById('parentComboboxPanel');
+            const trigger = document.getElementById('parentComboboxTrigger');
+            if (panel) panel.classList.add('hidden');
+            if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        }
+
+        function renderComboboxOptions(query) {
+            const list = document.getElementById('parentComboboxList');
+            const selectCha = document.getElementById('selectDanhMucCha');
+            if (!list || !selectCha) return;
+            const keyword = chuanHoaTimKiem(query);
+            list.innerHTML = '';
+            const matches = Array.from(selectCha.options || []).filter(option => {
+                if (!option.value || option.hidden || option.disabled) return false;
+                if (!keyword) return true;
+                return chuanHoaTimKiem(option.textContent).includes(keyword);
+            });
+            if (matches.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'px-3 py-2 text-xs text-slate-400';
+                empty.textContent = 'Không tìm thấy danh mục cha phù hợp.';
+                list.appendChild(empty);
+                return;
+            }
+            matches.forEach(option => {
+                const item = document.createElement('button');
+                item.type = 'button';
+                item.className = option.value === selectCha.value
+                    ? 'category-parent-option is-selected'
+                    : 'category-parent-option';
+                item.setAttribute('role', 'option');
+                item.setAttribute('aria-selected', option.value === selectCha.value ? 'true' : 'false');
+                item.textContent = option.textContent;
+                item.addEventListener('click', () => chonDanhMucCha(option.value));
+                list.appendChild(item);
+            });
+        }
+
+        function dongBoComboboxCha() {
+            const selectCha = document.getElementById('selectDanhMucCha');
+            const trigger = document.getElementById('parentComboboxTrigger');
+            const label = document.getElementById('parentComboboxLabel');
+            const search = document.getElementById('parentComboboxSearch');
+            const cap = capDangChon();
+            if (trigger && selectCha) {
+                trigger.disabled = Boolean(selectCha.disabled);
+                if (trigger.disabled) dongComboboxCha();
+            }
+            if (label && selectCha) {
+                const selected = Array.from(selectCha.options || []).find(opt => opt.value && opt.value === selectCha.value);
+                if (selected) {
+                    label.textContent = selected.textContent;
+                    label.classList.remove('text-slate-500');
+                    label.classList.add('text-slate-800');
+                } else {
+                    label.textContent = cap === 3 ? 'Chọn danh mục cấp 2' : 'Chọn danh mục cấp 1';
+                    label.classList.add('text-slate-500');
+                    label.classList.remove('text-slate-800');
+                }
+            }
+            renderComboboxOptions(search?.value || '');
+        }
+
+        function toggleComboboxCha() {
+            const panel = document.getElementById('parentComboboxPanel');
+            const trigger = document.getElementById('parentComboboxTrigger');
+            const search = document.getElementById('parentComboboxSearch');
+            if (!panel || !trigger || trigger.disabled) return;
+            const willOpen = panel.classList.contains('hidden');
+            if (willOpen) {
+                if (search) search.value = '';
+                renderComboboxOptions('');
+                panel.classList.remove('hidden');
+                trigger.setAttribute('aria-expanded', 'true');
+                search?.focus();
+            } else {
+                dongComboboxCha();
+            }
+        }
+
+        function locComboboxCha(query) {
+            renderComboboxOptions(query);
+        }
+
+        function chonDanhMucCha(value) {
+            const selectCha = document.getElementById('selectDanhMucCha');
+            if (selectCha) selectCha.value = String(value || '');
+            const error = document.getElementById('parentComboboxError');
+            if (error) error.textContent = '';
+            dongBoComboboxCha();
+            dongComboboxCha();
+            capNhatCapDoDuKien();
+        }
 
         // 2. Chọn cấp danh mục và lọc cha theo đúng cấp liền trên.
         function thayDoiCapDo(capDo) {
@@ -837,20 +1056,13 @@
             const selectCha = document.getElementById('selectDanhMucCha');
             const placeholder = selectCha?.options?.[0];
             const bannerThemCon = document.getElementById('bannerThemConNhanh');
+            const parentError = document.getElementById('parentComboboxError');
 
             for (let level = 1; level <= 3; level++) {
                 const radio = document.getElementById('radioCap' + level);
                 const label = document.getElementById('labelCap' + level);
                 if (radio) radio.checked = level === cap;
-                if (label) {
-                    if (level === cap) {
-                        label.classList.add('border-blue-600', 'bg-blue-50/50');
-                        label.classList.remove('border-slate-200');
-                    } else {
-                        label.classList.remove('border-blue-600', 'bg-blue-50/50');
-                        label.classList.add('border-slate-200');
-                    }
-                }
+                if (label) label.classList.toggle('is-active', level === cap);
             }
             if (vungCha) vungCha.classList.toggle('hidden', cap === 1);
             if (selectCha) {
@@ -864,30 +1076,49 @@
                 if (cap === 1) selectCha.value = '';
             }
             if (placeholder) placeholder.textContent = cap === 3
-                ? '-- Chọn danh mục cấp 2 --'
-                : '-- Chọn danh mục cấp 1 --';
+                ? 'Chọn danh mục cấp 2'
+                : 'Chọn danh mục cấp 1';
+            if (parentError) parentError.textContent = '';
             if (cap === 1 && bannerThemCon) bannerThemCon.classList.add('hidden');
+            dongComboboxCha();
+            dongBoComboboxCha();
             capNhatCapDoDuKien(cap);
         }
 
         function capNhatCapDoDuKien(capDaChon) {
             const selectCha = document.getElementById('selectDanhMucCha');
             const selected = selectCha?.selectedOptions?.[0];
-            const cap = Number(capDaChon || [1, 2, 3].find(level => document.getElementById('radioCap' + level)?.checked) || 1);
+            const cap = Number(capDaChon || capDangChon());
             const capDoDuKien = document.getElementById('capDoDuKien');
             const title = document.getElementById('modalThemTitle');
             if (capDoDuKien) {
                 capDoDuKien.textContent = selected?.value
-                    ? `Danh mục mới sẽ ở cấp ${cap}.`
+                    ? `Danh mục mới sẽ nằm ở cấp ${cap} trực thuộc "${selected.textContent}".`
                     : cap === 1
-                        ? 'Danh mục cấp 1 không cần danh mục cha.'
+                        ? 'Danh mục cấp 1 đứng độc lập, không cần danh mục cha.'
                         : `Chọn danh mục cấp ${cap - 1} làm cha để tạo danh mục cấp ${cap}.`;
             }
             if (title) title.textContent = `Thêm danh mục cấp ${cap}`;
             return cap;
         }
 
-        document.getElementById('selectDanhMucCha')?.addEventListener('change', capNhatCapDoDuKien);
+        document.getElementById('selectDanhMucCha')?.addEventListener('change', () => {
+            dongBoComboboxCha();
+            capNhatCapDoDuKien();
+        });
+
+        document.getElementById('categoryForm')?.addEventListener('submit', function(event) {
+            if (this.dataset.mode !== 'add') return;
+            const selectCha = document.getElementById('selectDanhMucCha');
+            if (selectCha && selectCha.required && !selectCha.value) {
+                event.preventDefault();
+                const error = document.getElementById('parentComboboxError');
+                if (error) error.textContent = 'Vui lòng chọn danh mục cha.';
+                const panel = document.getElementById('parentComboboxPanel');
+                if (panel && panel.classList.contains('hidden')) toggleComboboxCha();
+                else document.getElementById('parentComboboxSearch')?.focus();
+            }
+        });
 
         // 3. Mở Modal thêm Danh mục Gốc
         function moModalThemGoc() {
@@ -911,6 +1142,7 @@
             if (selectCha) {
                 selectCha.value = String(chaId);
             }
+            dongBoComboboxCha();
             capNhatCapDoDuKien(capMoi);
             const banner = document.getElementById('bannerThemConNhanh');
             const tenChaText = document.getElementById('tenDanhMucChaText');
@@ -1017,7 +1249,7 @@
         });
     </script>
 
-    <script th:src="@{/js/category-edit-modal.js}" src="/js/category-edit-modal.js"></script>
+    <script th:src="@{/js/category-edit-modal.js(v=4)}" src="/js/category-edit-modal.js?v=4"></script>
     <script th:src="@{/js/category-table-pagination.js(v=1)}" src="/js/category-table-pagination.js?v=1"></script>
     <script th:if="${editDanhMuc != null}">
         window.addEventListener('DOMContentLoaded', function() {

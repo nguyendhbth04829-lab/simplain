@@ -395,28 +395,23 @@ test('X removes a populated single URL row and clears its payload and preview', 
     assert.equal(fixture.document.activeElement, fixture.addButton);
 });
 
-test('create and edit forms start with no URL rows and keep optional shared URL controls', () => {
+test('create and edit forms share the unified media album uploader URL bar', () => {
     const createTemplate = fs.readFileSync(path.join(resources, 'templates/admin/bien-the/hien-thi.html'), 'utf8');
     const editTemplate = fs.readFileSync(path.join(resources, 'templates/admin/bien-the/view.html'), 'utf8');
-    const fieldsScript = fs.readFileSync(path.join(resources, 'static/js/sku-image-url-fields.js'), 'utf8');
+    const fragment = fs.readFileSync(path.join(resources, 'templates/admin/fragments/media-album-uploader.html'), 'utf8');
+    const styles = fs.readFileSync(path.join(resources, 'static/css/media-album-uploader.css'), 'utf8');
 
     assert.match(createTemplate, /action="\/admin\/bien-the\/add"/);
     assert.match(editTemplate, /action="\/admin\/bien-the\/upload-anh"/);
     for (const template of [createTemplate, editTemplate]) {
-        assert.match(template, /class="sku-image-url-preview" data-sku-image-url-preview/);
-        assert.match(template, /sku-image-url-fields\.css\(v=5\)/);
-        assert.match(template, /sku-image-url-fields\.js\(v=7\)/);
-        assert.match(template, /type="hidden" name="duongDanAnhUrl" data-sku-image-url-value/);
-        const list = template.match(/<div id="skuImageUrlList(?:Wizard|View)"[^>]*data-sku-image-url-list>([\s\S]*?)<\/div>/)?.[1];
-        assert.equal(list?.includes('data-sku-image-url-row'), false, 'URL list starts empty');
-        assert.match(template, /data-sku-image-url-add[^>]*[\s\S]*?<span>Thêm URL ảnh<\/span>/);
+        assert.match(template, /admin\/fragments\/media-album-uploader :: uploader/);
+        assert.match(template, /media-album-uploader\.css\(v=1\)/);
+        assert.match(template, /media-album-uploader\.js\(v=1\)/);
     }
 
-    assert.match(fieldsScript, /row\.appendChild\(makeVerifyButton\(row\)\);[\s\S]*?row\.appendChild\(input\);[\s\S]*?row\.appendChild\(makeRemoveButton\(row\)\);[\s\S]*?makeStatus\(row\);/);
-    assert.match(fieldsScript, /button\.addEventListener\('click', \(\) => removeRow\(row\)\)/);
-    assert.match(fieldsScript, /const focusTarget = previousRow \|\| rows\(\)\[0\];[\s\S]*\|\| addButton\)\.focus\(\)/);
-    const styles = fs.readFileSync(path.join(resources, 'static/css/sku-image-url-fields.css'), 'utf8');
-    assert.match(styles, /\.sku-image-url-verify\s*\{[^}]*width:\s*40px;[^}]*height:\s*40px;/s);
-    assert.match(styles, /\.sku-image-url-remove:focus-visible/);
-    assert.match(styles, /\.sku-image-url-verify:focus-visible/);
+    assert.match(fragment, /name="duongDanAnhUrl"/);
+    assert.match(fragment, /data-media-url-input/);
+    assert.match(fragment, /data-media-url-add/);
+    assert.match(styles, /\.media-url-input:focus-visible/);
+    assert.match(styles, /\.media-url-add-btn:focus-visible/);
 });

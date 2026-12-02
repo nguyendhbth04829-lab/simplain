@@ -32,13 +32,15 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
             "(:locTheoDanhMuc = false OR sp.maDanhMucId IN :danhSachDanhMucId) AND " +
            "(:maBoSuuTapId IS NULL OR sp.maBoSuuTapId = :maBoSuuTapId) AND " +
            "(:formDang IS NULL OR :formDang = '' OR LOWER(sp.formDang) = LOWER(:formDang)) AND " +
-           "(:kichHoat IS NULL OR sp.kichHoat = :kichHoat)")
+           "(:kichHoat IS NULL OR sp.kichHoat = :kichHoat) AND " +
+           "(:noiBat IS NULL OR sp.noiBat = :noiBat)")
      Page<SanPham> timKiemPhanTrang(@Param("tuKhoa") String tuKhoa,
                                     @Param("locTheoDanhMuc") boolean locTheoDanhMuc,
                                     @Param("danhSachDanhMucId") List<Long> danhSachDanhMucId,
                                    @Param("maBoSuuTapId") Long maBoSuuTapId,
                                    @Param("formDang") String formDang,
                                    @Param("kichHoat") Boolean kichHoat,
+                                   @Param("noiBat") Boolean noiBat,
                                    Pageable pageable);
 
     /**
@@ -61,8 +63,8 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
            " EXISTS (SELECT 1 FROM BienTheSanPham btTk WHERE btTk.maSanPhamId = sp.id AND btTk.kichHoat = true AND LOWER(btTk.maSku) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))) AND " +
            "(:locTheoDanhMuc = false OR sp.maDanhMucId IN :danhSachDanhMucId) AND " +
            "(:maBoSuuTapId IS NULL OR sp.maBoSuuTapId = :maBoSuuTapId) AND " +
-           "(:giaTu IS NULL OR (sp.giaCoBan >= :giaTu OR EXISTS (SELECT 1 FROM BienTheSanPham btMin WHERE btMin.maSanPhamId = sp.id AND btMin.kichHoat = true AND btMin.giaBan >= :giaTu))) AND " +
-           "(:giaDen IS NULL OR (sp.giaCoBan <= :giaDen OR EXISTS (SELECT 1 FROM BienTheSanPham btMax WHERE btMax.maSanPhamId = sp.id AND btMax.kichHoat = true AND btMax.giaBan <= :giaDen))) AND " +
+           "(:giaTu IS NULL OR (EXISTS (SELECT 1 FROM BienTheSanPham btMin WHERE btMin.maSanPhamId = sp.id AND btMin.kichHoat = true AND btMin.giaBan >= :giaTu) OR (NOT EXISTS (SELECT 1 FROM BienTheSanPham btAny1 WHERE btAny1.maSanPhamId = sp.id AND btAny1.kichHoat = true) AND sp.giaCoBan >= :giaTu))) AND " +
+           "(:giaDen IS NULL OR (EXISTS (SELECT 1 FROM BienTheSanPham btMax WHERE btMax.maSanPhamId = sp.id AND btMax.kichHoat = true AND btMax.giaBan <= :giaDen) OR (NOT EXISTS (SELECT 1 FROM BienTheSanPham btAny2 WHERE btAny2.maSanPhamId = sp.id AND btAny2.kichHoat = true) AND sp.giaCoBan > 0 AND sp.giaCoBan <= :giaDen))) AND " +
            "(:maMauSacId IS NULL OR EXISTS (SELECT 1 FROM BienTheSanPham btMau WHERE btMau.maSanPhamId = sp.id AND btMau.kichHoat = true AND btMau.maMauSacId = :maMauSacId)) AND " +
            "(:maKichThuocId IS NULL OR EXISTS (SELECT 1 FROM BienTheSanPham btSize WHERE btSize.maSanPhamId = sp.id AND btSize.kichHoat = true AND btSize.maKichThuocId = :maKichThuocId))")
     Page<SanPham> timKiemStorefront(@Param("tuKhoa") String tuKhoa,

@@ -549,17 +549,19 @@
                     <span class="cf-nav-chevron" aria-hidden="true">›</span>
                 </button>
                 <div class="cf-nav-sub-list" id="goodsNavItems" hidden>
+                    <a href="/admin/san-pham/hien-thi" class="cf-nav-sub-item"
+                       th:classappend="${activeView == 'san-pham'} ? ' active' : ''"
+                       th:attr="aria-current=${activeView == 'san-pham'} ? 'page' : null">Sản phẩm</a>
                     <a href="/admin/bien-the/hien-thi" class="cf-nav-sub-item"
                        th:classappend="${activeView == 'bien-the'} ? ' active' : ''"
                        th:attr="aria-current=${activeView == 'bien-the'} ? 'page' : null">Tồn kho &amp; Biến thể</a>
                     <a href="/admin/thuoc-tinh-bien-the" class="cf-nav-sub-item" th:classappend="${activeView == 'thuoc-tinh-bien-the'} ? ' active' : ''" th:attr="aria-current=${activeView == 'thuoc-tinh-bien-the'} ? 'page' : null">Thuộc tính biến thể</a>
-                    <a href="/admin/san-pham/hien-thi" class="cf-nav-sub-item"
-                       th:classappend="${activeView == 'san-pham'} ? ' active' : ''"
-                       th:attr="aria-current=${activeView == 'san-pham'} ? 'page' : null">Sản phẩm</a>
                     <a href="/admin/danh-muc/hien-thi" class="cf-nav-sub-item"
                        th:classappend="${activeView == 'danh-muc'} ? ' active' : ''"
                        th:attr="aria-current=${activeView == 'danh-muc'} ? 'page' : null">Danh mục sản phẩm</a>
-                    <a href="/admin/bo-suu-tap/hien-thi" class="cf-nav-sub-item">Bộ sưu tập</a>
+                    <a href="/admin/bo-suu-tap/hien-thi" class="cf-nav-sub-item"
+                       th:classappend="${activeView == 'bo-suu-tap'} ? ' active' : ''"
+                       th:attr="aria-current=${activeView == 'bo-suu-tap'} ? 'page' : null">Bộ sưu tập</a>
                     <a href="/admin/mau-sac/hien-thi" class="cf-nav-sub-item">Màu sắc</a>
                     <a href="/admin/kich-thuoc/hien-thi" class="cf-nav-sub-item">Kích thước</a>
                     <a href="/admin/chat-lieu/hien-thi" class="cf-nav-sub-item">Chất liệu vải</a>

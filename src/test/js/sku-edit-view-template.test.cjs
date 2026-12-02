@@ -71,7 +71,7 @@ test('SKU edit attributes keep legacy IDs hidden and bind optional changes throu
     assert.doesNotThrow(() => new Function(script));
 });
 
-test('SKU edit album has one native picker and retains cumulative selection and removal', () => {
+test('SKU edit album uses the shared MediaAlbumUploader fragment and unified preview controls', () => {
     const uploadStart = editTemplate.indexOf('<form action="/admin/bien-the/upload-anh"');
     const uploadEnd = editTemplate.indexOf('</form>', uploadStart);
     const upload = editTemplate.slice(uploadStart, uploadEnd);
@@ -81,17 +81,12 @@ test('SKU edit album has one native picker and retains cumulative selection and 
 
     assert.ok(uploadStart >= 0 && uploadEnd > uploadStart);
     assert.ok(updateStart >= 0 && updateEnd > updateStart);
-    assert.ok(upload.includes('id="filesAnhViewInput" multiple accept="image/*"'));
-    assert.ok(upload.includes('id="khungXemTruocAnhView"'));
-    assert.equal((editTemplate.match(/<input type="file" name="filesAnh"/g) || []).length, 1);
-    assert.equal((editTemplate.match(/name="duongDanAnhUrl"/g) || []).length, 1);
+    assert.ok(upload.includes("admin/fragments/media-album-uploader :: uploader('skuDetailMedia', 'filesAnhViewInput', 'duongDanAnhUrlView'"));
     assert.doesNotMatch(updateForm, /duongDanAnhUrl/);
-    assert.doesNotMatch(upload, /document\.getElementById\('filesAnhViewInput'\)\.click\(\)/);
     assert.doesNotMatch(editTemplate, /Chọn cộng dồn thêm ảnh|Thêm ô chọn file riêng|danhSachOChonFilePhuView/);
     assert.doesNotMatch(editTemplate, /filesAnhLeftInput|badgeDemAnhLeft|khungXemTruocAnhLeft|congDonAnhLeft|themOChonFileLeft/);
-    assert.match(editTemplate, /SkuImageUploadPreview\.create\(\{/);
-    assert.match(editTemplate, /skuGalleryUploadPreview\.appendBatch\(skuGalleryUploadInput\.files\)/);
-    assert.match(editTemplate, /sku-image-upload-preview\.js/);
+    assert.match(editTemplate, /MediaAlbumUploader\.create\(document\.getElementById\('skuDetailMedia'\)/);
+    assert.match(editTemplate, /media-album-uploader\.js/);
     assert.doesNotMatch(editTemplate, /function congDonAnhView|function xoaMotAnhView/);
 });
 
@@ -114,7 +109,7 @@ test('SKU edit uses the Admin Centre shell and keeps its two-track grid and plai
     assert.doesNotMatch(heading, /<i\b/, 'the album title has no decorative icon');
     assert.doesNotMatch(editTemplate, /\.sku-detail-header > div:first-child > div:first-child\s*\{/,
         'header text must not receive the obsolete icon-box sizing rule');
-    assert.match(editTemplate, /id="filesAnhViewInput"/);
+    assert.ok(editTemplate.includes("admin/fragments/media-album-uploader :: uploader('skuDetailMedia', 'filesAnhViewInput', 'duongDanAnhUrlView'"));
     assert.match(editTemplate, /data-image-gallery-trigger/);
 });
 
@@ -139,7 +134,7 @@ test('saved SKU album images open the shared gallery without capturing image act
     assert.ok(album.indexOf('xoa-anh(hinhAnhId') > album.indexOf('</button>'));
 });
 
-test('SKU create and edit forms expose repeatable image URL fields through their existing endpoint field', () => {
+test('SKU create and edit forms share the unified media-album-uploader fragment', () => {
     const createTemplate = fs.readFileSync(path.join(resources, 'templates/admin/bien-the/hien-thi.html'), 'utf8');
     const createStart = createTemplate.indexOf('<form id="formThemBienThe"');
     const createEnd = createTemplate.indexOf('</form>', createStart);
@@ -147,36 +142,18 @@ test('SKU create and edit forms expose repeatable image URL fields through their
     const uploadStart = editTemplate.indexOf('<form action="/admin/bien-the/upload-anh"');
     const uploadEnd = editTemplate.indexOf('</form>', uploadStart);
     const uploadForm = editTemplate.slice(uploadStart, uploadEnd);
-    const urlFieldsScript = fs.readFileSync(path.join(resources, 'static/js/sku-image-url-fields.js'), 'utf8');
+    const uploaderFragment = fs.readFileSync(path.join(resources, 'templates/admin/fragments/media-album-uploader.html'), 'utf8');
 
-    for (const [form, containerId, listId] of [
-        [createForm, 'skuImageUrlFieldsWizard', 'skuImageUrlListWizard'],
-        [uploadForm, 'skuImageUrlFieldsView', 'skuImageUrlListView']
-    ]) {
-        assert.ok(form.includes(`id="${containerId}"`));
-        assert.ok(form.includes(`id="${listId}"`));
-        const list = form.match(new RegExp(`<div id="${listId}"[^>]*>([\\s\\S]*?)<\\/div>`))?.[1] || '';
-        assert.doesNotMatch(list, /data-sku-image-url-row/);
-        assert.ok(form.includes('Thêm bằng link ảnh'));
-        assert.ok(form.includes('data-sku-image-url-add'));
-        assert.ok(form.includes('type="hidden" name="duongDanAnhUrl" data-sku-image-url-value'));
-        assert.equal((form.match(/name="duongDanAnhUrl"/g) || []).length, 1);
-        assert.doesNotMatch(form, /Hoặc dán thêm nhiều URL hình ảnh/);
-    }
-    assert.match(urlFieldsScript, /button\.dataset\.skuImageUrlVerify = ''/);
-    assert.match(urlFieldsScript, /button\.dataset\.skuImageUrlRemove = ''/);
-    assert.match(urlFieldsScript, /status\.setAttribute\('role', 'status'\)/);
-    assert.match(urlFieldsScript, /input\.type = 'url'/);
-    assert.ok(createForm.includes('action="/admin/bien-the/add"'));
-    assert.ok(uploadForm.includes('action="/admin/bien-the/upload-anh"'));
-    assert.ok(uploadForm.includes('novalidate'), 'the URL controller handles format errors and focuses its verify action');
-    assert.match(createTemplate, /SkuImageUrlFields\.create\(\s*document\.getElementById\('skuImageUrlFieldsWizard'\),\s*\{\s*preview:\s*document\.getElementById\('skuImageUrlPreviewWizard'\)\s*\}\s*\)/);
-    assert.match(editTemplate, /SkuImageUrlFields\.create\(document\.getElementById\('skuImageUrlFieldsView'\),\s*\{\s*preview:\s*document\.getElementById\('skuImageUrlPreviewView'\)\s*\}\)/);
-    assert.ok(createTemplate.includes('/js/sku-image-url-fields.js'));
-    assert.ok(editTemplate.includes('/js/sku-image-url-fields.js'));
-    assert.ok(createTemplate.includes("field.matches('[data-sku-option], [data-sku-image-url-input]')"));
-    assert.match(createForm, /class="sku-image-url-preview" data-sku-image-url-preview/);
-    assert.match(uploadForm, /class="sku-image-url-preview" data-sku-image-url-preview/);
+    assert.ok(createForm.includes("admin/fragments/media-album-uploader :: uploader('skuWizardMedia', 'inputMultiFiles', 'duongDanAnhUrlWizard'"));
+    assert.ok(uploadForm.includes("admin/fragments/media-album-uploader :: uploader('skuDetailMedia', 'filesAnhViewInput', 'duongDanAnhUrlView'"));
+    assert.ok(uploaderFragment.includes('name="filesAnh"'));
+    assert.ok(uploaderFragment.includes('name="duongDanAnhUrl"'));
+    assert.ok(uploaderFragment.includes('data-media-dropzone'));
+    assert.ok(uploaderFragment.includes('data-media-grid'));
+    assert.ok(uploaderFragment.includes('data-media-url-input'));
+    assert.ok(createTemplate.includes('/js/media-album-uploader.js'));
+    assert.ok(editTemplate.includes('/js/media-album-uploader.js'));
+    assert.ok(createTemplate.includes("field.matches('[data-sku-option], [data-media-url-input], [data-media-file-input]')"));
 });
 
 test('SKU list action labels have no redundant leading plus and keep their actions and icons', () => {
@@ -197,4 +174,57 @@ test('SKU edit heading and save action omit the captured decorative icons', () =
     assert.doesNotMatch(editTemplate, /fa-boxes-stacked|fa-floppy-disk/);
     assert.doesNotMatch(editTemplate, /US09\s*&bull;\s*Chỉnh sửa SKU &amp; Hình ảnh/);
     assert.match(editTemplate, /<span>Lưu Cập nhật Biến thể SKU<\/span>/);
+});
+
+test('SKU edit view preserves skuBackUrl across back links, forms, and image actions', () => {
+    assert.match(editTemplate, /th:href="\$\{skuBackUrl != null \? skuBackUrl : '\/admin\/bien-the\/hien-thi'\}"[^>]*>[\s\S]*?Quay lại danh sách SKU/);
+    assert.match(editTemplate, /th:href="\$\{skuBackUrl != null \? skuBackUrl : '\/admin\/bien-the\/hien-thi'\}"[^>]*>[\s\S]*?<span>Quay lại<\/span>/);
+    assert.equal((editTemplate.match(/name="backUrl" th:value="\$\{skuBackUrl\}"/g) || []).length, 2);
+    assert.ok(editTemplate.includes('chon-anh-dai-dien(hinhAnhId=${anh.id}, bienTheId=${bienThe.id}, backUrl=${skuBackUrl})'));
+    assert.ok(editTemplate.includes('xoa-anh(hinhAnhId=${anh.id}, bienTheId=${bienThe.id}, backUrl=${skuBackUrl})'));
+});
+
+test('SIMPLAIN Matrix uses context-aware steps, equal dynamic attributes, and explosion guardrails', () => {
+    const matrixStart = listTemplate.indexOf('id="modalThemNhanhSimplain"');
+    const matrixEnd = listTemplate.indexOf('id="modalThemBienThe"', matrixStart);
+    const matrixMarkup = listTemplate.slice(matrixStart, matrixEnd);
+    const scriptStart = listTemplate.indexOf('const MATRIX_MAX_ROWS = 50;');
+    const scriptEnd = listTemplate.indexOf('function toggleBoLoc()', scriptStart);
+    const matrixScript = listTemplate.slice(scriptStart, scriptEnd);
+    const addToTableStart = matrixScript.indexOf('async function simplainThemBienTheVaoBang()');
+    const addToTableEnd = matrixScript.indexOf('function datLaiFormPhanLoai()', addToTableStart);
+    const addToTableFn = matrixScript.slice(addToTableStart, addToTableEnd);
+
+    assert.ok(matrixMarkup.includes('id="simplainMatrixStepProduct"'));
+    assert.ok(matrixMarkup.includes('id="simplainMatrixStepAttributes"'));
+    assert.ok(matrixMarkup.includes('id="simplainMatrixStepReview"'));
+    assert.ok(matrixMarkup.includes('id="simplainMatrixSharedAttrs"'));
+    assert.ok(matrixMarkup.includes('id="simplainMatrixHead"'));
+    assert.ok(matrixMarkup.includes('id="simplainMatrixErrorBanner"'));
+    assert.ok(matrixMarkup.includes('id="simplainProductSearch"'));
+    assert.ok(matrixMarkup.includes('th:each="thuocTinh : ${listThuocTinhTaoSku}"'));
+    assert.ok(matrixMarkup.includes('th:each="catalogOption : ${giaTriThuocTinhTaoSku[thuocTinh.id]}"'));
+    assert.doesNotMatch(matrixMarkup, /th:each="ms : \$\{listMauSac\}"|th:each="kt : \$\{listKichThuoc\}"|SIMPLAIN Matrix Pro|simplainDoiSanPhamDong/);
+    assert.match(matrixMarkup, /th:if="\$\{#lists\.size\(giaTriThuocTinhTaoSku\[thuocTinh\.id\]\) <= 10\}"[^>]*\n\s*type="button" onclick="simplainChonNhomThuocTinh\(this, true\)"/);
+    assert.doesNotMatch(matrixScript, /\balert\(|\bconfirm\(|'250000'|'300000'|simplainDoiSanPhamDong/);
+    assert.doesNotMatch(addToTableFn, /datLaiFormPhanLoai\(\)/);
+    assert.ok(addToTableFn.includes('isManual'));
+    assert.ok(matrixScript.includes('const MATRIX_MAX_MULTI_ATTRS = 3;'));
+    assert.ok(matrixScript.includes('matrixHasLockedProduct'));
+    assert.ok(matrixScript.includes('tichDescartesMatrix'));
+    assert.ok(matrixScript.includes('layThuocTinhChungMatrix'));
+    assert.ok(matrixScript.includes('simplainToggleSuaThuocTinhDong'));
+    assert.ok(matrixScript.includes('sku-matrix-row-editor'));
+    assert.ok(matrixScript.includes('SkuActivationState.editState'));
+    assert.ok(matrixScript.includes('escapeHtml(item.maSku'));
+    assert.ok(matrixScript.includes('chayTheoLo(previewTasks, 4)'));
+    assert.doesNotMatch(listTemplate, /\[\[\]\]/);
+});
+
+test('Single SKU create wizard hides Step 1 and Back-to-product button when product is pre-filtered', () => {
+    assert.ok(listTemplate.includes('let wizardHasLockedProduct = false;'));
+    assert.ok(listTemplate.includes('function capNhatTienTrinhWizardSku()'));
+    assert.ok(listTemplate.includes("p1.hidden = wizardHasLockedProduct;"));
+    assert.ok(listTemplate.includes("const minStep = wizardHasLockedProduct ? 2 : 1;"));
+    assert.ok(listTemplate.includes("document.getElementById('skuWizardBack').hidden = target <= minStep;"));
 });

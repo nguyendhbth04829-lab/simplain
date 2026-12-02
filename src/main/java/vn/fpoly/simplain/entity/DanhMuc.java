@@ -75,6 +75,9 @@ public class DanhMuc {
     @Transient
     private String duongDanPhanCap;
 
+    @Transient
+    private String duongDanSlugPhanCap;
+
     /**
      * Số lượng sản phẩm đang thuộc danh mục này.
      */

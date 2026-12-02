@@ -94,7 +94,7 @@ test('Table View removes only the requested decorations and keeps category opera
     assert.doesNotMatch(tableView, /<td[^>]*data-category-priority/);
     assert.match(tableView, /data-category-priority=\$\{dm\.thuTuHienThi\}/,
         'edit keeps the stored priority available to its modal');
-    assert.match(tableView, /<!-- Cột Tên danh mục[\s\S]*?data-category-path/);
+    assert.match(tableView, /<!-- Cột Tên danh mục[\s\S]*?data-category-slug-path/);
     const nameCell = tableView.slice(
         tableView.indexOf('<!-- Cột Tên danh mục'),
         tableView.indexOf('<!-- Cột Phân cấp')

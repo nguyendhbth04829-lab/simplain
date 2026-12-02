@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 public class BoSuuTapService {
 
     private static final long DUNG_LUONG_BANNER_TOI_DA = 5L * 1024 * 1024; // 5MB
-    private static final List<String> DUOI_ANH_HOP_LE = Arrays.asList(".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg");
+    private static final List<String> DUOI_ANH_HOP_LE = Arrays.asList(".jpg", ".jpeg", ".png", ".webp", ".gif");
 
     private final BoSuuTapRepository boSuuTapRepository;
     private final JdbcTemplate jdbcTemplate;
@@ -59,11 +59,12 @@ public class BoSuuTapService {
     @Transactional(readOnly = true)
     public Map<String, Long> demThongKe() {
         Map<String, Long> stats = new HashMap<>();
-        long tongSo = boSuuTapRepository.count();
-        long soDangHoatDong = boSuuTapRepository.findAll().stream()
+        List<BoSuuTap> tatCa = boSuuTapRepository.findAll();
+        long tongSo = tatCa.size();
+        long soDangHoatDong = tatCa.stream()
                 .filter(b -> Boolean.TRUE.equals(b.getKichHoat()))
                 .count();
-        long soCoBanner = boSuuTapRepository.findAll().stream()
+        long soCoBanner = tatCa.stream()
                 .filter(b -> b.getHinhBannerUrl() != null && !b.getHinhBannerUrl().isBlank())
                 .count();
         Long tongSp = 0L;
@@ -105,8 +106,20 @@ public class BoSuuTapService {
      */
     @Transactional(readOnly = true)
     public Page<BoSuuTap> layDanhSachPhanTrang(String tuKhoa, Boolean kichHoat, Pageable pageable) {
+        return layDanhSachPhanTrang(tuKhoa, kichHoat, null, null, pageable);
+    }
+
+    /**
+     * Lấy danh sách bộ sưu tập có phân trang, lọc theo từ khóa, trạng thái, banner và sản phẩm.
+     */
+    @Transactional(readOnly = true)
+    public Page<BoSuuTap> layDanhSachPhanTrang(String tuKhoa,
+                                               Boolean kichHoat,
+                                               Boolean coBanner,
+                                               Boolean coSanPham,
+                                               Pageable pageable) {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
-        Page<BoSuuTap> page = boSuuTapRepository.timKiemPhanTrang(tuKhoaChuan, kichHoat, pageable);
+        Page<BoSuuTap> page = boSuuTapRepository.timKiemPhanTrang(tuKhoaChuan, kichHoat, coBanner, coSanPham, pageable);
         Map<Long, Long> countMap = demSoSanPhamTheoBoSuuTap();
         page.getContent().forEach(b -> b.setSoSanPham(countMap.getOrDefault(b.getId(), 0L)));
         return page;
@@ -175,11 +188,9 @@ public class BoSuuTapService {
             return Collections.emptyList();
         }
         List<SanPham> tatCa = sanPhamRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
-        if (sanPhamService != null) {
-            sanPhamService.lamGiauThongTinHienThi(tatCa);
-        }
+        String tk = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim().toLowerCase() : null;
 
-        return tatCa.stream()
+        List<SanPham> ketQua = tatCa.stream()
                 .filter(sp -> Boolean.TRUE.equals(sp.getKichHoat()))
                 // Loại trừ sản phẩm đang thuộc BST này rồi
                 .filter(sp -> !Objects.equals(sp.getMaBoSuuTapId(), boSuuTapIdHienTai))
@@ -187,8 +198,7 @@ public class BoSuuTapService {
                     if (maDanhMucId != null && !Objects.equals(sp.getMaDanhMucId(), maDanhMucId)) {
                         return false;
                     }
-                    if (tuKhoa != null && !tuKhoa.isBlank()) {
-                        String tk = tuKhoa.trim().toLowerCase();
+                    if (tk != null) {
                         boolean matchTen = sp.getTenSanPham() != null && sp.getTenSanPham().toLowerCase().contains(tk);
                         boolean matchMa = sp.getMaSanPham() != null && sp.getMaSanPham().toLowerCase().contains(tk);
                         return matchTen || matchMa;
@@ -196,6 +206,11 @@ public class BoSuuTapService {
                     return true;
                 })
                 .toList();
+
+        if (sanPhamService != null && !ketQua.isEmpty()) {
+            sanPhamService.lamGiauThongTinHienThi(ketQua);
+        }
+        return ketQua;
     }
 
     /**
@@ -271,6 +286,14 @@ public class BoSuuTapService {
      */
     @Transactional
     public BoSuuTap sua(Long id, BoSuuTap duLieuMoi, MultipartFile fileBanner) {
+        return sua(id, duLieuMoi, fileBanner, false);
+    }
+
+    /**
+     * Cập nhật bộ sưu tập kèm thay đổi, gỡ bỏ hoặc giữ nguyên ảnh Banner.
+     */
+    @Transactional
+    public BoSuuTap sua(Long id, BoSuuTap duLieuMoi, MultipartFile fileBanner, boolean xoaBanner) {
         BoSuuTap hienTai = layTheoId(id);
         chuanHoaVaValidateCoBan(duLieuMoi);
 
@@ -284,10 +307,12 @@ public class BoSuuTapService {
             throw new IllegalArgumentException("Đường dẫn slug [" + duLieuMoi.getDuongDanSlug() + "] đã được sử dụng ở bộ sưu tập khác!");
         }
 
-        // 3. Xử lý ảnh Banner mới hoặc giữ nguyên ảnh Banner cũ
+        // 3. Xử lý ảnh Banner mới, gỡ bỏ hoặc giữ nguyên/cập nhật URL
         if (fileBanner != null && !fileBanner.isEmpty()) {
             String duongDanBannerMoi = luuVaValidateFileBanner(fileBanner);
             hienTai.setHinhBannerUrl(duongDanBannerMoi);
+        } else if (xoaBanner) {
+            hienTai.setHinhBannerUrl(null);
         } else if (duLieuMoi.getHinhBannerUrl() != null && !duLieuMoi.getHinhBannerUrl().isBlank()) {
             hienTai.setHinhBannerUrl(duLieuMoi.getHinhBannerUrl().trim());
         }
@@ -350,7 +375,7 @@ public class BoSuuTapService {
         String duoiFile = tenGoc.substring(tenGoc.lastIndexOf('.')).toLowerCase();
         if (!DUOI_ANH_HOP_LE.contains(duoiFile)) {
             throw new IllegalArgumentException(
-                    "File banner tải lên phải là định dạng hình ảnh hợp lệ (JPG, PNG, WEBP, GIF, SVG)!"
+                    "File banner tải lên phải là định dạng hình ảnh hợp lệ (JPG, PNG, WEBP, GIF)!"
             );
         }
 

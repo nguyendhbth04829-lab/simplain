@@ -63,6 +63,34 @@ public class BienTheSanPhamController {
         return "redirect:/admin/bien-the/hien-thi";
     }
 
+    private static String chuanHoaInternalUrl(String rawUrl, String requiredPrefix) {
+        if (rawUrl == null || rawUrl.isBlank()) return null;
+        String trimmed = rawUrl.trim();
+        if (!trimmed.startsWith(requiredPrefix)) return null;
+        if (trimmed.startsWith("//")
+                || trimmed.contains("://")
+                || trimmed.contains("\\")
+                || trimmed.chars().anyMatch(ch -> ch <= 0x20 || ch == '<' || ch == '>' || ch == '"' || ch == '\'')) {
+            return null;
+        }
+        return trimmed;
+    }
+
+    static String chuanHoaReturnUrlSanPham(String rawUrl) {
+        return chuanHoaInternalUrl(rawUrl, "/admin/san-pham/");
+    }
+
+    static String chuanHoaReturnUrlBienThe(String rawUrl) {
+        return chuanHoaInternalUrl(rawUrl, "/admin/bien-the/hien-thi");
+    }
+
+    private String redirectViewSku(Long id, String skuBackUrl) {
+        UriComponentsBuilder builder = UriComponentsBuilder.fromPath("/admin/bien-the/view")
+                .queryParam("id", id);
+        if (skuBackUrl != null) builder.queryParam("backUrl", skuBackUrl);
+        return "redirect:" + builder.build().encode().toUriString();
+    }
+
     /**
      * Hiển thị danh sách SKU có phân trang, tìm kiếm và lọc theo sản phẩm, catalog options, trạng thái.
      */
@@ -73,11 +101,22 @@ public class BienTheSanPhamController {
                           @RequestParam(required = false) String tuKhoa,
                           @RequestParam(required = false) Long maSanPhamId,
                           @RequestParam(name = "thuocTinhOptionLoc", required = false) List<Long> thuocTinhOptionLoc,
-                          @RequestParam(required = false) Boolean kichHoat) {
+                          @RequestParam(required = false) Boolean kichHoat,
+                          @RequestParam(required = false) String returnUrl,
+                          @RequestParam(required = false) Long originSanPhamId) {
         if (page == null || page < 0) {
             page = 0;
         }
         size = Math.max(1, Math.min(10, size == null ? 6 : size));
+        String sanPhamReturnUrl = chuanHoaReturnUrlSanPham(returnUrl);
+        Long sanPhamOriginId = null;
+        if (sanPhamReturnUrl != null) {
+            if (maSanPhamId == null || (originSanPhamId != null && !originSanPhamId.equals(maSanPhamId))) {
+                sanPhamReturnUrl = null;
+            } else {
+                sanPhamOriginId = maSanPhamId;
+            }
+        }
         Map<String, Long> selectedAttributeFilters = bienTheService.chuanHoaThuocTinhLoc(thuocTinhOptionLoc);
         List<Long> selectedOptionIds = new ArrayList<>(selectedAttributeFilters.values());
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
@@ -131,16 +170,42 @@ public class BienTheSanPhamController {
         model.addAttribute("maSanPhamLoc", maSanPhamId);
         model.addAttribute("thuocTinhOptionLoc", selectedOptionIds);
         model.addAttribute("kichHoatLoc", kichHoat);
+        model.addAttribute("sanPhamReturnUrl", sanPhamReturnUrl);
+        model.addAttribute("sanPhamOriginId", sanPhamOriginId);
+        model.addAttribute("currentSkuListUrl", lienKetTrangSku(page, size, tuKhoa, maSanPhamId,
+                selectedOptionIds, kichHoat, sanPhamReturnUrl, sanPhamOriginId));
         model.addAttribute("previousPageUrl", lienKetTrangSku(page - 1, size, tuKhoa, maSanPhamId,
-                selectedOptionIds, kichHoat));
+                selectedOptionIds, kichHoat, sanPhamReturnUrl, sanPhamOriginId));
         model.addAttribute("nextPageUrl", lienKetTrangSku(page + 1, size, tuKhoa, maSanPhamId,
-                selectedOptionIds, kichHoat));
+                selectedOptionIds, kichHoat, sanPhamReturnUrl, sanPhamOriginId));
 
         return "admin/bien-the/hien-thi";
     }
 
+    public String hienThi(Model model,
+                          Integer page,
+                          Integer size,
+                          String tuKhoa,
+                          Long maSanPhamId,
+                          List<Long> thuocTinhOptionLoc,
+                          Boolean kichHoat,
+                          String returnUrl) {
+        return hienThi(model, page, size, tuKhoa, maSanPhamId, thuocTinhOptionLoc, kichHoat, returnUrl, null);
+    }
+
+    public String hienThi(Model model,
+                          Integer page,
+                          Integer size,
+                          String tuKhoa,
+                          Long maSanPhamId,
+                          List<Long> thuocTinhOptionLoc,
+                          Boolean kichHoat) {
+        return hienThi(model, page, size, tuKhoa, maSanPhamId, thuocTinhOptionLoc, kichHoat, null, null);
+    }
+
     private String lienKetTrangSku(int targetPage, int size, String tuKhoa, Long maSanPhamId,
-                                   List<Long> selectedOptionIds, Boolean kichHoat) {
+                                   List<Long> selectedOptionIds, Boolean kichHoat,
+                                   String sanPhamReturnUrl, Long sanPhamOriginId) {
         UriComponentsBuilder link = UriComponentsBuilder.fromPath("/admin/bien-the/hien-thi")
                 .queryParam("page", targetPage)
                 .queryParam("size", size);
@@ -148,6 +213,10 @@ public class BienTheSanPhamController {
         if (maSanPhamId != null) link.queryParam("maSanPhamId", maSanPhamId);
         selectedOptionIds.forEach(optionId -> link.queryParam("thuocTinhOptionLoc", optionId));
         if (kichHoat != null) link.queryParam("kichHoat", kichHoat);
+        if (sanPhamReturnUrl != null) {
+            link.queryParam("returnUrl", sanPhamReturnUrl);
+            if (sanPhamOriginId != null) link.queryParam("originSanPhamId", sanPhamOriginId);
+        }
         return link.build().encode().toUriString();
     }
 
@@ -164,12 +233,15 @@ public class BienTheSanPhamController {
                        @RequestParam(defaultValue = "0") Integer page,
                        @RequestParam(defaultValue = "6") Integer size,
                        @RequestParam(defaultValue = "3") Integer wizardStep,
-                      @RequestParam(required = false) Long maSanPhamLoc) {
+                      @RequestParam(required = false) Long maSanPhamLoc,
+                      @RequestParam(required = false) String returnUrl,
+                      @RequestParam(required = false) Long originSanPhamId) {
+        String sanPhamReturnUrl = chuanHoaReturnUrlSanPham(returnUrl);
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu biến thể SKU chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
             model.addAttribute("wizardStep", result.hasFieldErrors("maSanPhamId") ? 1
                     : result.hasFieldErrors("maMauSacId") || result.hasFieldErrors("maKichThuocId") ? 2 : wizardStep);
-            return hienThi(model, page, size, null, maSanPhamLoc, null, null);
+            return hienThi(model, page, size, null, maSanPhamLoc, null, null, sanPhamReturnUrl, originSanPhamId);
         }
 
         try {
@@ -177,6 +249,17 @@ public class BienTheSanPhamController {
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
                     "Tạo mới biến thể SKU [" + saved.getMaSku() + "] (" + saved.getTenMauSac() + " - " +
                     saved.getMaKichThuoc() + ") kèm " + saved.getDanhSachHinhAnh().size() + " hình ảnh thành công!");
+            Long effectiveOriginId = originSanPhamId != null ? originSanPhamId : maSanPhamLoc;
+            if (sanPhamReturnUrl != null && effectiveOriginId != null && effectiveOriginId.equals(saved.getMaSanPhamId())) {
+                UriComponentsBuilder redirectUrl = UriComponentsBuilder.fromPath("/admin/bien-the/hien-thi")
+                        .queryParam("maSanPhamId", effectiveOriginId)
+                        .queryParam("returnUrl", sanPhamReturnUrl)
+                        .queryParam("originSanPhamId", effectiveOriginId);
+                return "redirect:" + redirectUrl.build().encode().toUriString();
+            }
+            if (saved.getMaSanPhamId() != null) {
+                return "redirect:/admin/bien-the/hien-thi?maSanPhamId=" + saved.getMaSanPhamId();
+            }
             return "redirect:/admin/bien-the/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
@@ -185,7 +268,7 @@ public class BienTheSanPhamController {
                     : message != null && (message.contains("Giá bán") || message.contains("Mã SKU")
                     || message.contains("Mã vạch") || message.contains("tồn kho") || message.contains("Giá gốc")) ? 3 : 2;
             model.addAttribute("wizardStep", step);
-            return hienThi(model, page, size, null, maSanPhamLoc, null, null);
+            return hienThi(model, page, size, null, maSanPhamLoc, null, null, sanPhamReturnUrl, originSanPhamId);
         }
     }
 
@@ -195,10 +278,13 @@ public class BienTheSanPhamController {
     @GetMapping("/view")
     public String view(Model model,
                        @RequestParam Long id,
+                       @RequestParam(required = false) String backUrl,
                        RedirectAttributes redirectAttributes) {
+        String skuBackUrl = chuanHoaReturnUrlBienThe(backUrl);
         try {
             BienTheSanPham bt = bienTheService.layTheoId(id);
             model.addAttribute("bienThe", bt);
+            model.addAttribute("skuBackUrl", skuBackUrl);
             model.addAttribute("listSanPham", sanPhamService.layTatCa());
             model.addAttribute("listMauSac", mauSacService.layTatCa());
             model.addAttribute("listKichThuoc", kichThuocService.layTatCa());
@@ -206,7 +292,7 @@ public class BienTheSanPhamController {
             return "admin/bien-the/view";
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
-            return "redirect:/admin/bien-the/hien-thi";
+            return skuBackUrl != null ? "redirect:" + skuBackUrl : "redirect:/admin/bien-the/hien-thi";
         }
     }
 
@@ -218,10 +304,13 @@ public class BienTheSanPhamController {
                          BindingResult result,
                          @RequestParam(value = "filesAnh", required = false) MultipartFile[] filesAnh,
                          @RequestParam(value = "duongDanAnhUrl", required = false) String duongDanAnhUrl,
+                         @RequestParam(required = false) String backUrl,
                          Model model,
                          RedirectAttributes redirectAttributes) {
+        String skuBackUrl = chuanHoaReturnUrlBienThe(backUrl);
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật biến thể SKU chưa hợp lệ, vui lòng kiểm tra lại!");
+            model.addAttribute("skuBackUrl", skuBackUrl);
             napDuLieuPhuChoTrangView(model, bienThe.getId());
             return "admin/bien-the/view";
         }
@@ -230,9 +319,10 @@ public class BienTheSanPhamController {
             BienTheSanPham updated = bienTheService.sua(bienThe.getId(), bienThe, filesAnh, duongDanAnhUrl);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
                     "Cập nhật biến thể SKU [" + updated.getMaSku() + "] thành công!");
-            return "redirect:/admin/bien-the/hien-thi";
+            return skuBackUrl != null ? "redirect:" + skuBackUrl : "redirect:/admin/bien-the/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
+            model.addAttribute("skuBackUrl", skuBackUrl);
             napDuLieuPhuChoTrangView(model, bienThe.getId());
             return "admin/bien-the/view";
         }
@@ -264,6 +354,7 @@ public class BienTheSanPhamController {
     public String uploadAnh(@RequestParam Long id,
                             @RequestParam(value = "filesAnh", required = false) MultipartFile[] filesAnh,
                             @RequestParam(value = "duongDanAnhUrl", required = false) String duongDanAnhUrl,
+                            @RequestParam(required = false) String backUrl,
                             RedirectAttributes redirectAttributes) {
         try {
             int soAnh = bienTheService.uploadThemNhieuHinhAnh(id, filesAnh, duongDanAnhUrl);
@@ -272,7 +363,7 @@ public class BienTheSanPhamController {
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
-        return "redirect:/admin/bien-the/view?id=" + id;
+        return redirectViewSku(id, chuanHoaReturnUrlBienThe(backUrl));
     }
 
     /**
@@ -281,6 +372,7 @@ public class BienTheSanPhamController {
     @GetMapping("/chon-anh-dai-dien")
     public String chonAnhDaiDien(@RequestParam Long hinhAnhId,
                                  @RequestParam Long bienTheId,
+                                 @RequestParam(required = false) String backUrl,
                                  RedirectAttributes redirectAttributes) {
         try {
             bienTheService.chonAnhDaiDien(hinhAnhId);
@@ -288,7 +380,7 @@ public class BienTheSanPhamController {
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
-        return "redirect:/admin/bien-the/view?id=" + bienTheId;
+        return redirectViewSku(bienTheId, chuanHoaReturnUrlBienThe(backUrl));
     }
 
     /**
@@ -297,6 +389,7 @@ public class BienTheSanPhamController {
     @GetMapping("/xoa-anh")
     public String xoaAnh(@RequestParam Long hinhAnhId,
                          @RequestParam Long bienTheId,
+                         @RequestParam(required = false) String backUrl,
                          RedirectAttributes redirectAttributes) {
         try {
             bienTheService.xoaHinhAnh(hinhAnhId);
@@ -304,7 +397,7 @@ public class BienTheSanPhamController {
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
-        return "redirect:/admin/bien-the/view?id=" + bienTheId;
+        return redirectViewSku(bienTheId, chuanHoaReturnUrlBienThe(backUrl));
     }
 
     /**

@@ -67,14 +67,12 @@ public class SanPham {
     @Column(name = "ma_form_dang_id")
     private Long maFormDangId;
 
-    @NotBlank(message = "Chất liệu sản phẩm không được để trống")
-    @Size(min = 2, max = 150, message = "Chất liệu sản phẩm phải từ 2 đến 150 ký tự")
+    @Size(max = 150, message = "Chất liệu sản phẩm không được vượt quá 150 ký tự")
     @Nationalized
     @Column(name = "chat_lieu", length = 150, columnDefinition = "nvarchar(150)")
     private String chatLieu;
 
-    @NotBlank(message = "Form dáng sản phẩm không được để trống")
-    @Size(min = 2, max = 100, message = "Form dáng sản phẩm phải từ 2 đến 100 ký tự")
+    @Size(max = 100, message = "Form dáng sản phẩm không được vượt quá 100 ký tự")
     @Nationalized
     @Column(name = "form_dang", length = 100, columnDefinition = "nvarchar(100)")
     private String formDang;
@@ -94,7 +92,6 @@ public class SanPham {
     @Column(name = "video_url", length = 500)
     private String videoUrl;
 
-    @NotNull(message = "Giá cơ bản không được để trống")
     @DecimalMin(value = "0.0", inclusive = true, message = "Giá cơ bản không được nhỏ hơn 0 VNĐ")
     @DecimalMax(value = "999999999.0", message = "Giá cơ bản không được vượt quá 999.999.999 VNĐ")
     @Builder.Default

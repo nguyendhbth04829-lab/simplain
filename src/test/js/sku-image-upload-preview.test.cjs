@@ -185,69 +185,29 @@ test('SKU previews append batches, remove one file without submitting, and clear
     assert.equal(submitCount, 0);
 });
 
-test('SKU wizard template keeps upload endpoint semantics and clears previews when closed', () => {
+test('SKU wizard template uses unified media uploader and clears previews when closed', () => {
     const template = fs.readFileSync(path.join(resources, 'templates/admin/bien-the/hien-thi.html'), 'utf8');
-    const styles = template.match(/<style>([\s\S]*?)<\/style>/)?.[1] || '';
+    const fragment = fs.readFileSync(path.join(resources, 'templates/admin/fragments/media-album-uploader.html'), 'utf8');
     const closeStart = template.indexOf('function dongModalThemBienThe()');
     const closeEnd = template.indexOf('\n        }', closeStart);
     const close = template.slice(closeStart, closeEnd);
 
-    assert.match(template, /name="filesAnh" id="inputMultiFiles" multiple accept="image\/\*"/);
+    assert.ok(template.includes("admin/fragments/media-album-uploader :: uploader('skuWizardMedia', 'inputMultiFiles', 'duongDanAnhUrlWizard'"));
+    assert.match(fragment, /name="filesAnh"[\s\S]*multiple[\s\S]*accept="image\/\*"/);
     assert.match(template, /action="\/admin\/bien-the\/add" method="post"/);
     assert.match(template, /enctype="multipart\/form-data"/);
-    assert.ok(template.includes('skuUploadPreview.appendBatch(input.files);'));
-    assert.ok(template.includes('/js/sku-image-upload-preview.js(v=2)'));
+    assert.ok(template.includes("MediaAlbumUploader.create(document.getElementById('skuWizardMedia')"));
+    assert.ok(template.includes('/js/media-album-uploader.js(v=1)'));
     assert.match(close, /thuHoiUrlAnhUploadSku\(\);[\s\S]*dongModal\('modalThemBienThe'\)/);
-    assert.match(styles, /\.sku-upload-preview-item:hover \.sku-upload-preview-remove/);
-    assert.match(styles, /\.sku-upload-preview-item:focus-within \.sku-upload-preview-remove/);
-    assert.match(styles, /\.sku-upload-preview-remove:focus-visible/);
-    assert.match(styles, /@media \(hover: none\)\s*\{\s*\.sku-upload-preview-remove \{ opacity: 1; pointer-events: auto; \}/);
 });
 
-test('SKU upload remove button stays 24px with a centered 17px glyph and touch access', () => {
-    const template = fs.readFileSync(path.join(resources, 'templates/admin/bien-the/hien-thi.html'), 'utf8');
-    const styles = template.match(/<style>([\s\S]*?)<\/style>/)?.[1] || '';
-    const detailTemplate = fs.readFileSync(path.join(resources, 'templates/admin/bien-the/view.html'), 'utf8');
-    const detailStyles = detailTemplate.match(/<style>([\s\S]*?)<\/style>/)?.[1] || '';
-    const uploadPreview = fs.readFileSync(path.join(resources, 'static/js/sku-image-upload-preview.js'), 'utf8');
+test('unified media uploader CSS enforces accessible remove buttons and cover badge', () => {
+    const mediaCss = fs.readFileSync(path.join(resources, 'static/css/media-album-uploader.css'), 'utf8');
+    const mediaJs = fs.readFileSync(path.join(resources, 'static/js/media-album-uploader.js'), 'utf8');
 
-    assert.match(template, /<div id="khungPreviewModal" class="hidden flex flex-wrap gap-1 pt-1"><\/div>/);
-    assert.match(detailTemplate, /<div id="khungXemTruocAnhView" class="hidden flex flex-wrap gap-1 pt-1"><\/div>/);
-    assert.doesNotMatch(detailTemplate, /id="khungXemTruocAnhView" class="[^"]*grid-cols-3|id="khungXemTruocAnhView" class="[^"]*gap-2/);
-    assert.match(uploadPreview, /item\.className = 'sku-upload-preview-item relative w-12 h-12 overflow-visible';/);
-    assert.match(uploadPreview, /thumbnail\.className = 'w-12 h-12 rounded-lg overflow-hidden/);
-    assert.match(uploadPreview, /removeGlyph\.className = 'sku-upload-preview-remove-glyph';/);
-    assert.match(uploadPreview, /removeGlyph\.textContent = '×';/);
-
-    for (const pageStyles of [styles, detailStyles]) {
-        const removeStyle = pageStyles.match(/(?:^|\n)\s*\.sku-upload-preview-remove\s*\{([^}]+)\}/)?.[1] || '';
-        const glyphStyle = pageStyles.match(/(?:^|\n)\s*\.sku-upload-preview-remove-glyph\s*\{([^}]+)\}/)?.[1] || '';
-        const hoverFocusReveal = pageStyles.match(/\.sku-upload-preview-item:hover \.sku-upload-preview-remove,\s*\.sku-upload-preview-item:focus-within \.sku-upload-preview-remove\s*\{([^}]+)\}/)?.[1] || '';
-        const keyboardReveal = pageStyles.match(/\.sku-upload-preview-remove:focus-visible\s*\{([^}]+)\}/)?.[1] || '';
-        const touchReveal = pageStyles.match(/@media \(hover: none\)\s*\{\s*\.sku-upload-preview-remove \{([^}]+)\}/)?.[1] || '';
-
-        assert.match(removeStyle, /top:\s*-12px;/);
-        assert.match(removeStyle, /right:\s*-12px;/);
-        assert.match(removeStyle, /width:\s*24px;/);
-        assert.match(removeStyle, /height:\s*24px;/);
-        assert.match(removeStyle, /display:\s*grid;/);
-        assert.match(removeStyle, /place-items:\s*center;/);
-        assert.match(removeStyle, /opacity:\s*0;/);
-        assert.match(removeStyle, /pointer-events:\s*none;/);
-        assert.match(glyphStyle, /width:\s*17px;/);
-        assert.match(glyphStyle, /height:\s*17px;/);
-        assert.match(glyphStyle, /display:\s*grid;/);
-        assert.match(glyphStyle, /place-items:\s*center;/);
-        assert.match(glyphStyle, /border-radius:\s*50%;/);
-        assert.match(pageStyles, /\.sku-upload-preview-item:hover \.sku-upload-preview-remove/);
-        assert.match(pageStyles, /\.sku-upload-preview-item:focus-within \.sku-upload-preview-remove/);
-        assert.match(pageStyles, /\.sku-upload-preview-remove:focus-visible/);
-        assert.match(pageStyles, /@media \(hover: none\)\s*\{\s*\.sku-upload-preview-remove \{ opacity: 1; pointer-events: auto; \}/);
-        assert.match(hoverFocusReveal, /opacity:\s*1;/);
-        assert.match(hoverFocusReveal, /pointer-events:\s*auto;/);
-        assert.match(keyboardReveal, /outline:/);
-        assert.match(keyboardReveal, /opacity:\s*1;/);
-        assert.match(touchReveal, /opacity:\s*1;/);
-        assert.match(touchReveal, /pointer-events:\s*auto;/);
-    }
+    assert.match(mediaCss, /\.media-tile-remove\s*\{[^}]*width:\s*24px;[^}]*height:\s*24px;/s);
+    assert.match(mediaCss, /\.media-tile-remove:focus-visible/);
+    assert.match(mediaCss, /\.media-tile-preview:focus-visible/);
+    assert.match(mediaJs, /coverBadge\.textContent = 'Ảnh bìa'/);
+    assert.match(mediaJs, /removeBtn\.textContent = '×'/);
 });

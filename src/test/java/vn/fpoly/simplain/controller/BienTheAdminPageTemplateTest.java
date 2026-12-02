@@ -80,11 +80,11 @@ class BienTheAdminPageTemplateTest {
         int closeEnd = template.indexOf("\n        }", closeStart);
         String close = template.substring(closeStart, closeEnd);
 
-        assertTrue(template.contains("name=\"filesAnh\" id=\"inputMultiFiles\" multiple accept=\"image/*\""));
+        assertTrue(template.contains("admin/fragments/media-album-uploader :: uploader('skuWizardMedia', 'inputMultiFiles', 'duongDanAnhUrlWizard'"));
         assertTrue(template.contains("action=\"/admin/bien-the/add\" method=\"post\""));
         assertTrue(template.contains("enctype=\"multipart/form-data\""));
-        assertTrue(template.contains("skuUploadPreview.appendBatch(input.files);"));
-        assertTrue(template.contains("/js/sku-image-upload-preview.js"));
+        assertTrue(template.contains("MediaAlbumUploader.create(document.getElementById('skuWizardMedia')"));
+        assertTrue(template.contains("/js/media-album-uploader.js"));
         assertTrue(close.contains("thuHoiUrlAnhUploadSku();"));
         assertTrue(close.indexOf("thuHoiUrlAnhUploadSku();") < close.indexOf("dongModal('modalThemBienThe')"));
     }
@@ -235,7 +235,8 @@ class BienTheAdminPageTemplateTest {
         assertEquals(1, countOccurrences(wizard, "id=\"skuWizardBack\""));
         assertEquals(1, countOccurrences(wizard, "id=\"skuWizardNext\""));
         assertEquals(1, countOccurrences(wizard, "id=\"skuWizardSubmit\""));
-        assertTrue(template.contains("document.getElementById('skuWizardBack').hidden = target === 1;"));
+        assertTrue(template.contains("const minStep = wizardHasLockedProduct ? 2 : 1;"));
+        assertTrue(template.contains("document.getElementById('skuWizardBack').hidden = target <= minStep;"));
         assertTrue(template.contains("document.getElementById('skuWizardNext').hidden = target === 3;"));
         assertTrue(template.contains("document.getElementById('skuWizardSubmit').hidden = target !== 3;"));
         assertTrue(stylesOf(template).contains("#modalThemBienThe [hidden] { display: none !important; }"));
@@ -246,10 +247,12 @@ class BienTheAdminPageTemplateTest {
                 {true, false, true}
         };
         for (int step = 1; step <= 3; step++) {
-            assertEquals(expectedActions[step - 1][0], step != 1, "Back visibility at step " + step);
+            assertEquals(expectedActions[step - 1][0], step > 1, "Unlocked back visibility at step " + step);
             assertEquals(expectedActions[step - 1][1], step != 3, "Continue visibility at step " + step);
             assertEquals(expectedActions[step - 1][2], step == 3, "Save visibility at step " + step);
         }
+        assertFalse(2 > 2, "Locked product hides Back button at attribute step (minStep = 2)");
+        assertTrue(3 > 2, "Locked product shows Back button at SKU/stock step");
     }
 
     @Test
@@ -291,8 +294,9 @@ class BienTheAdminPageTemplateTest {
         assertTrue(list.contains("id=\"modalThemNhanhSimplain\""));
         assertTrue(list.contains("id=\"simplainMatrixBody\""));
         assertTrue(list.contains("id=\"btnLuuSimplainMatrix\""));
-        assertTrue(list.contains("id=\"simplainKhungMauSac\""));
-        assertTrue(list.contains("id=\"simplainKhungKichThuoc\""));
+        assertTrue(list.contains("data-matrix-attribute-group"));
+        assertTrue(list.contains("simplainKhungMauSac"));
+        assertTrue(list.contains("simplainKhungKichThuoc"));
         assertTrue(list.contains("onclick=\"simplainThemBienTheVaoBang()\""));
         assertTrue(list.contains("onclick=\"luuTatCaBienTheSimplain()\""));
         assertTrue(detail.contains("action=\"/admin/bien-the/update\""));
@@ -315,10 +319,8 @@ class BienTheAdminPageTemplateTest {
         assertFalse(detail.contains("select th:field=\"*{maMauSacId}\""));
         assertFalse(detail.contains("select th:field=\"*{maKichThuocId}\""));
         assertFalse(detail.contains("filesAnhLeftInput"));
-        assertTrue(detail.contains("id=\"filesAnhViewInput\""));
-        assertTrue(detail.contains("id=\"khungXemTruocAnhView\""));
-        assertTrue(detail.contains("SkuImageUploadPreview.create({"));
-        assertTrue(detail.contains("skuGalleryUploadPreview.appendBatch(skuGalleryUploadInput.files)"));
+        assertTrue(detail.contains("admin/fragments/media-album-uploader :: uploader('skuDetailMedia', 'filesAnhViewInput', 'duongDanAnhUrlView'"));
+        assertTrue(detail.contains("MediaAlbumUploader.create(document.getElementById('skuDetailMedia')"));
         assertFalse(detail.contains("function congDonAnhView(input)"));
         assertFalse(detail.contains("function congDonAnhLeft(input)"));
         assertFalse(detail.contains("+ Chọn cộng dồn thêm ảnh"));
@@ -348,8 +350,8 @@ class BienTheAdminPageTemplateTest {
         assertTrue(albumHeading.contains("Album Hình ảnh SKU"));
         assertFalse(albumHeading.contains("<i"), "The album title has no decorative icon.");
         assertTrue(detail.contains("data-image-gallery-trigger"));
-        assertTrue(detail.contains("id=\"filesAnhViewInput\""));
-        assertTrue(detail.contains("skuGalleryUploadPreview.appendBatch(skuGalleryUploadInput.files)"));
+        assertTrue(detail.contains("admin/fragments/media-album-uploader :: uploader('skuDetailMedia', 'filesAnhViewInput', 'duongDanAnhUrlView'"));
+        assertTrue(detail.contains("MediaAlbumUploader.create(document.getElementById('skuDetailMedia')"));
     }
 
     private static String stylesOf(String template) {

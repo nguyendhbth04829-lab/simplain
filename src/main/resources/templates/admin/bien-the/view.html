@@ -550,7 +550,7 @@
             .sku-admin-page .sku-detail-card form > div.flex.items-center.space-x-3 > * { flex: 1 1 100%; }
         }
     </style>
-    <link rel="stylesheet" th:href="@{/css/sku-image-url-fields.css(v=5)}">
+    <link rel="stylesheet" th:href="@{/css/media-album-uploader.css(v=1)}">
 </head>
 <body>
     <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::skuDetailContent}, 'bien-the')}">
@@ -582,7 +582,7 @@
                     </h2>
                 </div>
             </div>
-            <a href="/admin/bien-the/hien-thi" class="btn-outline px-3.5 py-2 rounded-xl text-xs font-bold transition">
+            <a th:href="${skuBackUrl != null ? skuBackUrl : '/admin/bien-the/hien-thi'}" class="btn-outline px-3.5 py-2 rounded-xl text-xs font-bold transition">
                 <i class="fa-solid fa-arrow-left mr-1.5"></i>Quay lại danh sách SKU
             </a>
         </div>
@@ -597,6 +597,7 @@
 
                 <form th:object="${bienThe}" action="/admin/bien-the/update" method="post" enctype="multipart/form-data" class="space-y-4" novalidate>
                     <input type="hidden" th:field="*{id}">
+                    <input th:if="${skuBackUrl != null}" type="hidden" name="backUrl" th:value="${skuBackUrl}">
 
                     <!-- Sản phẩm gốc -->
                     <div>
@@ -732,7 +733,7 @@
                         <button type="submit" class="flex-1 btn-navy font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
                             <span>Lưu Cập nhật Biến thể SKU</span>
                         </button>
-                        <a href="/admin/bien-the/hien-thi" class="flex-1 text-center btn-outline font-semibold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <a th:href="${skuBackUrl != null ? skuBackUrl : '/admin/bien-the/hien-thi'}" class="flex-1 text-center btn-outline font-semibold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
                             <i class="fa-solid fa-arrow-left"></i>
                             <span>Quay lại</span>
                         </a>
@@ -951,13 +952,13 @@
                         <!-- Thanh nút thao tác trên từng ảnh -->
                         <div class="p-2 bg-white border-t border-neutral-100 flex items-center justify-between gap-1">
                             <a th:if="${!anh.laAnhDaiDien}"
-                               th:href="@{/admin/bien-the/chon-anh-dai-dien(hinhAnhId=${anh.id}, bienTheId=${bienThe.id})}"
+                               th:href="@{/admin/bien-the/chon-anh-dai-dien(hinhAnhId=${anh.id}, bienTheId=${bienThe.id}, backUrl=${skuBackUrl})}"
                                class="text-[11px] font-semibold text-blue-600 hover:underline">
                                 Đặt làm đại diện
                             </a>
                             <span th:if="${anh.laAnhDaiDien}" class="text-[10px] font-semibold text-emerald-600">Đang hiển thị chính</span>
 
-                            <a th:href="@{/admin/bien-the/xoa-anh(hinhAnhId=${anh.id}, bienTheId=${bienThe.id})}"
+                            <a th:href="@{/admin/bien-the/xoa-anh(hinhAnhId=${anh.id}, bienTheId=${bienThe.id}, backUrl=${skuBackUrl})}"
                                onclick="return confirm('Xóa hình ảnh này khỏi biến thể SKU?');"
                                class="w-6 h-6 rounded bg-red-50 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center text-[10px] transition"
                                title="Xóa ảnh này">
@@ -974,37 +975,10 @@
 
                 <!-- Form Upload Nhanh Nhiều Ảnh trực tiếp tại cột phải -->
                 <form action="/admin/bien-the/upload-anh" method="post" enctype="multipart/form-data" novalidate
-                      class="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-3">
+                      class="space-y-3">
                     <input type="hidden" name="id" th:value="${bienThe.id}">
-                    <div class="flex items-center justify-between">
-                        <div class="text-xs font-bold text-neutral-800">
-                            Upload Nhanh Thêm Nhiều Ảnh
-                        </div>
-                        <span id="badgeDemAnhView" class="text-[10px] font-extrabold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">Đã chọn: 0 ảnh</span>
-                    </div>
-
-                    <p class="text-[11px] text-neutral-500 leading-snug">
-                        Chọn nhiều ảnh cùng lúc hoặc mở lại bộ chọn để cộng dồn ảnh vào album.
-                    </p>
-
-                    <input type="file" name="filesAnh" id="filesAnhViewInput" multiple accept="image/*"
-                           class="w-full text-xs text-neutral-600 cursor-pointer bg-white p-1 rounded-lg border border-neutral-300">
-
-                    <div id="khungXemTruocAnhView" class="hidden flex flex-wrap gap-1 pt-1"></div>
-                    <div id="skuImageUrlPreviewView" class="sku-image-url-preview" data-sku-image-url-preview
-                         role="group" aria-label="Xem trước ảnh từ liên kết" hidden></div>
-
-                    <div id="skuImageUrlFieldsView" class="sku-image-url-fields" data-sku-image-url-fields
-                             role="group" aria-labelledby="skuImageUrlViewLabel">
-                        <div id="skuImageUrlViewLabel" class="sku-image-url-label">Thêm bằng link ảnh</div>
-                        <div id="skuImageUrlListView" class="sku-image-url-list" data-sku-image-url-list>
-                        </div>
-                        <button type="button" class="sku-image-url-add" data-sku-image-url-add
-                                aria-controls="skuImageUrlListView">
-                            <span aria-hidden="true">+</span><span>Thêm URL ảnh</span>
-                        </button>
-                        <input type="hidden" name="duongDanAnhUrl" data-sku-image-url-value>
-                    </div>
+                    <input th:if="${skuBackUrl != null}" type="hidden" name="backUrl" th:value="${skuBackUrl}">
+                    <div th:replace="~{admin/fragments/media-album-uploader :: uploader('skuDetailMedia', 'filesAnhViewInput', 'duongDanAnhUrlView', 'Upload Nhanh Thêm Nhiều Ảnh', 'Chọn hoặc kéo thả ảnh, hoặc dán link ảnh để thêm vào album.', true)}"></div>
                     <button type="submit" class="w-full btn-navy font-bold py-2.5 px-3 rounded-xl text-xs uppercase tracking-wider transition cursor-pointer">
                         Tải Tất Cả Ảnh Đã Chọn Lên Album SKU
                     </button>
@@ -1017,8 +991,7 @@
     </th:block>
 
     <script th:src="@{/js/image-gallery-viewer.js(v=5)}"></script>
-    <script th:src="@{/js/sku-image-upload-preview.js(v=2)}"></script>
-    <script th:src="@{/js/sku-image-url-fields.js(v=7)}"></script>
+    <script th:src="@{/js/media-album-uploader.js(v=1)}"></script>
     <script th:src="@{/js/sku-activation-state.js(v=1)}"></script>
     <script th:src="@{/js/sku-attribute-picker.js(v=2)}"></script>
     <script>
@@ -1034,18 +1007,10 @@
         }
         skuEditStockInput?.addEventListener('input', capNhatTrangThaiKichHoatEdit);
         capNhatTrangThaiKichHoatEdit();
-        const skuGalleryUploadInput = document.getElementById('filesAnhViewInput');
-        const skuGalleryUploadPreview = SkuImageUploadPreview.create({
-            input: skuGalleryUploadInput,
-            preview: document.getElementById('khungXemTruocAnhView'),
-            countLabel: document.getElementById('badgeDemAnhView')
+        const skuDetailMedia = MediaAlbumUploader.create(document.getElementById('skuDetailMedia'), {
+            gallery: window.ImageGallery
         });
-        SkuImageUrlFields.create(document.getElementById('skuImageUrlFieldsView'), {
-            preview: document.getElementById('skuImageUrlPreviewView')
-        });
-        skuGalleryUploadInput.addEventListener('change', () => {
-            skuGalleryUploadPreview.appendBatch(skuGalleryUploadInput.files);
-        });
+        window.addEventListener('pagehide', () => skuDetailMedia?.revokePreviewUrls());
 
         function skuAttributeField(code) {
             return Array.from(skuAttributeForm.querySelectorAll('[data-attribute-value-code]'))

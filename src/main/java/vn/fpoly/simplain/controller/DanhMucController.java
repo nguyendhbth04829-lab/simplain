@@ -337,6 +337,7 @@ public class DanhMucController {
             body.put("tenDanhMucCha", updatedTree.getTenDanhMucCha());
             body.put("capDo", updatedTree.getCapDo());
             body.put("duongDanPhanCap", updatedTree.getDuongDanPhanCap());
+            body.put("duongDanSlugPhanCap", updatedTree.getDuongDanSlugPhanCap());
             body.put("descendantPaths", descendantPaths);
             body.put("parentName", updatedTree.getTenDanhMucCha());
             return ResponseEntity.ok(body);
@@ -354,6 +355,7 @@ public class DanhMucController {
             Map<String, Object> path = new LinkedHashMap<>();
             path.put("id", child.getId());
             path.put("path", child.getDuongDanPhanCap());
+            path.put("slugPath", child.getDuongDanSlugPhanCap());
             path.put("parentName", parent.getTenDanhMuc());
             path.put("capDo", child.getCapDo());
             paths.add(path);

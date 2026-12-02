@@ -293,6 +293,7 @@ public class BienTheSanPhamService {
 
         // 6. Lưu nhiều hình ảnh gắn với biến thể và sản phẩm
         luuDanhSachHinhAnhSauValidate(saved.getMaSanPhamId(), saved.getId(), danhSachFileHopLe, duongDanAnhUrl);
+        dongBoGiaCoBanSanPham(saved.getMaSanPhamId());
 
         return layTheoId(saved.getId());
     }
@@ -341,6 +342,7 @@ public class BienTheSanPhamService {
         // Validate danh sách file ảnh mới if any.
         List<MultipartFile> danhSachFileHopLe = locVaValidateDanhSachFileAnh(filesAnh);
 
+        Long maSanPhamIdCu = hienTai.getMaSanPhamId();
         BigDecimal giaBanCu = hienTai.getGiaBan();
         hienTai.setMaSanPhamId(duLieuMoi.getMaSanPhamId());
         hienTai.setMaMauSacId(duLieuMoi.getMaMauSacId());
@@ -362,6 +364,10 @@ public class BienTheSanPhamService {
 
         // 6. Lưu thêm các hình ảnh mới (nếu người dùng chọn upload thêm)
         luuDanhSachHinhAnhSauValidate(updated.getMaSanPhamId(), updated.getId(), danhSachFileHopLe, duongDanAnhUrl);
+        dongBoGiaCoBanSanPham(updated.getMaSanPhamId());
+        if (!Objects.equals(maSanPhamIdCu, updated.getMaSanPhamId())) {
+            dongBoGiaCoBanSanPham(maSanPhamIdCu);
+        }
 
         return layTheoId(updated.getId());
     }
@@ -394,6 +400,7 @@ public class BienTheSanPhamService {
         bt.setGiaBan(giaBanMoi);
         BienTheSanPham updated = bienTheRepository.save(bt);
         lichSuBaoGiaService.ghiGiaBanNeuThayDoi(updated, giaBanCu);
+        dongBoGiaCoBanSanPham(updated.getMaSanPhamId());
         return updated;
     }
 
@@ -471,7 +478,9 @@ public class BienTheSanPhamService {
             throw new IllegalArgumentException("SKU hết hàng không thể mở bán. Hãy cập nhật tồn kho trước.");
         }
         bt.setKichHoat(trangThaiMoi);
-        return bienTheRepository.save(bt);
+        BienTheSanPham updated = bienTheRepository.save(bt);
+        dongBoGiaCoBanSanPham(updated.getMaSanPhamId());
+        return updated;
     }
 
     /**
@@ -509,6 +518,7 @@ public class BienTheSanPhamService {
             );
         }
 
+        Long maSanPhamId = bt.getMaSanPhamId();
         try {
             // Xóa các hình ảnh gắn riêng với biến thể này trước khi xóa biến thể
             hinhAnhRepository.deleteByMaBienTheId(id);
@@ -517,11 +527,29 @@ public class BienTheSanPhamService {
 
             bienTheRepository.delete(bt);
             bienTheRepository.flush();
+            dongBoGiaCoBanSanPham(maSanPhamId);
         } catch (DataIntegrityViolationException e) {
             throw new IllegalStateException(
                     "Không thể xóa biến thể SKU [" + bt.getMaSku() + "] do đang được tham chiếu bởi dữ liệu giao dịch trên hệ thống!"
             );
         }
+    }
+
+    private void dongBoGiaCoBanSanPham(Long maSanPhamId) {
+        if (maSanPhamId == null) {
+            return;
+        }
+        sanPhamRepository.findById(maSanPhamId).ifPresent(sp -> {
+            BigDecimal giaMin = bienTheRepository.findByMaSanPhamIdOrderByIdDesc(maSanPhamId).stream()
+                    .filter(bt -> Boolean.TRUE.equals(bt.getKichHoat()) && bt.getGiaBan() != null)
+                    .map(BienTheSanPham::getGiaBan)
+                    .min(BigDecimal::compareTo)
+                    .orElse(BigDecimal.ZERO);
+            if (sp.getGiaCoBan() == null || sp.getGiaCoBan().compareTo(giaMin) != 0) {
+                sp.setGiaCoBan(giaMin);
+                sanPhamRepository.save(sp);
+            }
+        });
     }
 
     private void napThongTinHienThiChoDanhSach(List<BienTheSanPham> danhSach) {
@@ -1326,6 +1354,7 @@ public class BienTheSanPhamService {
                 .toList());
         List<BienTheSanPham> ketQua = new ArrayList<>();
         Set<String> identityKeysInRequest = new HashSet<>();
+        Set<Long> sanPhamIdsCanDongBo = new LinkedHashSet<>();
 
         for (BienTheHangLoatItemRequest item : request.getDanhSachBienThe()) {
             if (item == null || item.getMaMauSacId() == null || item.getMaKichThuocId() == null) {
@@ -1336,6 +1365,7 @@ public class BienTheSanPhamService {
             if (targetSpId == null) {
                 throw new IllegalArgumentException("Vui lòng chọn sản phẩm gốc cho từng biến thể!");
             }
+            sanPhamIdsCanDongBo.add(targetSpId);
 
             SanPham sp = sanPhamRepository.findById(targetSpId)
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc không tồn tại trên hệ thống (ID: " + targetSpId + ")!"));
@@ -1435,6 +1465,7 @@ public class BienTheSanPhamService {
             }
         }
 
+        sanPhamIdsCanDongBo.forEach(this::dongBoGiaCoBanSanPham);
         return ketQua;
     }
 }

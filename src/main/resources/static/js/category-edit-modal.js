@@ -21,7 +21,10 @@
         doc.getElementById('modalThemTitle').textContent = 'Thêm mới danh mục';
         doc.getElementById('modalThemSubtitle').textContent = 'Tạo danh mục gốc hoặc danh mục đến cấp 3';
         doc.querySelector('#categoryFormSubmit span').textContent = 'Lưu danh mục';
+        const statusCheckbox = doc.querySelector('[name="kichHoat"]');
+        if (statusCheckbox) statusCheckbox.checked = true;
         win.thayDoiCapDo?.('1');
+        win.dongBoComboboxCha?.();
         win.xoaLoiModalDanhMuc?.();
     };
 
@@ -62,6 +65,7 @@
         doc.getElementById('modalThemTitle').textContent = 'Chỉnh sửa danh mục';
         doc.getElementById('modalThemSubtitle').textContent = 'Cập nhật tên, slug, thứ tự và trạng thái';
         doc.querySelector('#categoryFormSubmit span').textContent = 'Lưu thay đổi';
+        win.dongBoComboboxCha?.();
         win.xoaLoiModalDanhMuc?.();
         win.moModal?.('modalThemDanhMuc');
         doc.getElementById('tenDanhMucInput').focus();
@@ -90,9 +94,14 @@
         const row = matching('[data-category-row-id]', id, 'categoryRowId')[0];
         if (row) {
             row.dataset.categoryParentId = data.maDanhMucCha ?? '';
-            row.querySelector('[data-category-name-text]').textContent = data.tenDanhMuc;
-            row.querySelector('[data-category-slug-text]').textContent = data.duongDanSlug;
-            row.querySelector('[data-category-path]').textContent = data.duongDanPhanCap;
+            const rowName = row.querySelector('[data-category-name-text]');
+            if (rowName) rowName.textContent = data.tenDanhMuc;
+            const rowSlug = row.querySelector('[data-category-slug-text]');
+            if (rowSlug) rowSlug.textContent = data.duongDanSlug;
+            const rowPath = row.querySelector('[data-category-path]');
+            if (rowPath) rowPath.textContent = data.duongDanPhanCap;
+            const rowSlugPath = row.querySelector('[data-category-slug-path]');
+            if (rowSlugPath) rowSlugPath.textContent = data.duongDanSlugPhanCap || data.duongDanSlug;
         }
 
         const node = matching('[data-category-node-id]', id, 'categoryNodeId')[0];
@@ -113,6 +122,8 @@
             const descendantRow = matching('[data-category-row-id]', descendant.id, 'categoryRowId')[0];
             const parentName = descendantRow?.querySelector('[data-category-parent-name]');
             if (parentName) parentName.textContent = `Cấp ${descendant.capDo} · Cha: ${descendant.parentName}`;
+            const descendantSlugPath = descendantRow?.querySelector('[data-category-slug-path]');
+            if (descendantSlugPath && descendant.slugPath) descendantSlugPath.textContent = descendant.slugPath;
         }
 
         matching('[data-category-edit]', id, 'categoryEditId').forEach(button => {

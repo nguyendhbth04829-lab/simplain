@@ -5,566 +5,956 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Cập nhật Thông tin Sản phẩm | SIMPLAIN STORE CMS</title>
     <script th:src="@{/js/tailwind.js}" src="/js/tailwind.js"></script>
+    <link rel="stylesheet" th:href="@{/css/image-gallery-viewer.css(v=6)}" href="/css/image-gallery-viewer.css?v=6">
+    <link rel="stylesheet" th:href="@{/css/media-album-uploader.css(v=1)}" href="/css/media-album-uploader.css?v=1">
     <link th:href="@{/vendor/fontawesome/css/all.min.css}" href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: styles}"></th:block>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
+        .product-detail-page {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+            color: var(--cf-text-secondary);
+            font-size: 14px;
+        }
+        .product-detail-page .error,
+        .product-picker-dialog .error {
+            display: block;
+            margin-top: 5px;
+            color: #b91c1c;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .product-detail-page .hidden,
+        .product-picker-dialog .hidden {
+            display: none !important;
+        }
+        .product-detail-header {
+            position: sticky;
+            top: 12px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            padding: 14px 20px;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+            background: rgba(255, 255, 255, .96);
+            backdrop-filter: blur(6px);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
+        }
+        .product-detail-header h2 {
+            color: var(--cf-text-primary);
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -.02em;
+            line-height: 1.3;
+        }
+        .product-detail-header h2 .font-mono { color: var(--cf-blue); }
+        .product-detail-subtitle {
+            margin-top: 4px;
+            color: var(--cf-text-muted);
+            font-size: 13px;
+        }
+        .product-detail-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .product-detail-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 8fr) minmax(300px, 4fr);
+            gap: 16px;
+            align-items: start;
+            min-width: 0;
+        }
+        .product-detail-main,
+        .product-detail-aside {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            min-width: 0;
+        }
+        .product-detail-aside {
+            position: sticky;
+            top: 96px;
+        }
+        .product-detail-card {
+            min-width: 0;
+            padding: 20px;
+            border: 1px solid var(--cf-border);
+            border-radius: var(--cf-radius-lg);
+            background: var(--cf-white);
+        }
+        .product-detail-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .product-detail-card-title {
+            color: var(--cf-text-primary);
+            font-size: 15px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+        .product-field-label {
+            display: block;
+            margin-bottom: 6px;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .product-detail-page .btn-navy,
+        .product-picker-dialog .btn-navy {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            border: 1px solid var(--cf-blue) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-blue) !important;
+            color: #fff !important;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color .15s ease;
+        }
+        .product-detail-page .btn-navy:hover,
+        .product-picker-dialog .btn-navy:hover {
+            border-color: var(--cf-blue-hover) !important;
+            background: var(--cf-blue-hover) !important;
+        }
+        .product-detail-page .btn-outline,
+        .product-picker-dialog .btn-outline {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            min-height: 38px;
+            border: 1px solid var(--cf-border-dark) !important;
+            border-radius: var(--cf-radius) !important;
+            background: var(--cf-white) !important;
+            color: var(--cf-text-secondary) !important;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color .15s ease, color .15s ease;
+        }
+        .product-detail-page .btn-outline:hover,
+        .product-picker-dialog .btn-outline:hover {
+            background: #f8fafc !important;
+            color: var(--cf-text-primary) !important;
+        }
+        .product-input {
+            width: 100%;
+            min-height: 40px;
+            padding: 9px 12px;
+            border: 1px solid var(--cf-border-dark);
+            border-radius: var(--cf-radius);
+            background: #f8fafc;
+            color: #0f172a;
+            font-size: 14px;
+            line-height: 1.45;
+            transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+        }
+        .product-input:focus {
+            background: #fff;
+            border-color: var(--cf-blue);
+            box-shadow: 0 0 0 2px rgba(0, 81, 195, .15);
+            outline: none;
+        }
+        .product-price-summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .product-toggle-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; flex-shrink: 0; }
+        .product-toggle-track {
+            position: relative;
+            width: 40px;
+            height: 22px;
+            border-radius: 9999px;
+            background: #cbd5e1;
+            transition: background-color 160ms;
+        }
+        .product-toggle-thumb {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background: #fff;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, .2);
+            transition: transform 160ms;
+        }
+        .product-toggle-switch input[type="checkbox"]:checked ~ .product-toggle-track { background: var(--cf-blue); }
+        .product-toggle-switch input[type="checkbox"]:checked ~ .product-toggle-track .product-toggle-thumb { transform: translateX(18px); }
+        .product-toggle-switch input[type="checkbox"]:focus-visible ~ .product-toggle-track { outline: 2px solid var(--cf-blue); outline-offset: 2px; }
+        .product-summary-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            background: #f8fafc;
+        }
+        .product-summary-btn {
+            flex: 0 0 auto;
+            padding: 5px 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            background: #fff;
+            color: var(--cf-blue);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 120ms, background-color 120ms;
+        }
+        .product-summary-btn:hover { border-color: var(--cf-blue); background: #eff6ff; }
+        .product-summary-thumb {
+            position: relative;
+            width: 56px;
+            height: 36px;
+            flex: 0 0 56px;
+            padding: 0;
+            border-radius: 7px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .product-summary-thumb:disabled { cursor: default; }
+        .product-image-primary {
+            border-color: var(--cf-blue) !important;
+            box-shadow: 0 0 0 1px var(--cf-blue);
+        }
+        .product-picker-dialog {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+            display: none;
+            width: min(560px, calc(100vw - 32px));
+            max-width: none;
+            max-height: min(640px, calc(100vh - 32px));
+            padding: 0;
+            border: 1px solid var(--cf-border);
+            border-radius: 16px;
+            background: #fff;
+            color: var(--cf-text-secondary);
+            overflow: hidden;
+            box-shadow: 0 24px 64px rgba(15, 23, 42, .25);
+        }
+        .product-picker-dialog[open] { display: flex; flex-direction: column; }
+        .product-picker-dialog::backdrop { background: rgba(15, 23, 42, .5); }
+        .product-picker-dialog-header,
+        .product-picker-dialog-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px 18px;
+            border-bottom: 1px solid #f1f5f9;
+            background: #fff;
+            flex-shrink: 0;
+        }
+        .product-picker-dialog-footer {
+            justify-content: flex-end;
+            border-bottom: 0;
+            border-top: 1px solid #f1f5f9;
+            background: #f8fafc;
+        }
+        .product-picker-dialog-close {
+            display: inline-grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #64748b;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .product-picker-dialog-close:hover { background: #f1f5f9; color: #0f172a; }
+        .product-picker-scroll {
+            max-height: 380px;
+            overflow-y: auto;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 transparent;
+        }
+        .product-picker-scroll::-webkit-scrollbar { width: 6px; }
+        .product-picker-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .product-cat-breadcrumb {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 18px;
+            border-bottom: 1px solid #dbeafe;
+            background: #eff6ff;
+            color: var(--cf-blue);
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .product-cat-clear {
+            display: inline-grid;
+            place-items: center;
+            width: 24px;
+            height: 24px;
+            border: 0;
+            border-radius: 9999px;
+            background: transparent;
+            color: var(--cf-blue);
+            font-size: 17px;
+            line-height: 1;
+            cursor: pointer;
+        }
+        .product-cat-clear:hover { background: #dbeafe; }
+        .product-cat-row { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; }
+        .product-cat-row.is-level-2 { padding-left: 20px; }
+        .product-cat-row.is-level-3 { padding-left: 40px; }
+        .product-cat-toggle {
+            display: inline-grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
+            flex: 0 0 28px;
+            border: 0;
+            border-radius: 7px;
+            background: transparent;
+            color: #64748b;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .product-cat-toggle:hover { background: #f1f5f9; color: #0f172a; }
+        .product-cat-toggle i { transition: transform 150ms ease; }
+        .product-cat-toggle[aria-expanded="true"] i { transform: rotate(90deg); color: var(--cf-blue); }
+        .product-cat-spacer { width: 28px; flex: 0 0 28px; }
+        .product-cat-btn {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 40px;
+            padding: 7px 10px;
+            border-radius: 9px;
+            border: 1px solid transparent;
+            background: transparent;
+            text-align: left;
+            font-size: 13px;
+            cursor: pointer;
+        }
+        .product-cat-btn:hover { background: #f8fafc; border-color: #e2e8f0; }
+        .product-cat-btn.is-selected { background: #eff6ff; border-color: var(--cf-blue); }
+        .product-cat-branch-count {
+            flex: 0 0 auto;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .product-cat-btn.is-selected .product-cat-branch-count { background: #dbeafe; color: var(--cf-blue); }
+        .product-cat-check { display: none; color: var(--cf-blue); font-size: 12px; flex-shrink: 0; }
+        .product-cat-btn.is-selected .product-cat-check { display: inline-block; }
+        .product-collection-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            text-align: left;
+            padding: 8px 10px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: #fff;
+            cursor: pointer;
+        }
+        .product-collection-card:hover { border-color: #94a3b8; background: #f8fafc; }
+        .product-collection-card.is-selected {
+            background: #eff6ff;
+            border-color: var(--cf-blue);
+            box-shadow: 0 0 0 1px var(--cf-blue);
+        }
+        .product-collection-thumb {
+            position: relative;
+            width: 80px;
+            height: 46px;
+            flex: 0 0 80px;
+            padding: 0;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .product-summary-thumb.is-zoomable,
+        .product-collection-thumb.is-zoomable { cursor: zoom-in; }
+        .product-summary-thumb.is-zoomable:hover,
+        .product-collection-thumb.is-zoomable:hover { border-color: var(--cf-blue); }
+        .product-thumb-zoom-hint {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, .45);
+            color: #fff;
+            font-size: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 140ms ease;
+        }
+        .is-zoomable:hover .product-thumb-zoom-hint,
+        .is-zoomable:focus-visible .product-thumb-zoom-hint { opacity: 1; }
+        .product-collection-select {
+            flex: 1 1 0;
+            min-width: 0;
+            border: 0;
+            padding: 0;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+        }
+        .product-summary-btn:focus-visible,
+        .product-summary-thumb.is-zoomable:focus-visible,
+        .product-picker-dialog-close:focus-visible,
+        .product-cat-toggle:focus-visible,
+        .product-cat-btn:focus-visible,
+        .product-cat-clear:focus-visible,
+        .product-collection-card:focus-visible,
+        .product-collection-thumb.is-zoomable:focus-visible,
+        .product-collection-select:focus-visible {
+            outline: 2px solid var(--cf-blue);
+            outline-offset: 2px;
+        }
+        @media (max-width: 1050px) {
+            .product-detail-grid { grid-template-columns: 1fr; }
+            .product-detail-aside { position: static; }
+        }
     </style>
 </head>
-<body class="bg-neutral-50 text-neutral-800 flex flex-col min-h-screen">
+<body>
+    <th:block th:replace="~{admin/fragments/admin-centre-shell :: layout(~{::productDetailContent}, 'san-pham')}">
+    <th:block th:fragment="productDetailContent">
+    <section class="product-detail-page">
 
-    <!-- Top Announcement Bar -->
-    <div class="bg-black text-white text-xs py-2 text-center font-medium tracking-wide">
-        Hệ thống Quản trị SIMPLAIN STORE &bull; Cập nhật Thông tin chung Sản phẩm (US08)
-    </div>
-
-    <!-- Thanh Menu Điều hướng Đa Chức năng dùng chung -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('san-pham')}"></div>
-
-    <main class="lg:pl-64 flex-grow w-full p-4 sm:p-6 lg:p-8 bg-[#f8fafc]">
-        <div class="w-full space-y-6">
-
-        <div class="flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 flex items-center justify-center font-bold text-base">
-                    <i class="fa-solid fa-shirt"></i>
-                </div>
-                <div>
-                    <span class="text-[10px] font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full uppercase tracking-wider">US08 &bull; Chỉnh sửa Sản phẩm</span>
-                    <h2 class="text-xl font-black text-slate-900 uppercase tracking-wide mt-1">Cập nhật Thông tin Sản phẩm</h2>
-                </div>
-            </div>
-            <a href="/admin/san-pham/hien-thi" class="btn-outline px-3.5 py-2 rounded-xl text-xs font-bold transition">
-                <i class="fa-solid fa-arrow-left mr-1.5"></i>Quay lại danh sách
-            </a>
-        </div>
-
-        <!-- Thông báo Thành công & Lỗi -->
-        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded-2xl flex items-center justify-between shadow-xs">
-            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
-                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+        <!-- Flash thông báo -->
+        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-2 text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600" aria-hidden="true"></i>
                 <span th:text="${thongBaoThanhCong}">Thành công!</span>
             </div>
-            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-900" aria-label="Đóng thông báo">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
         </div>
 
-        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-2xl flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
-                <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
+        <div th:if="${thongBaoLoi}" class="bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-2 text-sm font-semibold">
+                <i class="fa-solid fa-triangle-exclamation text-rose-500" aria-hidden="true"></i>
                 <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
             </div>
-            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-
-        <!-- =========================================================================
-             1. QUẢN LÝ HÌNH ẢNH: ẢNH ĐẠI DIỆN CHÍNH & ALBUM ẢNH PHỤ RIÊNG BIỆT
-             ========================================================================= -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            
-            <!-- KHỐI 1: ẢNH ĐẠI DIỆN CHÍNH (ẢNH BÌA) -->
-            <div class="lg:col-span-4 bg-white p-6 rounded-3xl shadow-sm border border-amber-200/90 space-y-4">
-                <div class="flex items-center justify-between border-b border-amber-100 pb-3">
-                    <div class="flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm font-bold shadow-xs">
-                            <i class="fa-solid fa-star"></i>
-                        </span>
-                        <div>
-                            <h3 class="text-sm font-black text-slate-900 uppercase tracking-wide">Ảnh đại diện chính</h3>
-                            <p class="text-[10px] text-amber-700 font-bold">Hiển thị ở trang chủ & danh mục</p>
-                        </div>
-                    </div>
-                    <span class="text-[10px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Tỉ lệ 1:1</span>
-                </div>
-
-                <!-- Hiển thị ảnh đại diện hiện tại -->
-                <div class="flex flex-col items-center">
-                    <div class="aspect-square w-full max-w-[240px] rounded-2xl overflow-hidden border-2 border-amber-400 bg-amber-50/30 relative shadow-sm group">
-                        <img th:if="${anhDaiDien != null}"
-                             th:src="${anhDaiDien.duongDanAnh}"
-                             th:alt="${sanPham.tenSanPham}"
-                             class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                        <div th:unless="${anhDaiDien != null}" class="w-full h-full flex flex-col items-center justify-center text-amber-400">
-                            <i class="fa-regular fa-image text-3xl mb-1"></i>
-                            <span class="text-xs font-bold text-slate-500">Chưa có ảnh bìa</span>
-                        </div>
-                        <span th:if="${anhDaiDien != null}" class="absolute top-2 left-2 bg-amber-500 text-white font-black text-[10px] px-2 py-0.5 rounded-full shadow-xs flex items-center gap-1">
-                            <i class="fa-solid fa-crown text-[9px]"></i>Ảnh bìa chính
-                        </span>
-                        <button th:if="${anhDaiDien != null}" type="button"
-                                th:data-url="${anhDaiDien.duongDanAnh}"
-                                onclick="xemPhongToAnhBtn(this)"
-                                class="absolute bottom-2 right-2 w-7 h-7 rounded-lg bg-black/60 hover:bg-black text-white text-xs flex items-center justify-center transition cursor-pointer"
-                                title="Xem phóng to">
-                            <i class="fa-solid fa-magnifying-glass-plus"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Form cập nhật riêng ảnh đại diện -->
-                <form action="/admin/san-pham/cap-nhat-anh-dai-dien" method="post" enctype="multipart/form-data" class="pt-3 border-t border-amber-100 space-y-3">
-                    <input type="hidden" name="sanPhamId" th:value="${sanPham.id}">
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                            <i class="fa-solid fa-upload text-amber-600 mr-1"></i>Chọn file ảnh bìa mới từ máy:
-                        </label>
-                        <input type="file" name="fileAnhDaiDien" accept="image/*"
-                               class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-800 hover:file:bg-amber-200 cursor-pointer">
-                    </div>
-                    <div>
-                        <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                            <i class="fa-solid fa-link text-amber-600 mr-1"></i>Hoặc dán link URL ảnh online:
-                        </label>
-                        <input type="text" name="urlAnhDaiDien" placeholder="/images/placeholder.jpg"
-                               class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-amber-500 transition font-mono">
-                    </div>
-                    <button type="submit" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs uppercase tracking-wider shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                        <span>Lưu ảnh đại diện</span>
-                    </button>
-                </form>
-            </div>
-
-            <!-- KHỐI 2: ALBUM ẢNH PHỤ CHI TIẾT (GALLERY) -->
-            <div class="lg:col-span-8 bg-white p-6 rounded-3xl shadow-sm border border-slate-200/90 space-y-5">
-                <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                    <div class="flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center text-sm font-bold shadow-xs">
-                            <i class="fa-solid fa-images"></i>
-                        </span>
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-sm font-black text-slate-900 uppercase tracking-wide">Album Ảnh phụ chi tiết</h3>
-                                <span class="bg-blue-100 text-blue-800 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full"
-                                      th:text="${(danhSachAnhPhu != null ? danhSachAnhPhu.size() : 0) + ' ảnh phụ'}">0 ảnh phụ</span>
-                            </div>
-                            <p class="text-[10px] text-slate-400">Các góc chụp khác, chất liệu vải cận cảnh, hướng dẫn chọn size</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Danh sách ảnh phụ hiện có -->
-                <div>
-                    <div th:if="${danhSachAnhPhu == null or danhSachAnhPhu.isEmpty()}" class="py-6 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                        <div class="w-10 h-10 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-lg mb-1.5">
-                            <i class="fa-regular fa-image"></i>
-                        </div>
-                        <p class="text-xs font-semibold text-slate-600">Chưa có ảnh phụ nào cho sản phẩm</p>
-                        <p class="text-[11px] text-slate-400 mt-0.5">Tải thêm các ảnh chi tiết ở khung bên dưới.</p>
-                    </div>
-
-                    <div th:if="${danhSachAnhPhu != null and not danhSachAnhPhu.isEmpty()}" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
-                        <div th:each="ha, haStat : ${danhSachAnhPhu}"
-                             class="relative rounded-2xl overflow-hidden border border-slate-200 bg-white hover:border-blue-400 hover:shadow-md transition flex flex-col group">
-                            
-                            <!-- Badge thứ tự ảnh phụ -->
-                            <div class="absolute top-2 left-2 z-10">
-                                <span class="bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                                      th:text="${'Ảnh phụ #' + haStat.count}">
-                                    Ảnh phụ #1
-                                </span>
-                            </div>
-
-                            <!-- Khung ảnh tỷ lệ 1:1 -->
-                            <div class="aspect-square w-full overflow-hidden bg-slate-100 flex items-center justify-center">
-                                <img th:src="${ha.duongDanAnh}"
-                                     th:alt="${sanPham.tenSanPham}"
-                                     class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
-                            </div>
-
-                            <!-- Dải thao tác điều khiển ảnh -->
-                            <div class="p-2 bg-white border-t border-slate-100 flex flex-col gap-1.5">
-                                <a th:href="@{/admin/san-pham/chon-anh-dai-dien(sanPhamId=${sanPham.id},hinhAnhId=${ha.id})}"
-                                   class="w-full py-1 px-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[10px] font-bold text-center transition flex items-center justify-center gap-1 border border-amber-200/80"
-                                   title="Đặt ảnh này làm ảnh bìa đại diện cho sản phẩm">
-                                    <i class="fa-solid fa-star text-amber-500 text-[9px]"></i>
-                                    <span>Đặt làm ảnh bìa</span>
-                                </a>
-
-                                <div class="flex items-center justify-between gap-1 pt-1 border-t border-slate-100 text-slate-500">
-                                    <div class="flex items-center gap-1">
-                                        <a th:href="@{/admin/san-pham/doi-thu-tu-anh(sanPhamId=${sanPham.id},hinhAnhId=${ha.id},huongDi='trai')}"
-                                           class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] transition"
-                                           title="Chuyển sang trái">
-                                            <i class="fa-solid fa-arrow-left"></i>
-                                        </a>
-                                        <a th:href="@{/admin/san-pham/doi-thu-tu-anh(sanPhamId=${sanPham.id},hinhAnhId=${ha.id},huongDi='phai')}"
-                                           class="w-6 h-6 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] transition"
-                                           title="Chuyển sang phải">
-                                            <i class="fa-solid fa-arrow-right"></i>
-                                        </a>
-                                    </div>
-
-                                    <div class="flex items-center gap-1">
-                                        <button type="button"
-                                                th:data-url="${ha.duongDanAnh}"
-                                                onclick="xemPhongToAnhBtn(this)"
-                                                class="w-6 h-6 rounded-md bg-slate-100 hover:bg-blue-100 hover:text-blue-600 flex items-center justify-center text-[10px] transition cursor-pointer"
-                                                title="Xem phóng to">
-                                            <i class="fa-solid fa-magnifying-glass-plus"></i>
-                                        </button>
-                                        <a th:href="@{/admin/san-pham/xoa-anh(sanPhamId=${sanPham.id},hinhAnhId=${ha.id})}"
-                                           onclick="return confirm('Bạn có chắc chắn muốn xóa ảnh phụ này không?')"
-                                           class="w-6 h-6 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-[10px] transition"
-                                           title="Xóa ảnh phụ này">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </a>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Form tải lên thêm ảnh phụ mới -->
-                <form action="/admin/san-pham/them-anh-phu" method="post" enctype="multipart/form-data" class="pt-4 border-t border-slate-100 space-y-3.5">
-                    <input type="hidden" name="sanPhamId" th:value="${sanPham.id}">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
-                        <!-- Dropzone tải nhiều ảnh phụ -->
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                                <i class="fa-solid fa-cloud-arrow-up text-blue-600 mr-1"></i>Tải nhiều ảnh phụ từ máy tính:
-                            </label>
-                            <div id="dropzoneView"
-                                 onclick="document.getElementById('inputFilesView').click()"
-                                 ondragover="xuLyDragOver(event)"
-                                 ondragleave="xuLyDragLeave(event)"
-                                 ondrop="xuLyDropView(event)"
-                                 class="border-2 border-dashed border-slate-300 hover:border-blue-500 bg-slate-50/60 hover:bg-blue-50/20 rounded-2xl p-4 text-center cursor-pointer transition select-none">
-                                <input type="file" id="inputFilesView" name="filesAnhPhu" multiple accept="image/*" class="hidden" onchange="hienThiPreviewFilesView(this)">
-                                <div class="w-8 h-8 mx-auto rounded-full bg-blue-50 text-blue-600 flex items-center justify-center text-sm mb-1.5">
-                                    <i class="fa-solid fa-camera"></i>
-                                </div>
-                                <div class="text-xs font-bold text-slate-800">Nhấp hoặc kéo thả nhiều ảnh vào đây</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">JPG, PNG, WEBP, GIF (Tối đa 10MB/ảnh)</div>
-                            </div>
-                            <div id="previewContainerView" class="hidden flex flex-wrap gap-2 mt-2 p-2 bg-slate-50 rounded-xl border border-slate-200">
-                            </div>
-                        </div>
-
-                        <!-- Nhập link URL ảnh phụ -->
-                        <div class="space-y-3">
-                            <div>
-                                <label class="block text-[11px] font-bold text-slate-700 mb-1">
-                                    <i class="fa-solid fa-link text-blue-600 mr-1"></i>Hoặc nhập nhiều link URL ảnh online:
-                                </label>
-                                <textarea name="urlsAnhPhu" rows="3"
-                                          placeholder="https://... (nhiều link cách nhau bằng dấu phẩy hoặc xuống dòng)"
-                                          class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs outline-none focus:border-blue-600 transition font-mono"></textarea>
-                            </div>
-                            <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider shadow-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                                <span>Thêm vào Album ảnh phụ</span>
-                            </button>
-                        </div>
-                    </div>
-                </form>
-            </div>
-
-        </div>
-
-        <!-- =========================================================================
-             2. FORM THÔNG TIN CHUNG & THUỘC TÍNH SẢN PHẨM (US08)
-             ========================================================================= -->
-
-        <div class="bg-white p-8 sm:p-10 rounded-3xl shadow-sm border border-slate-200/90">
-            <form th:object="${sanPham}" action="/admin/san-pham/update" method="post" class="space-y-5" novalidate>
-                <input type="hidden" th:field="*{id}">
-
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">ID Hệ thống</label>
-                        <input type="text" th:value="${sanPham.id}" disabled
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 text-xs font-mono cursor-not-allowed">
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Mã sản phẩm <span class="text-rose-500 font-bold">*</span></label>
-                        <input type="text" id="maSanPhamInput" th:field="*{maSanPham}"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono uppercase outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                        <span class="error" th:if="${#fields.hasErrors('maSanPham')}" th:errors="*{maSanPham}"></span>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Giá bán cơ bản (VNĐ) <span class="text-rose-500 font-bold">*</span></label>
-                        <input type="number" th:field="*{giaCoBan}" min="0" step="1000"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                        <span class="error" th:if="${#fields.hasErrors('giaCoBan')}" th:errors="*{giaCoBan}"></span>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Tên sản phẩm <span class="text-rose-500 font-bold">*</span></label>
-                        <input type="text" th:field="*{tenSanPham}" oninput="tuDongTaoSlugSanPham(this.value)"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                        <span class="error" th:if="${#fields.hasErrors('tenSanPham')}" th:errors="*{tenSanPham}"></span>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Đường dẫn Slug (SEO URL) <span class="text-rose-500 font-bold">*</span></label>
-                        <input type="text" id="duongDanSlugInput" th:field="*{duongDanSlug}"
-                               class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs font-mono outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                        <span class="error" th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}"></span>
-                    </div>
-                </div>
-
-                <!-- Danh mục & Bộ sưu tập -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Danh mục Sản phẩm <span class="text-rose-500 font-bold">*</span></label>
-                        <select th:field="*{maDanhMucId}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                            <option value="">-- Chọn danh mục --</option>
-                            <option th:each="dm : ${listDanhMuc}"
-                                    th:value="${dm.id}"
-                                    th:text="${dm.duongDanPhanCap}"></option>
-                        </select>
-                        <span class="error" th:if="${#fields.hasErrors('maDanhMucId')}" th:errors="*{maDanhMucId}"></span>
-                    </div>
-
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Bộ sưu tập (Tùy chọn)</label>
-                        <select th:field="*{maBoSuuTapId}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50/60 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium">
-                            <option value="">-- Không thuộc BST --</option>
-                            <option th:each="bst : ${listBoSuuTap}"
-                                    th:value="${bst.id}"
-                                    th:text="${bst.tenBoSuuTap}"></option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Chất liệu & Form dáng (Combobox liên kết CSDL) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                                <i class="fa-solid fa-scroll text-[#2563eb] mr-1"></i>Chất liệu vải <span class="text-red-500">*</span>
-                            </label>
-                            <select id="chatLieuInput" th:field="*{chatLieu}"
-                                    class="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white focus:border-[#2563eb] outline-none text-xs transition text-slate-800 font-medium">
-                                <option value="">-- Chọn chất liệu vải từ CSDL --</option>
-                                <option th:each="cl : ${listChatLieu}"
-                                        th:value="${cl.tenChatLieu}"
-                                        th:text="${cl.tenChatLieu + (cl.moTa != null ? ' - ' + cl.moTa : '')}"
-                                        th:selected="${sanPham.chatLieu == cl.tenChatLieu}"></option>
-                            </select>
-                            <span class="error" th:if="${#fields.hasErrors('chatLieu')}" th:errors="*{chatLieu}"></span>
-                        </div>
-                    </div>
-
-                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2.5">
-                        <div>
-                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                                <i class="fa-solid fa-person-rays text-[#2563eb] mr-1"></i>Form dáng (Fit) <span class="text-red-500">*</span>
-                            </label>
-                            <select id="formDangInput" th:field="*{formDang}"
-                                    class="w-full px-3.5 py-2.5 rounded-lg border border-slate-200 bg-white focus:border-[#2563eb] outline-none text-xs transition text-slate-800 font-medium">
-                                <option value="">-- Chọn form dáng từ CSDL --</option>
-                                <option th:each="fd : ${listFormDang}"
-                                        th:value="${fd.tenFormDang}"
-                                        th:text="${fd.tenFormDang + (fd.moTa != null ? ' (' + fd.moTa + ')' : '')}"
-                                        th:selected="${sanPham.formDang == fd.tenFormDang}"></option>
-                            </select>
-                            <span class="error" th:if="${#fields.hasErrors('formDang')}" th:errors="*{formDang}"></span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Mô tả chi tiết & Hướng dẫn chọn size -->
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Mô tả chi tiết sản phẩm <span class="text-red-500">*</span></label>
-                    <textarea th:field="*{moTaChiTiet}" rows="4"
-                              class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-xs transition"></textarea>
-                    <span class="error" th:if="${#fields.hasErrors('moTaChiTiet')}" th:errors="*{moTaChiTiet}"></span>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-neutral-600 mb-1">Hướng dẫn chọn Size (Tùy chọn)</label>
-                    <textarea th:field="*{huongDanChonSize}" rows="2"
-                              class="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-xs transition"></textarea>
-                    <span class="error" th:if="${#fields.hasErrors('huongDanChonSize')}" th:errors="*{huongDanChonSize}"></span>
-                </div>
-
-                <!-- Trạng thái -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="p-3.5 rounded-xl border border-neutral-200 flex items-center justify-between">
-                        <div>
-                            <div class="text-xs font-bold text-neutral-800">Đánh dấu Sản phẩm Nổi bật</div>
-                            <div class="text-[11px] text-neutral-400">Hiển thị tại mục Best Seller trang chủ</div>
-                        </div>
-                        <input type="checkbox" th:field="*{noiBat}" class="w-4 h-4 rounded text-black focus:ring-black cursor-pointer">
-                    </div>
-
-                    <div class="p-3.5 rounded-xl border border-neutral-200 flex items-center justify-between">
-                        <div>
-                            <div class="text-xs font-bold text-neutral-800">Trạng thái Kinh doanh</div>
-                            <div class="text-[11px] text-neutral-400">Bật để mở bán sản phẩm trên website</div>
-                        </div>
-                        <input type="checkbox" th:field="*{kichHoat}" class="w-4 h-4 rounded text-black focus:ring-black cursor-pointer">
-                    </div>
-                </div>
-
-                <div class="flex items-center space-x-3 pt-5 border-t border-slate-100">
-                    <button type="submit" class="flex-1 btn-navy font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
-                        <i class="fa-solid fa-floppy-disk"></i>
-                        <span>Lưu Cập nhật Sản phẩm</span>
-                    </button>
-                    <a href="/admin/san-pham/hien-thi" class="flex-1 text-center btn-outline font-semibold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition">
-                        <i class="fa-solid fa-arrow-left"></i>
-                        <span>Quay lại</span>
-                    </a>
-                </div>
-            </form>
-        </div>
-        </div>
-    </main>
-
-    <!-- Modal Xem phóng to hình ảnh (Lightbox) -->
-    <div id="modalZoomAnh" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4" onclick="dongZoomAnh()">
-        <div class="relative max-w-4xl max-h-[90vh] bg-transparent rounded-2xl overflow-hidden flex flex-col items-center" onclick="event.stopPropagation()">
-            <button type="button" onclick="dongZoomAnh()" class="absolute top-3 right-3 text-white bg-black/60 hover:bg-black p-2.5 rounded-full transition cursor-pointer z-10">
-                <i class="fa-solid fa-xmark text-lg"></i>
+            <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-800" aria-label="Đóng thông báo">
+                <i class="fa-solid fa-xmark"></i>
             </button>
-            <img id="imgZoomTarget" src="" alt="Ảnh sản phẩm phóng to" class="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl">
         </div>
-    </div>
 
-    <script>
-        function xemPhongToAnhBtn(el) {
-            if (!el) return;
-            const url = el.getAttribute('data-url');
-            xemPhongToAnh(url);
-        }
+        <!-- Header trang -->
+        <div class="product-detail-header">
+            <div>
+                <h2>
+                    Cập nhật Sản phẩm: <span class="font-mono" th:text="${sanPham.maSanPham}">SP-01</span>
+                </h2>
+                <p class="product-detail-subtitle">
+                    ID #<span th:text="${sanPham.id}">1</span>
+                    &middot; <span th:text="${(sanPham.soBienThe != null ? sanPham.soBienThe : 0) + ' biến thể SKU'}">0 biến thể SKU</span>
+                </p>
+            </div>
+            <div class="product-detail-actions">
+                <a th:href="${sanPhamReturnUrl != null ? sanPhamReturnUrl : '/admin/san-pham/hien-thi'}"
+                   data-product-back-to-list
+                   class="btn-outline px-3.5 py-2 text-xs">
+                    <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
+                    <span>Quay lại</span>
+                </a>
+                <a th:href="@{/admin/bien-the/hien-thi(maSanPhamId=${sanPham.id}, returnUrl=${currentProductViewUrl != null ? currentProductViewUrl : '/admin/san-pham/view?id=' + sanPham.id})}"
+                   class="btn-outline px-3.5 py-2 text-xs">
+                    <i class="fa-solid fa-boxes-stacked text-[11px] text-slate-500" aria-hidden="true"></i>
+                    <span th:text="${'Biến thể SKU (' + (sanPham.soBienThe != null ? sanPham.soBienThe : 0) + ')'}">Biến thể SKU (0)</span>
+                </a>
+                <button type="submit" form="productEditForm" class="btn-navy px-4 py-2 text-xs">
+                    <span>Lưu thay đổi</span>
+                </button>
+            </div>
+        </div>
 
-        function xemPhongToAnh(url) {
-            if (!url) return;
-            const img = document.getElementById('imgZoomTarget');
-            const modal = document.getElementById('modalZoomAnh');
-            if (img && modal) {
-                img.src = url;
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        }
+        <form id="productEditForm" th:object="${sanPham}" action="/admin/san-pham/update" method="post" enctype="multipart/form-data" novalidate>
+            <input type="hidden" th:field="*{id}">
+            <input type="hidden" id="inputDanhMucEdit" th:field="*{maDanhMucId}">
+            <input type="hidden" id="inputBoSuuTapEdit" th:field="*{maBoSuuTapId}">
+            <input type="hidden" name="_kichHoat" value="on">
+            <input type="hidden" name="_noiBat" value="on">
+            <input type="hidden" th:if="${sanPhamReturnUrl != null}" name="returnUrl" th:value="${sanPhamReturnUrl}">
 
-        function dongZoomAnh() {
-            const modal = document.getElementById('modalZoomAnh');
-            if (modal) {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            }
-        }
+            <div class="product-detail-grid">
 
-        let selectedFilesView = [];
+                <!-- CỘT CHÍNH (8fr): THÔNG TIN SẢN PHẨM & HÌNH ẢNH -->
+                <div class="product-detail-main">
 
-        function hienThiPreviewFilesView(input) {
-            if (!input || !input.files) return;
-            selectedFilesView = Array.from(input.files);
-            renderPreviewView();
-        }
+                    <!-- Card 1: Thông tin cơ bản -->
+                    <div class="product-detail-card">
+                        <div class="product-detail-card-head">
+                            <h3 class="product-detail-card-title">Thông tin cơ bản</h3>
+                            <span class="text-xs text-slate-400">Trường <span class="text-rose-500 font-bold">*</span> bắt buộc</span>
+                        </div>
 
-        function renderPreviewView() {
-            const container = document.getElementById('previewContainerView');
-            if (!container) return;
+                        <div class="space-y-4">
+                            <div data-edit-error-banner
+                                 class="hidden bg-rose-50 border border-rose-200 text-rose-700 px-3.5 py-2.5 rounded-xl flex items-start gap-2 text-xs font-semibold">
+                                <i class="fa-solid fa-triangle-exclamation text-rose-500 mt-0.5 flex-shrink-0" aria-hidden="true"></i>
+                                <span data-edit-error-text></span>
+                            </div>
 
-            if (selectedFilesView.length === 0) {
-                container.innerHTML = '';
-                container.classList.add('hidden');
-                return;
-            }
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="tenSanPhamInput" class="product-field-label">Tên sản phẩm <span class="text-rose-500 font-bold">*</span></label>
+                                    <input type="text" id="tenSanPhamInput" th:field="*{tenSanPham}" required minlength="3" maxlength="255"
+                                           placeholder="VD: Áo Polo Nam Excool Làm Mát"
+                                           class="product-input font-medium">
+                                    <span class="error" th:if="${#fields.hasErrors('tenSanPham')}" th:errors="*{tenSanPham}"></span>
+                                    <span class="error hidden" data-client-field-error="tenSanPham"></span>
+                                </div>
 
-            container.classList.remove('hidden');
-            container.innerHTML = `
-                <div class="w-full flex items-center justify-between pb-1.5 border-b border-slate-200 text-xs font-bold text-slate-700">
-                    <span>Đã chọn <strong class="text-blue-600">${selectedFilesView.length}</strong> file ảnh mới</span>
-                    <button type="button" onclick="xoaTatCaPreviewView()" class="text-rose-600 hover:underline text-[11px]">Bỏ chọn tất cả</button>
+                                <div>
+                                    <label for="maSanPhamInput" class="product-field-label">Mã sản phẩm <span class="text-rose-500 font-bold">*</span></label>
+                                    <input type="text" id="maSanPhamInput" th:field="*{maSanPham}" required minlength="3" maxlength="50" pattern="^[A-Za-z0-9_-]+$"
+                                           placeholder="VD: SP-POLO-001"
+                                           class="product-input font-mono uppercase font-medium">
+                                    <span class="error" th:if="${#fields.hasErrors('maSanPham')}" th:errors="*{maSanPham}"></span>
+                                    <span class="error hidden" data-client-field-error="maSanPham"></span>
+                                </div>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="duongDanSlugInput" class="product-field-label !mb-0">Đường dẫn Slug <span class="text-rose-500 font-bold">*</span></label>
+                                    <button type="button" data-regenerate-slug class="text-xs font-semibold text-blue-600 hover:underline cursor-pointer">
+                                        Tạo lại từ tên
+                                    </button>
+                                </div>
+                                <input type="text" id="duongDanSlugInput" th:field="*{duongDanSlug}" required minlength="3" maxlength="255" pattern="^[a-z0-9]+(-[a-z0-9]+)*$"
+                                       placeholder="VD: ao-polo-nam-excool"
+                                       class="product-input font-mono">
+                                <span class="error" th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}"></span>
+                                <span class="error hidden" data-client-field-error="duongDanSlug"></span>
+                            </div>
+
+                            <div>
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <label for="moTaChiTietInput" class="product-field-label !mb-0">Mô tả chi tiết sản phẩm <span class="text-rose-500 font-bold">*</span></label>
+                                    <span data-desc-counter class="text-xs text-slate-400">0 / tối thiểu 10 ký tự</span>
+                                </div>
+                                <textarea id="moTaChiTietInput" th:field="*{moTaChiTiet}" rows="5" required minlength="10" maxlength="5000"
+                                          class="product-input"></textarea>
+                                <span class="error" th:if="${#fields.hasErrors('moTaChiTiet')}" th:errors="*{moTaChiTiet}"></span>
+                                <span class="error hidden" data-client-field-error="moTaChiTiet"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: Hình ảnh sản phẩm (Lưới 4 cột AJAX + MediaAlbumUploader lưu chung 1 nút) -->
+                    <div class="product-detail-card space-y-4">
+                        <div class="product-detail-card-head !mb-0">
+                            <div>
+                                <h3 class="product-detail-card-title">Hình ảnh sản phẩm</h3>
+                                <p class="text-xs text-slate-500 mt-0.5">Nhấp vào ảnh để phóng to, đổi ảnh bìa hoặc sắp xếp thứ tự</p>
+                            </div>
+                            <span data-saved-image-count
+                                  th:classappend="${danhSachHinhAnh == null or danhSachHinhAnh.isEmpty()} ? ' hidden' : ''"
+                                  class="text-xs font-mono font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-full border border-blue-200 whitespace-nowrap"
+                                  th:text="${(danhSachHinhAnh != null ? danhSachHinhAnh.size() : 0) + ' ảnh'}">0 ảnh</span>
+                        </div>
+
+                        <div data-saved-image-status role="status" aria-live="polite"
+                             class="hidden text-xs font-semibold px-3 py-2 rounded-lg"></div>
+
+                        <div data-saved-image-grid
+                             th:attr="data-product-id=${sanPham.id},data-product-name=${sanPham.tenSanPham}"
+                             th:classappend="${danhSachHinhAnh == null or danhSachHinhAnh.isEmpty()} ? ' hidden' : ''"
+                             class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pt-2">
+                            <div th:each="anh, albumStat : ${danhSachHinhAnh}"
+                                 th:classappend="${anh.laAnhDaiDien} ? 'product-image-primary' : ''"
+                                 class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 group">
+                                <div class="h-36 w-full bg-slate-100 overflow-hidden">
+                                    <button type="button"
+                                            class="h-full w-full border-0 p-0 bg-slate-100 cursor-zoom-in block"
+                                            data-image-gallery-trigger
+                                            th:attr="data-gallery-src=${anh.duongDanAnh},
+                                                     data-gallery-title=${sanPham.tenSanPham + ' · Ảnh ' + albumStat.count},
+                                                     aria-label=${'Xem ảnh ' + albumStat.count + ' của ' + sanPham.tenSanPham}">
+                                        <img th:src="${anh.duongDanAnh}"
+                                             th:alt="${sanPham.tenSanPham + ' - Ảnh ' + albumStat.count}"
+                                             class="block w-full h-full object-cover">
+                                        <span th:each="albumAnh, stat : ${danhSachHinhAnh}" hidden
+                                              data-gallery-item
+                                              th:attr="data-gallery-src=${albumAnh.duongDanAnh},
+                                                       data-gallery-title=${sanPham.tenSanPham + ' · Ảnh ' + stat.count},
+                                                       data-gallery-alt=${sanPham.tenSanPham + ' - Ảnh ' + stat.count}"></span>
+                                    </button>
+                                </div>
+
+                                <div th:if="${anh.laAnhDaiDien}" class="absolute top-2 left-2 bg-blue-600 text-white text-[10px] font-semibold px-2 py-0.5 rounded-md shadow-xs">
+                                    <i class="fa-solid fa-star mr-1 text-[9px]" aria-hidden="true"></i>Ảnh bìa
+                                </div>
+
+                                <div class="p-2 bg-white border-t border-slate-100 flex items-center justify-between gap-1">
+                                    <button th:if="${!anh.laAnhDaiDien}"
+                                            type="button"
+                                            data-saved-image-action="cover"
+                                            th:attr="data-image-id=${anh.id}"
+                                            class="text-[11px] font-semibold text-blue-600 hover:underline truncate cursor-pointer border-0 bg-transparent p-0">
+                                        Làm ảnh bìa
+                                    </button>
+                                    <span th:if="${anh.laAnhDaiDien}" class="text-[11px] font-semibold text-emerald-600 truncate">Chính</span>
+
+                                    <div class="flex items-center gap-1 flex-shrink-0">
+                                        <button type="button"
+                                                data-saved-image-action="move"
+                                                th:attr="data-image-id=${anh.id},data-direction='trai'"
+                                                class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] transition cursor-pointer border-0"
+                                                title="Di chuyển lên trước" aria-label="Di chuyển ảnh lên trước">
+                                            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button"
+                                                data-saved-image-action="move"
+                                                th:attr="data-image-id=${anh.id},data-direction='phai'"
+                                                class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-[10px] transition cursor-pointer border-0"
+                                                title="Di chuyển ra sau" aria-label="Di chuyển ảnh ra sau">
+                                            <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+                                        </button>
+                                        <button type="button"
+                                                data-saved-image-action="delete"
+                                                th:attr="data-image-id=${anh.id}"
+                                                class="w-6 h-6 rounded bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center text-[10px] transition cursor-pointer border-0"
+                                                title="Xóa ảnh này" aria-label="Xóa ảnh này">
+                                            <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-1">
+                            <div th:replace="~{admin/fragments/media-album-uploader :: uploader('productDetailMedia', 'filesAnhProductView', 'duongDanAnhUrlProductView', 'Thêm hình ảnh mới', 'Ảnh mới thêm sẽ được tải lên khi bạn bấm Lưu thay đổi.', false)}"></div>
+                        </div>
+                    </div>
+
                 </div>
-            `;
 
-            selectedFilesView.forEach((file, idx) => {
-                const reader = new FileReader();
-                const itemDiv = document.createElement('div');
-                itemDiv.className = 'relative w-16 h-16 rounded-xl overflow-hidden border border-slate-300 bg-white group shadow-xs';
-                
-                reader.onload = function(e) {
-                    itemDiv.innerHTML = `
-                        <img src="${e.target.result}" class="w-full h-full object-cover">
-                        <button type="button" onclick="xoaMotPreviewView(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center text-[10px] opacity-90 hover:opacity-100 transition shadow">
-                            <i class="fa-solid fa-xmark"></i>
-                        </button>
-                    `;
-                };
-                reader.readAsDataURL(file);
-                container.appendChild(itemDiv);
-            });
-        }
+                <!-- CỘT PHỤ (4fr): HIỂN THỊ, GIÁ SKU & PHÂN LOẠI -->
+                <aside class="product-detail-aside">
 
-        function xoaMotPreviewView(index) {
-            selectedFilesView.splice(index, 1);
-            capNhatInputFilesView();
-            renderPreviewView();
-        }
+                    <!-- Card A: Hiển thị & Giá bán -->
+                    <div class="product-detail-card space-y-4">
+                        <h3 class="product-detail-card-title">Hiển thị &amp; Giá bán</h3>
 
-        function xoaTatCaPreviewView() {
-            selectedFilesView = [];
-            capNhatInputFilesView();
-            renderPreviewView();
-        }
+                        <div class="product-price-summary">
+                            <div class="min-w-0">
+                                <div class="text-xs font-medium text-slate-500">Giá thấp nhất (từ SKU)</div>
+                                <div class="text-sm font-mono font-bold text-slate-900 mt-0.5"
+                                     th:text="${sanPham.giaCoBan != null and sanPham.giaCoBan > 0 ? #numbers.formatDecimal(sanPham.giaCoBan, 0, 'POINT', 0, 'NONE') + ' VNĐ' : 'Chưa có SKU mở bán'}">
+                                    Chưa có SKU mở bán
+                                </div>
+                            </div>
+                            <span class="text-[11px] text-slate-400 text-right leading-snug">Tự đồng bộ<br>theo biến thể</span>
+                        </div>
 
-        function capNhatInputFilesView() {
-            const input = document.getElementById('inputFilesView');
-            if (!input) return;
-            const dataTransfer = new DataTransfer();
-            selectedFilesView.forEach(file => dataTransfer.items.add(file));
-            input.files = dataTransfer.files;
-        }
+                        <div class="space-y-3 pt-2 border-t border-slate-100">
+                            <div class="flex items-center justify-between gap-3">
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-800">Mở bán ngay</div>
+                                    <div class="text-xs text-slate-400">Hiển thị trên Storefront</div>
+                                </div>
+                                <label class="product-toggle-switch" aria-label="Mở bán ngay">
+                                    <input type="checkbox" id="productEditActive"
+                                           name="kichHoat" value="true"
+                                           th:checked="${sanPham.kichHoat}"
+                                           class="sr-only">
+                                    <span class="product-toggle-track">
+                                        <span class="product-toggle-thumb"></span>
+                                    </span>
+                                </label>
+                            </div>
 
-        function xuLyDragOver(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const dropzone = document.getElementById('dropzoneView');
-            if (dropzone) dropzone.classList.add('border-blue-500', 'bg-blue-50/40');
-        }
+                            <div class="flex items-center justify-between gap-3 pt-1">
+                                <div>
+                                    <div class="text-sm font-semibold text-slate-800">Sản phẩm nổi bật</div>
+                                    <div class="text-xs text-slate-400">Ưu tiên mục Best Seller</div>
+                                </div>
+                                <label class="product-toggle-switch" aria-label="Sản phẩm nổi bật">
+                                    <input type="checkbox" id="productEditFeatured"
+                                           name="noiBat" value="true"
+                                           th:checked="${sanPham.noiBat}"
+                                           class="sr-only">
+                                    <span class="product-toggle-track">
+                                        <span class="product-toggle-thumb"></span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
 
-        function xuLyDragLeave(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            const dropzone = document.getElementById('dropzoneView');
-            if (dropzone) dropzone.classList.remove('border-blue-500', 'bg-blue-50/40');
-        }
+                    <!-- Card B: Phân loại (Summary Card + nút Đổi mở Dialog) -->
+                    <div class="product-detail-card space-y-4">
+                        <h3 class="product-detail-card-title">Phân loại</h3>
 
-        function xuLyDropView(e) {
-            e.preventDefault();
-            e.stopPropagation();
-            xuLyDragLeave(e);
-            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-                const newFiles = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
-                selectedFilesView = selectedFilesView.concat(newFiles);
-                capNhatInputFilesView();
-                renderPreviewView();
-            }
-        }
+                        <div>
+                            <span class="product-field-label">Danh mục sản phẩm <span class="text-rose-500 font-bold">*</span></span>
+                            <div class="product-summary-card">
+                                <div class="min-w-0 flex items-center gap-2.5">
+                                    <i class="fa-regular fa-folder text-blue-600 text-sm flex-shrink-0" aria-hidden="true"></i>
+                                    <span data-selected-category-label class="text-sm font-semibold text-slate-900 truncate">Chưa chọn danh mục</span>
+                                </div>
+                                <button type="button"
+                                        data-open-category-dialog
+                                        aria-haspopup="dialog"
+                                        aria-controls="productCategoryDialog"
+                                        class="product-summary-btn">
+                                    Đổi
+                                </button>
+                            </div>
+                            <span class="error" th:if="${#fields.hasErrors('maDanhMucId')}" th:errors="*{maDanhMucId}"></span>
+                            <span class="error hidden" data-client-field-error="maDanhMucId"></span>
+                        </div>
 
-        function tuDongTaoSlugSanPham(str) {
-            const slug = str.toLowerCase()
-                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .replace(/[đĐ]/g, 'd')
-                .replace(/[^a-z0-9\s-]/g, '')
-                .trim()
-                .replace(/\s+/g, '-')
-                .replace(/-+/g, '-');
-            const slugInput = document.getElementById('duongDanSlugInput');
-            if (slugInput) slugInput.value = slug;
-        }
+                        <div>
+                            <span class="product-field-label">Bộ sưu tập (Tùy chọn)</span>
+                            <div class="product-summary-card">
+                                <div class="min-w-0 flex items-center gap-2.5">
+                                    <button type="button"
+                                            data-selected-collection-thumb
+                                            disabled
+                                            aria-label="Chưa có ảnh bộ sưu tập"
+                                            class="product-summary-thumb text-slate-400">
+                                        <img src="" alt="" class="hidden w-full h-full object-cover"
+                                             onerror="this.classList.add('hidden');const b=this.closest('button');if(b){b.disabled=true;b.classList.remove('is-zoomable');b.removeAttribute('data-image-gallery-trigger');b.removeAttribute('data-gallery-src');b.removeAttribute('data-gallery-title');}this.parentElement?.querySelector('[data-collection-thumb-placeholder]')?.classList.remove('hidden');">
+                                        <i data-collection-thumb-placeholder class="fa-regular fa-images text-xs" aria-hidden="true"></i>
+                                        <span class="product-thumb-zoom-hint" aria-hidden="true"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
+                                    </button>
+                                    <div class="min-w-0">
+                                        <div data-selected-collection-label class="text-sm font-semibold text-slate-900 truncate">Không gắn bộ sưu tập</div>
+                                        <div data-selected-collection-slug class="text-xs font-mono text-slate-400 truncate">Hiển thị độc lập theo danh mục</div>
+                                    </div>
+                                </div>
+                                <button type="button"
+                                        data-open-collection-dialog
+                                        aria-haspopup="dialog"
+                                        aria-controls="productCollectionDialog"
+                                        class="product-summary-btn">
+                                    Đổi
+                                </button>
+                            </div>
+                        </div>
+                    </div>
 
-        function chonChatLieuNhanh(chatLieu) {
-            const input = document.getElementById('chatLieuInput');
-            if (input) input.value = chatLieu;
-        }
+                </aside>
 
-        function chonFormDangNhanh(formDang) {
-            const input = document.getElementById('formDangInput');
-            if (input) input.value = formDang;
-        }
+            </div>
+        </form>
+
+        <!-- Dialog chọn Danh mục phân cấp -->
+        <dialog id="productCategoryDialog" class="product-picker-dialog" aria-labelledby="productCategoryDialogTitle">
+            <div class="product-picker-dialog-header">
+                <div>
+                    <h3 id="productCategoryDialogTitle" class="text-base font-bold text-slate-900">Chọn danh mục sản phẩm</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Nhấp vào mũi tên để mở nhánh con hoặc chọn trực tiếp danh mục</p>
+                </div>
+                <button type="button" data-close-category-dialog class="product-picker-dialog-close" aria-label="Đóng">&times;</button>
+            </div>
+
+            <div class="p-3.5 border-b border-slate-100 bg-slate-50/70">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+                    <input type="text" data-category-search
+                           aria-label="Tìm nhanh danh mục"
+                           placeholder="Tìm nhanh danh mục..."
+                           class="product-input !pl-9 !min-h-[38px] !py-1.5 !text-xs !bg-white">
+                </div>
+            </div>
+
+            <div data-category-breadcrumb class="product-cat-breadcrumb hidden">
+                <span class="min-w-0 truncate flex items-center gap-2">
+                    <i class="fa-solid fa-sitemap text-xs flex-shrink-0" aria-hidden="true"></i>
+                    <span data-category-breadcrumb-text class="truncate"></span>
+                </span>
+                <button type="button" data-category-clear class="product-cat-clear" aria-label="Bỏ chọn danh mục" title="Bỏ chọn danh mục">&times;</button>
+            </div>
+
+            <div class="product-picker-scroll">
+                <div th:each="dm : ${listDanhMuc}"
+                     data-category-node
+                     th:class="${(dm.capDo >= 3 ? 'product-cat-row is-level-3' : (dm.capDo == 2 ? 'product-cat-row is-level-2' : 'product-cat-row is-level-1')) + (dm.capDo >= 2 ? ' hidden' : '')}"
+                     th:attr="data-category-id=${dm.id},data-parent-id=${dm.maDanhMucCha},data-level=${dm.capDo},data-has-children=${dm.soDanhMucCon > 0},data-search-text=${dm.tenDanhMuc + ' ' + (dm.duongDanPhanCap != null ? dm.duongDanPhanCap : '')}">
+                    <button th:if="${dm.soDanhMucCon > 0}"
+                            type="button"
+                            data-category-toggle
+                            th:attr="data-category-id=${dm.id},aria-label=${'Mở rộng ' + dm.tenDanhMuc}"
+                            aria-expanded="false"
+                            class="product-cat-toggle">
+                        <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                    </button>
+                    <span th:unless="${dm.soDanhMucCon > 0}" class="product-cat-spacer" aria-hidden="true"></span>
+                    <button type="button"
+                            data-category-option
+                            aria-pressed="false"
+                            th:attr="data-category-id=${dm.id},data-category-label=${dm.duongDanPhanCap != null ? dm.duongDanPhanCap : dm.tenDanhMuc}"
+                            class="product-cat-btn">
+                        <span class="min-w-0 flex-1 flex items-center gap-2">
+                            <i th:class="${dm.soDanhMucCon > 0 ? 'fa-regular fa-folder text-slate-400 text-xs flex-shrink-0' : 'fa-solid fa-tag text-slate-300 text-[10px] flex-shrink-0'}" aria-hidden="true"></i>
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate"
+                                      th:classappend="${dm.capDo <= 1} ? ' font-bold text-slate-900' : ' font-medium text-slate-700'"
+                                      th:text="${dm.tenDanhMuc}">Danh mục</span>
+                                <span th:if="${dm.capDo >= 2 and dm.duongDanPhanCap != null}"
+                                      data-category-path
+                                      class="hidden block text-[11px] text-slate-400 truncate"
+                                      th:text="${dm.duongDanPhanCap}">Cha &rsaquo; Con</span>
+                            </span>
+                        </span>
+                        <span th:if="${dm.soDanhMucCon > 0}"
+                              class="product-cat-branch-count"
+                              th:text="${dm.soDanhMucCon + ' nhánh'}">2 nhánh</span>
+                        <i class="fa-solid fa-check product-cat-check" aria-hidden="true"></i>
+                    </button>
+                </div>
+                <div data-category-empty class="hidden py-8 text-center text-xs text-slate-400">
+                    Không tìm thấy danh mục phù hợp.
+                </div>
+            </div>
+
+            <div class="product-picker-dialog-footer">
+                <button type="button" data-close-category-dialog class="btn-outline px-4 py-1.5 text-xs">Đóng</button>
+            </div>
+        </dialog>
+
+        <!-- Dialog chọn Bộ sưu tập kèm Banner -->
+        <dialog id="productCollectionDialog" class="product-picker-dialog" aria-labelledby="productCollectionDialogTitle">
+            <div class="product-picker-dialog-header">
+                <div>
+                    <h3 id="productCollectionDialogTitle" class="text-base font-bold text-slate-900">Chọn bộ sưu tập</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Nhấp vào thẻ để gắn bộ sưu tập cho sản phẩm</p>
+                </div>
+                <button type="button" data-close-collection-dialog class="product-picker-dialog-close" aria-label="Đóng">&times;</button>
+            </div>
+
+            <div class="p-3.5 border-b border-slate-100 bg-slate-50/70">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true"></i>
+                    <input type="text" data-collection-search
+                           aria-label="Tìm bộ sưu tập"
+                           placeholder="Tìm bộ sưu tập theo tên hoặc slug..."
+                           class="product-input !pl-9 !min-h-[38px] !py-1.5 !text-xs !bg-white">
+                </div>
+            </div>
+
+            <div class="product-picker-scroll">
+                <button type="button"
+                        data-collection-option
+                        data-collection-id=""
+                        data-collection-label="Không gắn bộ sưu tập"
+                        data-collection-slug=""
+                        data-collection-banner=""
+                        data-search-text="không gắn bộ sưu tập mặc định"
+                        aria-pressed="false"
+                        class="product-collection-card">
+                    <span class="product-collection-thumb text-slate-400">
+                        <i class="fa-regular fa-circle-xmark text-base" aria-hidden="true"></i>
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-bold text-slate-900">Không gắn bộ sưu tập</span>
+                        <span class="block text-xs text-slate-400">Hiển thị độc lập theo danh mục</span>
+                    </span>
+                </button>
+
+                <div th:each="bst : ${listBoSuuTap}"
+                     data-collection-option
+                     aria-pressed="false"
+                     th:attr="data-collection-id=${bst.id},data-collection-label=${bst.tenBoSuuTap},data-collection-slug=${bst.duongDanSlug},data-collection-banner=${bst.hinhBannerUrl},data-search-text=${bst.tenBoSuuTap + ' ' + (bst.duongDanSlug != null ? bst.duongDanSlug : '')}"
+                     class="product-collection-card">
+                    <button th:if="${bst.hinhBannerUrl != null and bst.hinhBannerUrl != ''}"
+                            type="button"
+                            class="product-collection-thumb is-zoomable"
+                            data-image-gallery-trigger
+                            th:attr="data-gallery-src=${bst.hinhBannerUrl},data-gallery-title=${bst.tenBoSuuTap},aria-label=${'Xem ảnh bộ sưu tập ' + bst.tenBoSuuTap}">
+                        <img th:src="${bst.hinhBannerUrl}"
+                             th:alt="${bst.tenBoSuuTap}"
+                             onerror="this.classList.add('hidden');const b=this.closest('button');if(b){b.disabled=true;b.classList.remove('is-zoomable');b.removeAttribute('data-image-gallery-trigger');b.removeAttribute('data-gallery-src');b.removeAttribute('data-gallery-title');}this.nextElementSibling?.classList.remove('hidden');"
+                             class="w-full h-full object-cover">
+                        <span class="hidden text-[11px] text-slate-400 text-center px-1 leading-tight">Chưa có banner</span>
+                        <span class="product-thumb-zoom-hint" aria-hidden="true"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
+                    </button>
+                    <span th:unless="${bst.hinhBannerUrl != null and bst.hinhBannerUrl != ''}" class="product-collection-thumb">
+                        <span class="text-[11px] text-slate-400 text-center px-1 leading-tight">Chưa có banner</span>
+                    </span>
+                    <button type="button" class="product-collection-select">
+                        <span class="block text-sm font-bold text-slate-900 truncate" th:text="${bst.tenBoSuuTap}">Tên BST</span>
+                        <span class="block text-xs font-mono text-slate-400 truncate" th:text="'/' + ${bst.duongDanSlug}">/bst-slug</span>
+                    </button>
+                </div>
+
+                <div data-collection-empty class="hidden py-8 text-center text-xs text-slate-400">
+                    Không tìm thấy bộ sưu tập phù hợp.
+                </div>
+            </div>
+
+            <div class="product-picker-dialog-footer">
+                <button type="button" data-close-collection-dialog class="btn-outline px-4 py-1.5 text-xs">Đóng</button>
+            </div>
+        </dialog>
+
+    </section>
+
+    <script th:src="@{/js/image-gallery-viewer.js(v=5)}" src="/js/image-gallery-viewer.js?v=5"></script>
+    <script th:src="@{/js/media-album-uploader.js(v=1)}" src="/js/media-album-uploader.js?v=1"></script>
+    <script th:src="@{/js/product-edit-form.js(v=5)}" src="/js/product-edit-form.js?v=5"></script>
+    <script>
+        const productDetailMedia = MediaAlbumUploader.create(document.getElementById('productDetailMedia'), {
+            gallery: window.ImageGallery
+        });
+        window.addEventListener('pagehide', () => productDetailMedia?.revokePreviewUrls());
     </script>
+
+    </th:block>
+    </th:block>
 </body>
 </html>

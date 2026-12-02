@@ -98,11 +98,12 @@ class DanhMucControllerStatusTest {
         DanhMuc updatedTree = DanhMuc.builder()
                 .id(27L).maDanhMucCha(6L).tenDanhMuc("Tên mới").duongDanSlug("ten-moi")
                 .thuTuHienThi(3).kichHoat(false).tenDanhMucCha("Cha mới")
-                .capDo(2).duongDanPhanCap("Gốc mới › Tên mới")
+                .capDo(2).duongDanPhanCap("Gốc mới › Tên mới").duongDanSlugPhanCap("goc-moi › ten-moi")
                 .danhMucConList(java.util.List.of(DanhMuc.builder()
                          .id(28L).maDanhMucCha(27L).tenDanhMuc("Cháu").duongDanSlug("chau")
                          .thuTuHienThi(0).kichHoat(true).capDo(3)
-                         .duongDanPhanCap("Gốc mới › Tên mới › Cháu").build()))
+                         .duongDanPhanCap("Gốc mới › Tên mới › Cháu")
+                         .duongDanSlugPhanCap("goc-moi › ten-moi › chau").build()))
                 .build();
         when(danhMucService.layTheoId(27L)).thenReturn(updatedTree);
         when(danhMucService.sua(eq(27L), any(DanhMuc.class))).thenReturn(updated);
@@ -131,8 +132,10 @@ class DanhMucControllerStatusTest {
                 .andExpect(jsonPath("$.parentName").value("Cha mới"))
                 .andExpect(jsonPath("$.capDo").value(2))
                 .andExpect(jsonPath("$.duongDanPhanCap").value("Gốc mới › Tên mới"))
+                .andExpect(jsonPath("$.duongDanSlugPhanCap").value("goc-moi › ten-moi"))
                 .andExpect(jsonPath("$.descendantPaths[0].id").value(28))
                 .andExpect(jsonPath("$.descendantPaths[0].path").value("Gốc mới › Tên mới › Cháu"))
+                .andExpect(jsonPath("$.descendantPaths[0].slugPath").value("goc-moi › ten-moi › chau"))
                 .andExpect(jsonPath("$.descendantPaths[0].parentName").value("Tên mới"))
                 .andExpect(jsonPath("$.descendantPaths[0].capDo").value(3));
 
