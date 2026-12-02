@@ -16,14 +16,18 @@ import vn.fpoly.simplain.dto.ThongKeDanhGiaResponse;
 import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
 import vn.fpoly.simplain.dto.VoucherKhachHangDto;
 import vn.fpoly.simplain.entity.*;
+import vn.fpoly.simplain.repository.DanhGiaSanPhamRepository;
 import vn.fpoly.simplain.service.*;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Controller MVC phục vụ giao diện Storefront Simplain cho Khách hàng:
@@ -47,6 +51,28 @@ public class CuaHangController {
     private BannerQuangCaoService bannerQuangCaoService;
     private GoiComboService goiComboService;
     private FlashSaleService flashSaleService;
+    private DanhGiaSanPhamRepository danhGiaSanPhamRepository;
+
+    private vn.fpoly.simplain.repository.ChiTietDonHangRepository chiTietDonHangRepository;
+    private vn.fpoly.simplain.repository.SanPhamRepository sanPhamRepository;
+
+    @Autowired(required = false)
+    private GoiYMacCungService goiYMacCungService;
+
+    @Autowired
+    public void setChiTietDonHangRepository(vn.fpoly.simplain.repository.ChiTietDonHangRepository chiTietDonHangRepository) {
+        this.chiTietDonHangRepository = chiTietDonHangRepository;
+    }
+
+    @Autowired
+    public void setSanPhamRepository(vn.fpoly.simplain.repository.SanPhamRepository sanPhamRepository) {
+        this.sanPhamRepository = sanPhamRepository;
+    }
+
+    @Autowired
+    public void setDanhGiaSanPhamRepository(DanhGiaSanPhamRepository danhGiaSanPhamRepository) {
+        this.danhGiaSanPhamRepository = danhGiaSanPhamRepository;
+    }
 
     @Autowired
     public void setBannerQuangCaoService(BannerQuangCaoService bannerQuangCaoService) {
@@ -89,11 +115,136 @@ public class CuaHangController {
     }
 
     /**
-     * Điều hướng trang chủ gốc (/) về trang Cửa hàng Storefront Simplain (US10).
+     * Trang chủ storefront: hero bộ sưu tập, hàng mới về, flash sale + combo,
+     * bộ sưu tập nổi bật và sản phẩm bán chạy. Trang tất cả sản phẩm vẫn ở /cua-hang.
      */
-    @GetMapping("/")
-    public String trangChu() {
-        return "redirect:/cua-hang";
+    @GetMapping({"/", "/trang-chu"})
+    public String trangChu(HttpServletRequest request, Model model) {
+        napThongTinKhachHangDangNhap(request, model);
+
+        List<BoSuuTap> boSuuTapDangMo = boSuuTapService.layTatCa().stream()
+                .filter(bst -> Boolean.TRUE.equals(bst.getKichHoat()))
+                .toList();
+        // Hero: ưu tiên bộ sưu tập có ảnh banner, tối đa 5 slide
+        List<BoSuuTap> boSuuTapHero = new ArrayList<>(boSuuTapDangMo.stream()
+                .filter(bst -> bst.getHinhBannerUrl() != null && !bst.getHinhBannerUrl().isBlank())
+                .toList());
+        for (BoSuuTap bst : boSuuTapDangMo) {
+            if (boSuuTapHero.size() >= 5) break;
+            if (!boSuuTapHero.contains(bst)) boSuuTapHero.add(bst);
+        }
+        if (boSuuTapHero.size() > 5) boSuuTapHero = boSuuTapHero.subList(0, 5);
+        model.addAttribute("boSuuTapHero", boSuuTapHero);
+        model.addAttribute("boSuuTapNoiBat", boSuuTapDangMo.size() > 10 ? boSuuTapDangMo.subList(0, 10) : boSuuTapDangMo);
+
+        List<SanPham> sanPhamMoiVe = Collections.emptyList();
+        try {
+            sanPhamMoiVe = sanPhamService.timKiemVaLocStorefront("", null, null, null, null,
+                    "", null, null, "moi-nhat", 0, 12).getContent();
+        } catch (Exception ignored) {
+        }
+        model.addAttribute("sanPhamMoiVe", sanPhamMoiVe);
+        model.addAttribute("sanPhamBanChay", laySanPhamBanChay(12));
+
+        if (flashSaleService != null) {
+            try {
+                model.addAttribute("flashSaleHienTai", flashSaleService.layFlashSaleHienTai());
+            } catch (Exception ignored) {
+                model.addAttribute("flashSaleHienTai", null);
+            }
+        }
+        if (goiComboService != null) {
+            try {
+                model.addAttribute("danhSachComboTrangChu", goiComboService.layDanhSachGoiCombo(
+                        null, true, org.springframework.data.domain.PageRequest.of(0, 4)).getContent());
+            } catch (Exception ignored) {
+                model.addAttribute("danhSachComboTrangChu", Collections.emptyList());
+            }
+        }
+        return "khach-hang/trang-chu";
+    }
+
+    /**
+     * Sản phẩm bán chạy theo tổng số lượng đã bán; nếu chưa đủ thì bổ sung sản phẩm nổi bật.
+     */
+    private List<SanPham> laySanPhamBanChay(int gioiHan) {
+        List<SanPham> ketQua = new ArrayList<>();
+        Set<Long> daCo = new HashSet<>();
+        try {
+            if (chiTietDonHangRepository != null && sanPhamRepository != null) {
+                List<Long> ids = new ArrayList<>();
+                for (Object[] row : chiTietDonHangRepository.findSanPhamBanChayNhat(
+                        org.springframework.data.domain.PageRequest.of(0, gioiHan * 2))) {
+                    if (row != null && row.length > 0 && row[0] instanceof Long id) ids.add(id);
+                }
+                Map<Long, SanPham> theoId = new HashMap<>();
+                for (SanPham sp : sanPhamRepository.findAllById(ids)) theoId.put(sp.getId(), sp);
+                for (Long id : ids) {
+                    SanPham sp = theoId.get(id);
+                    if (sp != null && Boolean.TRUE.equals(sp.getKichHoat()) && ketQua.size() < gioiHan && daCo.add(id)) {
+                        ketQua.add(sp);
+                    }
+                }
+                if (!ketQua.isEmpty()) sanPhamService.lamGiauThongTinHienThi(ketQua);
+            }
+        } catch (Exception ignored) {
+            ketQua.clear();
+            daCo.clear();
+        }
+        if (ketQua.size() < gioiHan) {
+            try {
+                for (SanPham sp : sanPhamService.timKiemVaLocStorefront("", null, null, null, null,
+                        "", null, null, "noi-bat", 0, gioiHan * 2).getContent()) {
+                    if (ketQua.size() >= gioiHan) break;
+                    if (daCo.add(sp.getId())) ketQua.add(sp);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return ketQua;
+    }
+
+    /**
+     * Ô danh mục đầu trang /cua-hang: danh mục cha; khi đang chọn một danh mục thì hiện các danh mục con
+     * của nhánh đó. Ảnh lấy từ sản phẩm đầu tiên của danh mục (null nếu chưa có, giao diện dùng ảnh tạm).
+     */
+    private void napODanhMuc(List<DanhMuc> cayDanhMuc, Long maDanhMucId, Model model) {
+        List<DanhMuc> oDanhMuc = new ArrayList<>();
+        DanhMuc nhanhDangChon = null;
+        if (cayDanhMuc != null) {
+            if (maDanhMucId != null) {
+                for (DanhMuc cha : cayDanhMuc) {
+                    boolean laCha = Objects.equals(cha.getId(), maDanhMucId);
+                    boolean chuaCon = cha.getDanhMucConList() != null && cha.getDanhMucConList().stream()
+                            .anyMatch(con -> Objects.equals(con.getId(), maDanhMucId));
+                    if (laCha || chuaCon) {
+                        nhanhDangChon = cha;
+                        break;
+                    }
+                }
+            }
+            if (nhanhDangChon != null && nhanhDangChon.getDanhMucConList() != null && !nhanhDangChon.getDanhMucConList().isEmpty()) {
+                oDanhMuc.addAll(nhanhDangChon.getDanhMucConList());
+            } else {
+                for (DanhMuc cha : cayDanhMuc) {
+                    if (cha.getId() != null && cha.getId() > 0) oDanhMuc.add(cha);
+                }
+            }
+        }
+        Map<Long, String> anhDanhMuc = new HashMap<>();
+        for (DanhMuc dm : oDanhMuc) {
+            try {
+                List<SanPham> mot = sanPhamService.timKiemVaLocStorefront("", dm.getId(), null, null, null,
+                        "", null, null, "noi-bat", 0, 1).getContent();
+                if (!mot.isEmpty() && mot.get(0).getAnhDaiDienUrl() != null) {
+                    anhDanhMuc.put(dm.getId(), mot.get(0).getAnhDaiDienUrl());
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        model.addAttribute("oDanhMuc", oDanhMuc);
+        model.addAttribute("nhanhDanhMucDangChon", nhanhDangChon);
+        model.addAttribute("anhDanhMuc", anhDanhMuc);
     }
 
     /**
@@ -151,10 +302,12 @@ public class CuaHangController {
             }
         }
 
-        // Danh sách dữ liệu cho Sidebar Bộ lọc (chỉ hiển thị Danh mục & BST đang kích hoạt)
+        // Danh sách dữ liệu cho Sidebar Bộ lọc & Menu Phân cấp (8 Danh mục Cha, 32 Danh mục Con)
         List<DanhMuc> danhSachDanhMuc = danhMucService.layTatCa().stream()
                 .filter(dm -> Boolean.TRUE.equals(dm.getKichHoat()))
                 .toList();
+        List<DanhMuc> cayDanhMuc = danhMucService.layCayDanhMuc(null, true);
+        model.addAttribute("cayDanhMuc", cayDanhMuc);
         List<BoSuuTap> danhSachBoSuuTap = boSuuTapService.layTatCa().stream()
                 .filter(bst -> Boolean.TRUE.equals(bst.getKichHoat()))
                 .toList();
@@ -233,6 +386,10 @@ public class CuaHangController {
         model.addAttribute("sapXep", sapXep);
         model.addAttribute("soBoLocDangApDung", soBoLocDangApDung);
 
+        if ("XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With")) || "true".equalsIgnoreCase(request.getParameter("ajax"))) {
+            return "khach-hang/cua-hang :: khuVucDanhSachSanPham";
+        }
+        napODanhMuc(cayDanhMuc, maDanhMucId, model);
         return "khach-hang/cua-hang";
     }
 
@@ -303,7 +460,7 @@ public class CuaHangController {
      * 1. Khi chọn Size/Màu nhảy ảnh tương ứng (hỗ trợ cả tham số mauId, sizeId, bienTheId và chuyển đổi tức thì bằng JS).
      * 2. Hiển thị số lượng tồn kho thực tế của biến thể đang chọn và tổng tồn kho sản phẩm.
      */
-    @GetMapping({"/cua-hang/san-pham/{id}", "/san-pham/{id}"})
+    @GetMapping({"/cua-hang/san-pham/{id:\\d+}", "/san-pham/{id:\\d+}"})
     public String hienThiChiTietSanPham(@PathVariable("id") Long id,
                                         @RequestParam(name = "mauId", required = false) Long mauId,
                                         @RequestParam(name = "sizeId", required = false) Long sizeId,
@@ -353,9 +510,9 @@ public class CuaHangController {
 
     /**
      * Xem trang Chi tiết sản phẩm theo đường dẫn Slug chuẩn SEO (US11).
-     * Hỗ trợ cả /cua-hang/san-pham/slug/{slug}, /san-pham/slug/{slug} và /cua-hang/{slug}.
+     * Hỗ trợ cả /cua-hang/san-pham/slug/{slug}, /san-pham/slug/{slug}, /cua-hang/{slug} và /san-pham/{slug}.
      */
-    @GetMapping({"/cua-hang/san-pham/slug/{slug}", "/san-pham/slug/{slug}", "/cua-hang/{slug:[a-z0-9-]+}"})
+    @GetMapping({"/cua-hang/san-pham/slug/{slug}", "/san-pham/slug/{slug}", "/cua-hang/{slug:[a-z0-9-]+}", "/san-pham/{slug:[a-z0-9-]+}"})
     public String hienThiChiTietTheoSlug(@PathVariable("slug") String slug,
                                          @RequestParam(name = "mauId", required = false) Long mauId,
                                          @RequestParam(name = "sizeId", required = false) Long sizeId,
@@ -448,6 +605,8 @@ public class CuaHangController {
         List<DanhMuc> danhSachDanhMuc = danhMucService.layTatCa().stream()
                 .filter(dm -> Boolean.TRUE.equals(dm.getKichHoat()))
                 .toList();
+        List<DanhMuc> cayDanhMuc = danhMucService.layCayDanhMuc(null, true);
+        model.addAttribute("cayDanhMuc", cayDanhMuc);
 
         List<SanPham> sanPhamLienQuan = sanPhamService.laySanPhamLienQuanStorefront(sp.getId(), sp.getMaDanhMucId(), 4);
 
@@ -466,6 +625,20 @@ public class CuaHangController {
         model.addAttribute("danhSachAnhPhu", dsAnhPhu);
         model.addAttribute("coChonBienTheChuDong", coChonBienTheChuDong);
         model.addAttribute("videoSanPham", videoSanPham);
+        // Lọc danh sách biến thể đại diện theo từng màu sắc (các size cùng màu dùng chung ảnh, tránh lặp lại nhiều lần thumbnail)
+        List<BienTheSanPham> danhSachAnhMauDuyNhat = new ArrayList<>();
+        Set<String> setAnhDaThem = new HashSet<>();
+        Set<Long> setMauDaThem = new HashSet<>();
+        for (BienTheSanPham bt : dsBienThe) {
+            if (bt.getAnhDaiDienUrl() != null && !bt.getAnhDaiDienUrl().isBlank()) {
+                if (!setMauDaThem.contains(bt.getMaMauSacId()) && !setAnhDaThem.contains(bt.getAnhDaiDienUrl())) {
+                    danhSachAnhMauDuyNhat.add(bt);
+                    setMauDaThem.add(bt.getMaMauSacId());
+                    setAnhDaThem.add(bt.getAnhDaiDienUrl());
+                }
+            }
+        }
+        model.addAttribute("danhSachAnhMauDuyNhat", danhSachAnhMauDuyNhat);
         model.addAttribute("danhSachBienThe", dsBienThe);
         model.addAttribute("bienTheDangChon", bienTheDangChon);
         model.addAttribute("chiTietFlashSaleDangChon", chiTietFlashSaleDangChon);
@@ -481,15 +654,40 @@ public class CuaHangController {
         model.addAttribute("danhSachDanhMuc", danhSachDanhMuc);
         model.addAttribute("sanPhamLienQuan", sanPhamLienQuan);
 
+        // "Mặc cùng": áo gợi ý quần/váy và ngược lại (xem GoiYMacCungService); rỗng thì trang ẩn phần này
+        List<SanPham> goiYMacCung = Collections.emptyList();
+        Map<Long, List<Map<String, Object>>> bienTheMacCung = Collections.emptyMap();
+        if (goiYMacCungService != null) {
+            try {
+                goiYMacCung = goiYMacCungService.layGoiYMacCung(sp, 3);
+                bienTheMacCung = goiYMacCungService.duLieuBienThe(goiYMacCung);
+            } catch (Exception e) {
+                goiYMacCung = Collections.emptyList();
+                bienTheMacCung = Collections.emptyMap();
+            }
+        }
+        model.addAttribute("goiYMacCung", goiYMacCung);
+        model.addAttribute("bienTheMacCung", bienTheMacCung);
+
         boolean daYeuThich = false;
         List<ChiTietDonHang> dsChiTietDuDieuKien = Collections.emptyList();
+        boolean daDanhGiaSanPhamNay = false;
         ThongTinKhachHangResponse kh = (ThongTinKhachHangResponse) model.getAttribute("khachHangDangNhap");
         if (kh != null && sp.getId() != null) {
             daYeuThich = sanPhamYeuThichService.kiemTraDaYeuThich(kh.getId(), sp.getId());
-            dsChiTietDuDieuKien = danhGiaSanPhamService.layDanhSachChiTietDonHangDuDieuKien(kh.getId(), sp.getId());
+            if (danhGiaSanPhamRepository != null) {
+                daDanhGiaSanPhamNay = danhGiaSanPhamRepository.existsByMaKhachHangIdAndMaSanPhamId(kh.getId(), sp.getId());
+            }
+            if (!daDanhGiaSanPhamNay) {
+                dsChiTietDuDieuKien = danhGiaSanPhamService.layDanhSachChiTietDonHangDuDieuKien(kh.getId(), sp.getId());
+            }
         }
+        boolean coQuyenDanhGia = (kh != null) && !daDanhGiaSanPhamNay && !dsChiTietDuDieuKien.isEmpty();
         model.addAttribute("daYeuThich", daYeuThich);
+        model.addAttribute("daDanhGiaSanPhamNay", daDanhGiaSanPhamNay);
         model.addAttribute("dsChiTietDuDieuKien", dsChiTietDuDieuKien);
+        model.addAttribute("coQuyenDanhGia", coQuyenDanhGia);
+        model.addAttribute("daDangNhapKhachHang", kh != null);
 
         // Dữ liệu Đánh giá sản phẩm đã mua (US15)
         ThongKeDanhGiaResponse thongKeDanhGia = danhGiaSanPhamService.layThongKeDanhGiaTheoSanPham(sp.getId());

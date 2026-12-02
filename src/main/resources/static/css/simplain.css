@@ -1,0 +1,153 @@
+/* Simplain design system: token + lớp sửa chung. Nguồn: DESIGN.md (v1.0). */
+:root {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-serif: 'Newsreader', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --neutral-0:#FFFFFF; --neutral-50:#F7F7F5; --neutral-100:#EFEFEC; --neutral-200:#E2E2DE; --neutral-300:#CACAC4;
+  --neutral-400:#8A8A84; --neutral-500:#6E6E68; --neutral-700:#3D3D39; --neutral-900:#161615;
+  --success:#166534; --success-soft:#E8F5EC; --warning:#B45309; --warning-soft:#FDF3E4;
+  --danger:#B91C1C; --danger-soft:#FCEBEB; --info:#1D4ED8; --info-soft:#E8EEFC;
+  --motion-fast:120ms ease-out; --motion-base:200ms ease-out;
+}
+html[data-theme="store"] { --accent:#2F4A3A; --accent-hover:#233A2D; --accent-soft:#E6ECE8; --sale:#B42318; }
+html[data-theme="ops"]   { --accent:#C2410C; --accent-hover:#9A3412; --accent-soft:#FDEEE6; }
+
+html body { font-family: var(--font-sans); color: var(--neutral-900); -webkit-font-smoothing: antialiased; }
+.font-mono, code, kbd { font-family: var(--font-mono) !important; }
+
+/* Chữ nhỏ nhất 12px (DESIGN.md > Typography) */
+.text-\[6px\], .text-\[7px\], .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\] { font-size: 12px !important; line-height: 16px !important; }
+/* Không dùng 800/900 */
+.font-black, .font-extrabold { font-weight: 700 !important; }
+.tracking-widest { letter-spacing: .08em !important; }
+/* Không blur trang trí */
+[class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Store: tiêu đề serif đứng */
+html[data-theme="store"] h1, html[data-theme="store"] .font-display {
+  font-family: var(--font-serif) !important; font-weight: 500 !important; font-style: normal; letter-spacing: -0.01em !important; text-transform: none !important;
+}
+html[data-theme="store"] h2.text-2xl, html[data-theme="store"] h2.text-3xl, html[data-theme="store"] h2.text-4xl,
+html[data-theme="store"] h2.text-xl {
+  font-family: var(--font-serif) !important; font-weight: 500 !important; letter-spacing: -0.01em !important; text-transform: none !important;
+}
+
+:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+.price, .num, .tabular-nums { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Ops: nội dung chính cách sidebar 24-32px (lg:pl-64 đè mất padding trái) */
+@media (min-width: 1024px) {
+  html[data-theme="ops"] main.lg\:pl-64, html[data-theme="ops"] header.lg\:pl-64 { padding-left: calc(16rem + 32px) !important; padding-right: 32px; }
+}
+
+/* Store: chuyển trang mượt (Cross-document View Transitions). Header đứng yên, nội dung mờ chéo. */
+@view-transition { navigation: auto; }
+html[data-theme="store"] header.site-header { view-transition-name: site-header; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease-out; }
+::view-transition-group(site-header) { animation-duration: 0s; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Số trên icon Yêu thích / Giỏ hàng ở header: giữ 11px (ngoại lệ của quy tắc chữ tối thiểu 12px) */
+.header-badge { font-size: 11px !important; line-height: 18px !important; }
+
+/* Hero bộ sưu tập (trang chủ + trang bộ sưu tập): gần full màn hình, trừ top bar 36px + header 64px */
+.hero-bst { height: calc(100vh - 100px); height: calc(100svh - 100px); min-height: 520px; }
+
+/* Chuyển cảnh ảnh hero ↔ trang bộ sưu tập */
+::view-transition-group(*) { animation-duration: 350ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-group(site-header) { animation-duration: 0s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease-out; }
+::view-transition-image-pair(*) { isolation: auto; }
+
+/* Băng chuyền ngang: ẩn thanh cuộn */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* /cua-hang: nhóm bộ lọc dạng accordion */
+details.bo-loc-nhom > summary { list-style: none; }
+details.bo-loc-nhom > summary::-webkit-details-marker { display: none; }
+details.bo-loc-nhom[open] > summary .fa-chevron-down { transform: rotate(180deg); }
+
+/* /cua-hang: ẩn cột bộ lọc, lưới sản phẩm full chiều ngang */
+#luoiCuaHang[data-an-bo-loc] > #cotBoLoc { display: none; }
+#luoiCuaHang[data-an-bo-loc] > #khuVucDanhSachSanPham { grid-column: 1 / -1; }
+@media (min-width: 1280px) {
+  #luoiCuaHang[data-an-bo-loc] .luoi-san-pham { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Ô số lượng giữa nút - và +: ẩn mũi tên spinner mặc định của input number, số nằm giữa ô */
+.o-so-luong { -moz-appearance: textfield; appearance: textfield; text-align: center; padding: 0; }
+.o-so-luong::-webkit-outer-spin-button,
+.o-so-luong::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+
+/* Ô số không hiện mũi tên spinner mặc định (vd. Tiền khách đưa, số lượng ở POS) */
+.khong-spinner, [data-khong-spinner] { -moz-appearance: textfield; appearance: textfield; }
+.khong-spinner::-webkit-outer-spin-button, .khong-spinner::-webkit-inner-spin-button,
+[data-khong-spinner]::-webkit-outer-spin-button, [data-khong-spinner]::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+
+/* Admin (ops) chế độ sáng: nền trắng đồng nhất, bỏ các mảng xám/kem loang lổ.
+   Thẻ, bảng, khung vẫn tách nhau bằng viền và đổ bóng sẵn có. Không ảnh hưởng chế độ tối và thanh menu trái. */
+html[data-theme="ops"]:not(.dark) body,
+html[data-theme="ops"]:not(.dark) .bg-\[\#F7F7F5\],
+html[data-theme="ops"]:not(.dark) .bg-\[\#f7f7f5\],
+html[data-theme="ops"]:not(.dark) .bg-\[\#f8fafc\],
+html[data-theme="ops"]:not(.dark) .bg-slate-50,
+html[data-theme="ops"]:not(.dark) .bg-neutral-50,
+html[data-theme="ops"]:not(.dark) .bg-gray-50,
+html[data-theme="ops"]:not(.dark) .bg-zinc-50,
+html[data-theme="ops"]:not(.dark) .bg-stone-50,
+html[data-theme="ops"]:not(.dark) .bg-slate-50\/50,
+html[data-theme="ops"]:not(.dark) .bg-slate-50\/60,
+html[data-theme="ops"]:not(.dark) .bg-slate-50\/70,
+html[data-theme="ops"]:not(.dark) .bg-slate-50\/80,
+html[data-theme="ops"]:not(.dark) .bg-slate-50\/90,
+html[data-theme="ops"]:not(.dark) .bg-neutral-50\/80 {
+  background-color: #FFFFFF !important;
+}
+
+/* Bảng admin: cột cuối (Thao tác) luôn dính mép phải. Bảng quá rộng thì cuộn ngang
+   nhưng nút thao tác không bao giờ bị che/cắt. */
+html[data-theme="ops"] .overflow-x-auto > table > thead > tr > th:last-child,
+html[data-theme="ops"] .overflow-x-auto > table > tbody > tr > td:last-child:not([colspan]) {
+  position: sticky; right: 0; z-index: 1;
+  background-color: #FFFFFF;
+  box-shadow: inset 1px 0 0 #E2E2DE;
+}
+html.dark[data-theme="ops"] .overflow-x-auto > table > thead > tr > th:last-child,
+html.dark[data-theme="ops"] .overflow-x-auto > table > tbody > tr > td:last-child:not([colspan]) {
+  background-color: #2A2A27; box-shadow: inset 1px 0 0 #3D3D39;
+}
+
+/* Admin chế độ tối: bỏ nền sáng cứng ở chip/nhãn/ô thông tin (trước đây nền trắng + chữ sáng rất khó đọc).
+   Nền xám -> lớp trong mờ trên nền tối; nền màu nhạt -> sắc màu mờ; chữ màu -> tông sáng tương phản. */
+html.dark .bg-slate-100, html.dark .bg-neutral-100, html.dark .bg-gray-100, html.dark .bg-zinc-100, html.dark .bg-stone-100,
+html.dark .bg-slate-100\/80, html.dark .bg-slate-100\/70, html.dark .bg-slate-100\/95,
+html.dark .bg-slate-200, html.dark .bg-neutral-200, html.dark .bg-\[\#F7F7F5\], html.dark .bg-\[\#f8fafc\] {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+html.dark .bg-amber-50, html.dark .bg-amber-100, html.dark .bg-yellow-50, html.dark .bg-yellow-100,
+html.dark .bg-orange-50, html.dark .bg-amber-50\/20, html.dark .bg-amber-50\/50 {
+  background-color: rgba(245, 158, 11, 0.12) !important; border-color: rgba(245, 158, 11, 0.35) !important;
+}
+html.dark .bg-emerald-50, html.dark .bg-emerald-100, html.dark .bg-green-50, html.dark .bg-green-100 {
+  background-color: rgba(16, 185, 129, 0.14) !important; border-color: rgba(16, 185, 129, 0.35) !important;
+}
+html.dark .bg-red-50, html.dark .bg-red-100, html.dark .bg-rose-50, html.dark .bg-rose-100 {
+  background-color: rgba(239, 68, 68, 0.14) !important; border-color: rgba(239, 68, 68, 0.35) !important;
+}
+html.dark .bg-blue-50, html.dark .bg-blue-100, html.dark .bg-indigo-50, html.dark .bg-sky-50, html.dark .bg-\[\#E8EEFC\], html.dark .bg-\[\#FDEEE6\] {
+  background-color: rgba(194, 65, 12, 0.16) !important; border-color: rgba(194, 65, 12, 0.4) !important;
+}
+html.dark .text-amber-600, html.dark .text-amber-700, html.dark .text-amber-800, html.dark .text-amber-900,
+html.dark .text-yellow-700, html.dark .text-yellow-800 { color: #FCD34D !important; }
+html.dark .text-emerald-600, html.dark .text-emerald-700, html.dark .text-emerald-800, html.dark .text-emerald-900,
+html.dark .text-green-700, html.dark .text-green-800 { color: #6EE7B7 !important; }
+html.dark .text-red-600, html.dark .text-red-700, html.dark .text-red-800, html.dark .text-red-900,
+html.dark .text-rose-600, html.dark .text-rose-700, html.dark .text-rose-800 { color: #FCA5A5 !important; }
+html.dark .text-blue-600, html.dark .text-blue-700, html.dark .text-blue-800, html.dark .text-\[\#1D4ED8\],
+html.dark .text-\[\#C2410C\] { color: #FDBA74 !important; }
+html.dark .hover\:bg-blue-200:hover { background-color: rgba(194, 65, 12, 0.28) !important; }

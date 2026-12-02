@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thông báo hệ thống | Simplain</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202f">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+    </style>
+</head>
+<body class="bg-white text-neutral-800 min-h-screen flex flex-col justify-between">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <!-- Main Card Error Container -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6 my-8">
+        <div class="max-w-xl w-full p-4 sm:p-6 text-left space-y-6">
+            
+            <!-- Tiêu đề & Mã lỗi -->
+            <div class="space-y-2">
+                <div class="text-sm text-neutral-600 flex items-center gap-2">
+                    <i th:if="${status == 404}" class="fa-solid fa-compass text-neutral-500"></i>
+                    <i th:if="${status != 404}" class="fa-solid fa-triangle-exclamation text-neutral-500"></i>
+                    <span class="w-2 h-2 rounded-full" th:classappend="${status == 404 ? 'bg-blue-500' : 'bg-amber-500'}"></span>
+                    <span>Mã lỗi HTTP: <strong class="font-mono" th:text="${status != null ? status : '500'}">500</strong></span>
+                </div>
+                <h1 class="font-display text-3xl font-medium text-neutral-900">
+                    <span th:if="${status == 404}">Trang yêu cầu không tồn tại</span>
+                    <span th:if="${status != 404}">Hệ thống đang xử lý yêu cầu</span>
+                </h1>
+                <p class="text-sm text-neutral-600 max-w-md"
+                   th:text="${message != null and !message.empty ? message : 'Yêu cầu của bạn tạm thời gặp sự cố hoặc trang bạn đang tìm kiếm đã được chuyển đổi. Hãy thử quay lại trang trước hoặc vào trang chủ cửa hàng.'}">
+                    Yêu cầu của bạn tạm thời gặp sự cố hoặc trang bạn đang tìm kiếm đã được chuyển đổi.
+                </p>
+            </div>
+
+            <!-- Chi tiết kỹ thuật (ẩn bớt nếu quá dài) -->
+            <div th:if="${error != null or path != null}" class="p-3 bg-neutral-50 rounded border border-neutral-200 text-left text-xs font-mono text-neutral-700 space-y-1">
+                <div th:if="${path != null}">
+                    <span class="text-neutral-500">Đường dẫn:</span> <span class="font-semibold text-neutral-900" th:text="${path}">/cua-hang</span>
+                </div>
+                <div th:if="${error != null}">
+                    <span class="text-neutral-500">Thông báo:</span> <span class="text-neutral-700" th:text="${error}">Internal Server Error</span>
+                </div>
+            </div>
+
+            <!-- Các nút hành động chính -->
+            <div class="flex flex-col sm:flex-row items-stretch gap-3 pt-2">
+                <a href="/cua-hang"
+                   class="w-full sm:w-auto inline-flex items-center justify-center h-12 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm px-6 rounded transition">
+                    <span>Về cửa hàng</span>
+                </a>
+                <a href="/admin/dashboard"
+                   class="w-full sm:w-auto inline-flex items-center justify-center h-12 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 font-semibold text-sm px-6 rounded transition">
+                    <span>Trang quản trị</span>
+                </a>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer Navy -->
+    <footer class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-6 text-xs text-center">
+        <div class="max-w-[1280px] mx-auto px-4">
+            <span class="font-bold tracking-[0.16em] text-neutral-900">SIMPLAIN</span>
+            <span class="ml-2">&copy; 2026 Simplain</span>
+        </div>
+    </footer>
+
+</body>
+</html>

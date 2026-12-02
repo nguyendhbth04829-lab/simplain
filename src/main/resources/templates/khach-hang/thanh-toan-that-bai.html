@@ -1,0 +1,83 @@
+﻿<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh toán không thành công | Simplain</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202f">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <!-- Google Fonts Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #FFFFFF;
+            color: #2A2A27;
+        }
+        .btn-navy {
+            background-color: #171717;
+            color: #ffffff;
+            transition: background-color 0.2s ease;
+        }
+        .btn-navy:hover {
+            background-color: #262626;
+            color: #ffffff;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <main class="max-w-lg mx-auto px-4 py-12 flex-grow w-full flex items-center justify-center">
+
+        <div class="bg-white p-4 text-left space-y-6 w-full">
+
+            <div>
+                <h1 class="font-display text-3xl font-medium text-neutral-900">Thanh toán chưa hoàn tất</h1>
+                <p class="text-sm text-red-700 mt-2" th:text="${lyDo}">Giao dịch thanh toán đã bị hủy hoặc xảy ra lỗi.</p>
+            </div>
+
+            <div class="bg-neutral-50 rounded p-4 text-sm text-left space-y-2 border border-neutral-200">
+                <div class="flex items-center justify-between">
+                    <span class="text-neutral-600">Mã đơn hàng</span>
+                    <span class="font-semibold text-neutral-900 font-mono" th:text="${'#' + donHang.maDonHang}">#DH123456</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-neutral-600">Số tiền</span>
+                    <span class="font-semibold text-neutral-900 font-mono tabular-nums"
+                          th:text="${#numbers.formatDecimal(donHang.tongThanhToan, 0, 'COMMA', 0, 'POINT') + ' đ'}">270.000 đ</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-neutral-600">Trạng thái</span>
+                    <span class="inline-flex items-center h-[22px] px-2 rounded bg-red-50 text-red-700 font-semibold text-xs">Chưa thanh toán</span>
+                </div>
+            </div>
+
+            <div class="space-y-3 pt-2">
+                <a th:href="@{'/thanh-toan/qr/' + ${donHang.maDonHang}}"
+                   class="w-full h-12 px-4 rounded btn-navy font-semibold text-sm flex items-center justify-center transition cursor-pointer">
+                    <span>Thanh toán lại</span>
+                </a>
+
+                <a href="/gio-hang" class="w-full h-12 px-4 rounded border border-neutral-900 bg-white hover:bg-neutral-100 text-neutral-900 font-semibold text-sm flex items-center justify-center transition">
+                    <span>Quay lại giỏ hàng</span>
+                </a>
+            </div>
+
+        </div>
+
+    </main>
+
+    <footer class="w-full bg-neutral-100 border-t border-neutral-200 py-6 text-xs text-neutral-700 text-center">
+        &copy; 2026 SIMPLAIN Menswear. All rights reserved.
+    </footer>
+
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

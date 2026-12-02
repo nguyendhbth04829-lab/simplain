@@ -16,6 +16,16 @@ public interface HinhAnhRepository extends JpaRepository<HinhAnh, Long> {
      * Lấy danh sách hình ảnh của một biến thể theo thứ tự ưu tiên (ảnh đại diện lên đầu).
      */
     List<HinhAnh> findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(Long maBienTheId);
+
+    /**
+     * Lấy ảnh của nhiều sản phẩm trong một truy vấn (tránh N+1 khi hiển thị danh sách).
+     */
+    List<HinhAnh> findByMaSanPhamIdIn(java.util.Collection<Long> dsMaSanPhamId);
+
+    /**
+     * Lấy ảnh của nhiều biến thể trong một truy vấn.
+     */
+    List<HinhAnh> findByMaBienTheIdIn(java.util.Collection<Long> dsMaBienTheId);
 //
     /**
      * Lấy danh sách hình ảnh của một sản phẩm gốc theo thứ tự ưu tiên.

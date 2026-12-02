@@ -83,11 +83,29 @@ public class SanPhamService {
                                               String formDang,
                                               Boolean kichHoat,
                                               Pageable pageable) {
+        return layDanhSachPhanTrang(tuKhoa, maDanhMucId, maBoSuuTapId, formDang, null, null, null, null, kichHoat, pageable);
+    }
+
+    /**
+     * Lấy danh sách sản phẩm có phân trang, tìm kiếm đa tiêu chí kèm lọc theo chất liệu và khoảng giá tiền (US08 & US10).
+     */
+    @Transactional(readOnly = true)
+    public Page<SanPham> layDanhSachPhanTrang(String tuKhoa,
+                                              Long maDanhMucId,
+                                              Long maBoSuuTapId,
+                                              String formDang,
+                                              String chatLieu,
+                                              Long maChatLieuId,
+                                              BigDecimal giaTu,
+                                              BigDecimal giaDen,
+                                              Boolean kichHoat,
+                                              Pageable pageable) {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
         String formDangChuan = (formDang != null && !formDang.isBlank()) ? formDang.trim() : null;
+        String chatLieuChuan = (chatLieu != null && !chatLieu.isBlank()) ? chatLieu.trim() : null;
 
         Page<SanPham> pageData = sanPhamRepository.timKiemPhanTrang(
-                tuKhoaChuan, maDanhMucId, maBoSuuTapId, formDangChuan, kichHoat, pageable);
+                tuKhoaChuan, maDanhMucId, maBoSuuTapId, formDangChuan, chatLieuChuan, maChatLieuId, giaTu, giaDen, kichHoat, pageable);
 
         lamGiauThongTinHienThi(pageData.getContent());
         return pageData;
@@ -152,11 +170,14 @@ public class SanPhamService {
         boolean locTheoDanhMuc = (maDanhMucId != null);
         List<Long> danhSachDanhMucId = new ArrayList<>();
         if (locTheoDanhMuc) {
+            // Lấy mọi cấp con cháu (vd. Phụ kiện > Trang sức > Nhẫn) để bấm nhóm trên mega menu không sót sản phẩm
             danhSachDanhMucId.add(maDanhMucId);
-            List<DanhMuc> danhMucCon = danhMucRepository.findByMaDanhMucChaOrderByThuTuHienThiAsc(maDanhMucId);
-            for (DanhMuc dmCon : danhMucCon) {
-                if (dmCon.getId() != null && !danhSachDanhMucId.contains(dmCon.getId())) {
-                    danhSachDanhMucId.add(dmCon.getId());
+            for (int i = 0; i < danhSachDanhMucId.size() && danhSachDanhMucId.size() < 500; i++) {
+                List<DanhMuc> danhMucCon = danhMucRepository.findByMaDanhMucChaOrderByThuTuHienThiAsc(danhSachDanhMucId.get(i));
+                for (DanhMuc dmCon : danhMucCon) {
+                    if (dmCon.getId() != null && !danhSachDanhMucId.contains(dmCon.getId())) {
+                        danhSachDanhMucId.add(dmCon.getId());
+                    }
                 }
             }
         } else {
@@ -202,22 +223,69 @@ public class SanPhamService {
      * Làm giàu thông tin hiển thị cho danh sách sản phẩm (tên danh mục, bộ sưu tập, ảnh đại diện,
      * khoảng giá biến thể, tổng tồn kho, danh sách màu sắc và kích thước đang có).
      */
+    /**
+     * Thứ tự ảnh giống truy vấn cũ: ảnh đại diện lên đầu, rồi theo thứ tự hiển thị, rồi theo ID.
+     * (SQL Server xếp NULL nhỏ nhất: DESC thì NULL cuối, ASC thì NULL đầu.)
+     */
+    /**
+     * Đọc dữ liệu một lần cho mỗi HTTP request (ngoài request thì đọc trực tiếp).
+     */
+    @SuppressWarnings("unchecked")
+    private static <T> T docMotLanTrongRequest(String khoa, java.util.function.Supplier<T> nap) {
+        org.springframework.web.context.request.RequestAttributes ra =
+                org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (ra == null) return nap.get();
+        Object daCo = ra.getAttribute(khoa, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+        if (daCo != null) return (T) daCo;
+        T moi = nap.get();
+        ra.setAttribute(khoa, moi, org.springframework.web.context.request.RequestAttributes.SCOPE_REQUEST);
+        return moi;
+    }
+
+    private static final Comparator<HinhAnh> THU_TU_ANH = Comparator
+            .comparing(HinhAnh::getLaAnhDaiDien, Comparator.nullsLast(Comparator.<Boolean>reverseOrder()))
+            .thenComparing(HinhAnh::getThuTu, Comparator.nullsFirst(Comparator.<Integer>naturalOrder()))
+            .thenComparing(HinhAnh::getId, Comparator.nullsFirst(Comparator.<Long>naturalOrder()));
+
     public void lamGiauThongTinHienThi(List<SanPham> danhSachSanPham) {
         if (danhSachSanPham == null || danhSachSanPham.isEmpty()) {
             return;
         }
 
-        Map<Long, String> mapDanhMuc = danhMucRepository.findAll().stream()
-                .collect(Collectors.toMap(DanhMuc::getId, DanhMuc::getTenDanhMuc, (a, b) -> a));
+        // Bảng tra cứu nhỏ (danh mục, BST, màu, size): một trang storefront gọi hàm này nhiều lần
+        // (lưới sản phẩm, combo, sản phẩm liên quan...) nên chỉ đọc 1 lần cho mỗi request.
+        Map<Long, String> mapDanhMuc = docMotLanTrongRequest("simplain.mapDanhMuc", () -> danhMucRepository.findAll().stream()
+                .collect(Collectors.toMap(DanhMuc::getId, DanhMuc::getTenDanhMuc, (a, b) -> a)));
 
-        Map<Long, String> mapBoSuuTap = boSuuTapRepository.findAll().stream()
-                .collect(Collectors.toMap(BoSuuTap::getId, BoSuuTap::getTenBoSuuTap, (a, b) -> a));
+        Map<Long, String> mapBoSuuTap = docMotLanTrongRequest("simplain.mapBoSuuTap", () -> boSuuTapRepository.findAll().stream()
+                .collect(Collectors.toMap(BoSuuTap::getId, BoSuuTap::getTenBoSuuTap, (a, b) -> a)));
 
-        Map<Long, MauSac> mapMauSac = mauSacRepository.findAll().stream()
-                .collect(Collectors.toMap(MauSac::getId, m -> m, (a, b) -> a));
+        Map<Long, MauSac> mapMauSac = docMotLanTrongRequest("simplain.mapMauSac", () -> mauSacRepository.findAll().stream()
+                .collect(Collectors.toMap(MauSac::getId, m -> m, (a, b) -> a)));
 
-        Map<Long, KichThuoc> mapKichThuoc = kichThuocRepository.findAll().stream()
-                .collect(Collectors.toMap(KichThuoc::getId, k -> k, (a, b) -> a));
+        Map<Long, KichThuoc> mapKichThuoc = docMotLanTrongRequest("simplain.mapKichThuoc", () -> kichThuocRepository.findAll().stream()
+                .collect(Collectors.toMap(KichThuoc::getId, k -> k, (a, b) -> a)));
+
+        // Nạp biến thể và hình ảnh của cả trang trong 3 truy vấn thay vì 2-3 truy vấn cho mỗi sản phẩm / biến thể
+        List<Long> dsSanPhamId = danhSachSanPham.stream().map(SanPham::getId).filter(Objects::nonNull).distinct().toList();
+        Map<Long, List<BienTheSanPham>> bienTheTheoSanPham = dsSanPhamId.isEmpty() ? Map.of()
+                : bienTheSanPhamRepository.findByMaSanPhamIdInOrderByIdDesc(dsSanPhamId).stream()
+                .collect(Collectors.groupingBy(BienTheSanPham::getMaSanPhamId, LinkedHashMap::new, Collectors.toList()));
+        Map<Long, HinhAnh> tatCaAnh = new LinkedHashMap<>();
+        if (!dsSanPhamId.isEmpty()) {
+            hinhAnhRepository.findByMaSanPhamIdIn(dsSanPhamId).forEach(a -> tatCaAnh.put(a.getId(), a));
+        }
+        List<Long> dsBienTheId = bienTheTheoSanPham.values().stream().flatMap(List::stream)
+                .map(BienTheSanPham::getId).filter(Objects::nonNull).toList();
+        if (!dsBienTheId.isEmpty()) {
+            hinhAnhRepository.findByMaBienTheIdIn(dsBienTheId).forEach(a -> tatCaAnh.put(a.getId(), a));
+        }
+        List<HinhAnh> anhDaSapXep = new ArrayList<>(tatCaAnh.values());
+        anhDaSapXep.sort(THU_TU_ANH);
+        Map<Long, List<HinhAnh>> anhTheoSanPham = anhDaSapXep.stream().filter(a -> a.getMaSanPhamId() != null)
+                .collect(Collectors.groupingBy(HinhAnh::getMaSanPhamId, Collectors.toList()));
+        Map<Long, List<HinhAnh>> anhTheoBienThe = anhDaSapXep.stream().filter(a -> a.getMaBienTheId() != null)
+                .collect(Collectors.groupingBy(HinhAnh::getMaBienTheId, Collectors.toList()));
 
         for (SanPham sp : danhSachSanPham) {
             if (sp.getMaDanhMucId() != null) {
@@ -227,7 +295,7 @@ public class SanPhamService {
                 sp.setTenBoSuuTap(mapBoSuuTap.getOrDefault(sp.getMaBoSuuTapId(), "BST #" + sp.getMaBoSuuTapId()));
             }
 
-            List<BienTheSanPham> tatCaBienThe = bienTheSanPhamRepository.findByMaSanPhamIdOrderByIdDesc(sp.getId());
+            List<BienTheSanPham> tatCaBienThe = bienTheTheoSanPham.getOrDefault(sp.getId(), List.of());
             sp.setSoBienThe(tatCaBienThe.size());
 
             List<BienTheSanPham> bienTheKichHoat = tatCaBienThe.stream()
@@ -256,11 +324,12 @@ public class SanPhamService {
             sp.setGiaCaoNhat(giaMax);
 
             // Lấy toàn bộ ảnh của sản phẩm từ bảng hinh_anh (Ưu tiên ảnh cấp sản phẩm)
+            List<HinhAnh> anhCuaSanPham = anhTheoSanPham.getOrDefault(sp.getId(), List.of());
             List<HinhAnh> danhSachAnhSp = new ArrayList<>(
-                    hinhAnhRepository.findByMaSanPhamIdAndMaBienTheIdIsNullOrderByLaAnhDaiDienDescThuTuAscIdAsc(sp.getId())
+                    anhCuaSanPham.stream().filter(h -> h.getMaBienTheId() == null).toList()
             );
             if (danhSachAnhSp.isEmpty()) {
-                danhSachAnhSp.addAll(hinhAnhRepository.findByMaSanPhamIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(sp.getId()));
+                danhSachAnhSp.addAll(anhCuaSanPham);
             }
             if (!danhSachAnhSp.isEmpty() && danhSachAnhSp.get(0).getDuongDanAnh() != null && !danhSachAnhSp.get(0).getDuongDanAnh().isBlank()) {
                 sp.setAnhDaiDienUrl(danhSachAnhSp.get(0).getDuongDanAnh());
@@ -309,7 +378,7 @@ public class SanPhamService {
                     bt.setMaKichThuoc("SIZE#" + bt.getMaKichThuocId());
                 }
 
-                List<HinhAnh> dsAnhBienThe = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bt.getId());
+                List<HinhAnh> dsAnhBienThe = new ArrayList<>(anhTheoBienThe.getOrDefault(bt.getId(), List.of()));
                 bt.setDanhSachHinhAnh(dsAnhBienThe);
                 if (!dsAnhBienThe.isEmpty() && dsAnhBienThe.get(0).getDuongDanAnh() != null && !dsAnhBienThe.get(0).getDuongDanAnh().isBlank()) {
                     bt.setAnhDaiDienUrl(dsAnhBienThe.get(0).getDuongDanAnh());
@@ -359,14 +428,10 @@ public class SanPhamService {
      */
     @Transactional(readOnly = true)
     public List<SanPham> laySanPhamLienQuanStorefront(Long sanPhamHienTaiId, Long maDanhMucId, int gioiHan) {
-        List<SanPham> tatCaCungDanhMuc = sanPhamRepository.findAll().stream()
-                .filter(sp -> Boolean.TRUE.equals(sp.getKichHoat()))
-                .filter(sp -> !Objects.equals(sp.getId(), sanPhamHienTaiId))
-                .sorted(Comparator.comparing(
-                        (SanPham sp) -> Objects.equals(sp.getMaDanhMucId(), maDanhMucId) ? 0 : 1
-                ).thenComparing(SanPham::getId, Comparator.reverseOrder()))
-                .limit(Math.max(gioiHan, 1))
-                .toList();
+        // Chỉ lấy đúng số dòng cần (trước đây nạp toàn bộ bảng sản phẩm vào RAM ở mọi trang chi tiết)
+        List<SanPham> tatCaCungDanhMuc = sanPhamRepository.timSanPhamLienQuan(
+                sanPhamHienTaiId != null ? sanPhamHienTaiId : -1L, maDanhMucId,
+                org.springframework.data.domain.PageRequest.of(0, Math.max(gioiHan, 1)));
         lamGiauThongTinHienThi(tatCaCungDanhMuc);
         return tatCaCungDanhMuc;
     }
@@ -1080,9 +1145,11 @@ public class SanPhamService {
         // Xóa file vật lý nếu nằm trong thư mục uploads nội bộ
         if (duongDan != null && duongDan.startsWith("/uploads/")) {
             try {
-                String tenFile = duongDan.substring("/uploads/".length());
-                Path pathFile = Paths.get("uploads").resolve(tenFile);
-                Files.deleteIfExists(pathFile);
+                // Chặn path traversal: chỉ xóa file nằm trong thư mục uploads
+                Path pathFile = vn.fpoly.simplain.util.TepTaiLenAnToan.duongDanTrongUploads(duongDan);
+                if (pathFile != null) {
+                    Files.deleteIfExists(pathFile);
+                }
             } catch (Exception ignored) {
             }
         }
@@ -1159,7 +1226,7 @@ public class SanPhamService {
         }
 
         long maxBytes = 10L * 1024 * 1024; // 10MB
-        List<String> duoiHopLe = List.of(".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg");
+        List<String> duoiHopLe = List.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
 
         for (MultipartFile file : filesAnh) {
             if (file == null || file.isEmpty() || file.getOriginalFilename() == null) {
@@ -1185,7 +1252,7 @@ public class SanPhamService {
             return null;
         }
         long maxBytes = 10L * 1024 * 1024; // 10MB
-        List<String> duoiHopLe = List.of(".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg");
+        List<String> duoiHopLe = List.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
         if (file.getSize() > maxBytes) {
             throw new IllegalArgumentException("File ảnh [" + file.getOriginalFilename() +
                     "] vượt quá kích thước cho phép 10MB!");

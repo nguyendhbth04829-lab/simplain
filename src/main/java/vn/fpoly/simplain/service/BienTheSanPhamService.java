@@ -36,8 +36,9 @@ import java.util.stream.Collectors;
 @Service
 public class BienTheSanPhamService {
 //
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(BienTheSanPhamService.class);
     private static final long DUNG_LUONG_ANH_TOI_DA = 5L * 1024 * 1024; // 5MB / ảnh
-    private static final List<String> DUOI_ANH_HOP_LE = Arrays.asList(".jpg", ".jpeg", ".png", ".webp", ".gif", ".svg");
+    private static final List<String> DUOI_ANH_HOP_LE = Arrays.asList(".jpg", ".jpeg", ".png", ".webp", ".gif");
 
     private final BienTheSanPhamRepository bienTheRepository;
     private final HinhAnhRepository hinhAnhRepository;
@@ -71,9 +72,26 @@ public class BienTheSanPhamService {
                                                      Long maKichThuocId,
                                                      Boolean kichHoat,
                                                      Pageable pageable) {
+        return layDanhSachPhanTrang(tuKhoa, maSanPhamId, maMauSacId, maKichThuocId, null, null, null, kichHoat, pageable);
+    }
+
+    /**
+     * Lấy danh sách biến thể SKU có phân trang, tìm kiếm theo từ khóa và lọc theo khoảng giá, trạng thái tồn kho, trạng thái kích hoạt.
+     */
+    @Transactional(readOnly = true)
+    public Page<BienTheSanPham> layDanhSachPhanTrang(String tuKhoa,
+                                                     Long maSanPhamId,
+                                                     Long maMauSacId,
+                                                     Long maKichThuocId,
+                                                     BigDecimal giaTu,
+                                                     BigDecimal giaDen,
+                                                     String tonKhoTrangThai,
+                                                     Boolean kichHoat,
+                                                     Pageable pageable) {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
+        String tonKhoChuan = (tonKhoTrangThai != null && !tonKhoTrangThai.isBlank()) ? tonKhoTrangThai.trim().toUpperCase() : null;
         Page<BienTheSanPham> pageData = bienTheRepository.timKiemPhanTrang(
-                tuKhoaChuan, maSanPhamId, maMauSacId, maKichThuocId, kichHoat, pageable);
+                tuKhoaChuan, maSanPhamId, maMauSacId, maKichThuocId, giaTu, giaDen, tonKhoChuan, kichHoat, pageable);
 
         napThongTinHienThiChoDanhSach(pageData.getContent());
         return pageData;
@@ -110,11 +128,11 @@ public class BienTheSanPhamService {
     }
 
     /**
-     * Đếm số lượng SKU sắp hết hàng hoặc hết hàng (soLuong <= 5).
+     * Đếm số lượng SKU sắp hết hàng hoặc hết hàng (soLuong <= 10, cùng ngưỡng với Dashboard và nhãn "≤ 10").
      */
     @Transactional(readOnly = true)
     public long demSkuSapHetHang() {
-        return bienTheRepository.countBySoLuongLessThanEqual(5);
+        return bienTheRepository.countBySoLuongLessThanEqual(10);
     }
 
     /**
@@ -374,6 +392,96 @@ public class BienTheSanPhamService {
         }
     }
 
+    /**
+     * Lấy toàn bộ biến thể của 1 sản phẩm kèm đầy đủ thông tin màu sắc, size, tồn kho và hình ảnh.
+     */
+    public List<BienTheSanPham> layDanhSachTheoSanPhamId(Long maSanPhamId) {
+        if (maSanPhamId == null) return Collections.emptyList();
+        List<BienTheSanPham> list = bienTheRepository.findByMaSanPhamId(maSanPhamId);
+        napThongTinHienThiChoDanhSach(list);
+        return list;
+    }
+
+    /**
+     * Gán hình ảnh cho 1 biến thể SKU cụ thể (từ ảnh có sẵn trong Album sản phẩm hoặc upload file/url mới).
+     */
+    @Transactional
+    public BienTheSanPham ganAnhChoBienThe(Long bienTheId, Long hinhAnhId, MultipartFile fileAnh, String urlAnh) {
+        BienTheSanPham bt = layTheoId(bienTheId);
+        if (hinhAnhId != null) {
+            HinhAnh ha = hinhAnhRepository.findById(hinhAnhId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy hình ảnh #" + hinhAnhId));
+
+            if (bienTheId.equals(ha.getMaBienTheId())) {
+                chonAnhDaiDien(ha.getId());
+            } else {
+                List<HinhAnh> dsCu = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bienTheId);
+                for (HinhAnh old : dsCu) {
+                    old.setLaAnhDaiDien(false);
+                }
+                hinhAnhRepository.saveAll(dsCu);
+
+                HinhAnh anhMoiChoBt = HinhAnh.builder()
+                        .maSanPhamId(bt.getMaSanPhamId())
+                        .maBienTheId(bienTheId)
+                        .duongDanAnh(ha.getDuongDanAnh())
+                        .laAnhDaiDien(true)
+                        .thuTu(0)
+                        .build();
+                hinhAnhRepository.save(anhMoiChoBt);
+            }
+        } else if ((fileAnh != null && !fileAnh.isEmpty()) || (urlAnh != null && !urlAnh.isBlank())) {
+            MultipartFile[] files = (fileAnh != null && !fileAnh.isEmpty()) ? new MultipartFile[]{fileAnh} : null;
+            uploadThemNhieuHinhAnh(bienTheId, files, urlAnh);
+        }
+        return layTheoId(bienTheId);
+    }
+
+    /**
+     * Gán hình ảnh cho TẤT CẢ biến thể cùng 1 Màu sắc của sản phẩm (Fashion color-based image mapping).
+     */
+    @Transactional
+    public int ganAnhTheoMauSac(Long sanPhamId, Long maMauSacId, Long hinhAnhId, MultipartFile fileAnh, String urlAnh) {
+        List<BienTheSanPham> cungMau = bienTheRepository.findByMaSanPhamIdAndMaMauSacId(sanPhamId, maMauSacId);
+        if (cungMau.isEmpty()) return 0;
+
+        String pathAnh = null;
+        if (hinhAnhId != null) {
+            HinhAnh ha = hinhAnhRepository.findById(hinhAnhId)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy hình ảnh #" + hinhAnhId));
+            pathAnh = ha.getDuongDanAnh();
+        } else if (fileAnh != null && !fileAnh.isEmpty()) {
+            BienTheSanPham firstBt = cungMau.get(0);
+            uploadThemNhieuHinhAnh(firstBt.getId(), new MultipartFile[]{fileAnh}, null);
+            List<HinhAnh> fresh = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(firstBt.getId());
+            if (!fresh.isEmpty()) {
+                pathAnh = fresh.get(0).getDuongDanAnh();
+            }
+        } else if (urlAnh != null && !urlAnh.isBlank()) {
+            pathAnh = urlAnh.trim();
+        }
+
+        if (pathAnh != null) {
+            for (BienTheSanPham bt : cungMau) {
+                List<HinhAnh> dsCu = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bt.getId());
+                for (HinhAnh old : dsCu) {
+                    old.setLaAnhDaiDien(false);
+                }
+                hinhAnhRepository.saveAll(dsCu);
+
+                HinhAnh anhMoi = HinhAnh.builder()
+                        .maSanPhamId(sanPhamId)
+                        .maBienTheId(bt.getId())
+                        .duongDanAnh(pathAnh)
+                        .laAnhDaiDien(true)
+                        .thuTu(0)
+                        .build();
+                hinhAnhRepository.save(anhMoi);
+            }
+        }
+        return cungMau.size();
+    }
+
     private void napThongTinHienThiChoDanhSach(List<BienTheSanPham> danhSach) {
         if (danhSach == null || danhSach.isEmpty()) {
             return;
@@ -414,6 +522,19 @@ public class BienTheSanPhamService {
             }
 
             List<HinhAnh> dsAnh = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bt.getId());
+            if (dsAnh.isEmpty() && bt.getMaSanPhamId() != null && bt.getMaMauSacId() != null) {
+                // Tự động dùng chung ảnh với các biến thể cùng màu sắc của sản phẩm gốc (khác size)
+                List<BienTheSanPham> cungMauVariants = bienTheRepository.findByMaSanPhamIdAndMaMauSacId(bt.getMaSanPhamId(), bt.getMaMauSacId());
+                for (BienTheSanPham sibling : cungMauVariants) {
+                    if (sibling.getId() != null && !sibling.getId().equals(bt.getId())) {
+                        List<HinhAnh> siblingAnh = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(sibling.getId());
+                        if (siblingAnh != null && !siblingAnh.isEmpty()) {
+                            dsAnh = siblingAnh;
+                            break;
+                        }
+                    }
+                }
+            }
             bt.setDanhSachHinhAnh(dsAnh);
             if (!dsAnh.isEmpty()) {
                 bt.setAnhDaiDienUrl(dsAnh.get(0).getDuongDanAnh());
@@ -592,6 +713,38 @@ public class BienTheSanPhamService {
             }
         }
 
+        // Tự động đồng bộ ảnh cho các biến thể cùng màu nhưng khác size nếu các size đó chưa có ảnh
+        if (maBienTheId != null && soAnhDaLuu > 0) {
+            try {
+                bienTheRepository.findById(maBienTheId).ifPresent(currentBt -> {
+                    if (currentBt.getMaSanPhamId() != null && currentBt.getMaMauSacId() != null) {
+                        List<BienTheSanPham> siblings = bienTheRepository.findByMaSanPhamIdAndMaMauSacId(
+                                currentBt.getMaSanPhamId(), currentBt.getMaMauSacId());
+                        List<HinhAnh> freshImages = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(maBienTheId);
+                        for (BienTheSanPham sib : siblings) {
+                            if (!sib.getId().equals(maBienTheId)) {
+                                long countSib = hinhAnhRepository.countByMaBienTheId(sib.getId());
+                                if (countSib == 0 && !freshImages.isEmpty()) {
+                                    for (HinhAnh img : freshImages) {
+                                        HinhAnh clone = HinhAnh.builder()
+                                                .maSanPhamId(img.getMaSanPhamId())
+                                                .maBienTheId(sib.getId())
+                                                .duongDanAnh(img.getDuongDanAnh())
+                                                .laAnhDaiDien(img.getLaAnhDaiDien())
+                                                .thuTu(img.getThuTu())
+                                                .build();
+                                        hinhAnhRepository.save(clone);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch (Exception ex) {
+                log.warn("Không thể đồng bộ ảnh biến thể cùng màu: {}", ex.getMessage());
+            }
+        }
+
         return soAnhDaLuu;
     }
 
@@ -685,6 +838,14 @@ public class BienTheSanPhamService {
         }
 
         List<BienTheSanPham> ketQua = new ArrayList<>();
+        Map<Long, String> anhTheoMauMap = new HashMap<>();
+
+        // Thu thập trước các ảnh được gán theo màu trong request để các size cùng màu dùng chung
+        for (BienTheHangLoatItemRequest it : request.getDanhSachBienThe()) {
+            if (it.getMaMauSacId() != null && it.getHinhAnhUrl() != null && !it.getHinhAnhUrl().isBlank()) {
+                anhTheoMauMap.putIfAbsent(it.getMaMauSacId(), it.getHinhAnhUrl().trim());
+            }
+        }
 
         for (BienTheHangLoatItemRequest item : request.getDanhSachBienThe()) {
             if (item.getMaMauSacId() == null || item.getMaKichThuocId() == null) {
@@ -700,29 +861,30 @@ public class BienTheSanPhamService {
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc không tồn tại trên hệ thống (ID: " + targetSpId + ")!"));
 
             // Kiểm tra xem cặp (Sản phẩm + Màu + Size) đã có trên hệ thống chưa
-            Optional<BienTheSanPham> btOpt = bienTheRepository.findAll().stream()
-                    .filter(b -> Objects.equals(b.getMaSanPhamId(), targetSpId)
-                            && Objects.equals(b.getMaMauSacId(), item.getMaMauSacId())
-                            && Objects.equals(b.getMaKichThuocId(), item.getMaKichThuocId()))
-                    .findFirst();
+            // Truy vấn đúng 1 tổ hợp thay vì nạp toàn bộ bảng biến thể cho mỗi ô (O(N×M))
+            Optional<BienTheSanPham> btOpt = bienTheRepository
+                    .findAllByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(targetSpId, item.getMaMauSacId(), item.getMaKichThuocId())
+                    .stream().findFirst();
 
             if (btOpt.isPresent()) {
-                // Đã tồn tại -> Cập nhật giá bán, giá gốc và cộng dồn số lượng tồn kho
                 BienTheSanPham btCu = btOpt.get();
-                if (item.getGiaBan() != null && item.getGiaBan().compareTo(BigDecimal.ZERO) >= 0) {
+                // Đã tồn tại -> Cập nhật giá bán, giá vốn và tồn kho cho biến thể này thay vì ném ngoại lệ làm hỏng cả lô
+                if (item.getGiaBan() != null && item.getGiaBan().compareTo(BigDecimal.ZERO) > 0) {
                     btCu.setGiaBan(item.getGiaBan());
                 }
-                if (item.getGiaGoc() != null && item.getGiaGoc().compareTo(BigDecimal.ZERO) >= 0) {
+                if (item.getGiaGoc() != null) {
                     btCu.setGiaGoc(item.getGiaGoc());
                 }
                 if (item.getSoLuong() != null && item.getSoLuong() >= 0) {
-                    btCu.setSoLuong((btCu.getSoLuong() != null ? btCu.getSoLuong() : 0) + item.getSoLuong());
+                    btCu.setSoLuong(item.getSoLuong());
                 }
-                btCu.setKichHoat(item.getKichHoat() != null ? item.getKichHoat() : true);
-                ketQua.add(bienTheRepository.save(btCu));
-            } else {
-                // Tạo mới biến thể
-                String sku = item.getMaSku();
+                BienTheSanPham updated = bienTheRepository.save(btCu);
+                ketQua.add(updated);
+                continue;
+            }
+
+            // Tạo mới biến thể
+            String sku = item.getMaSku();
                 if (sku == null || sku.isBlank()) {
                     sku = sinhMaSkuTuDong(targetSpId, item.getMaMauSacId(), item.getMaKichThuocId());
                 } else {
@@ -758,8 +920,42 @@ public class BienTheSanPhamService {
                         .kichHoat(item.getKichHoat() != null ? item.getKichHoat() : true)
                         .build();
 
-                ketQua.add(bienTheRepository.saveAndFlush(btMoi));
-            }
+                BienTheSanPham saved = bienTheRepository.saveAndFlush(btMoi);
+                String anhUrl = (item.getHinhAnhUrl() != null && !item.getHinhAnhUrl().isBlank())
+                        ? item.getHinhAnhUrl().trim()
+                        : anhTheoMauMap.get(item.getMaMauSacId());
+
+                if (anhUrl == null && (request.getHinhAnhChungUrl() != null && !request.getHinhAnhChungUrl().isBlank())) {
+                    anhUrl = request.getHinhAnhChungUrl().trim();
+                }
+
+                // Nếu vẫn chưa có ảnh, tìm xem các biến thể đã có của màu này trên hệ thống có ảnh chưa (dùng chung ảnh theo màu)
+                if (anhUrl == null) {
+                    List<BienTheSanPham> cungMau = bienTheRepository.findByMaSanPhamIdAndMaMauSacId(targetSpId, item.getMaMauSacId());
+                    for (BienTheSanPham sib : cungMau) {
+                        List<HinhAnh> sibAnh = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(sib.getId());
+                        if (sibAnh != null && !sibAnh.isEmpty()) {
+                            anhUrl = sibAnh.get(0).getDuongDanAnh();
+                            anhTheoMauMap.put(item.getMaMauSacId(), anhUrl);
+                            break;
+                        }
+                    }
+                }
+
+                if (anhUrl != null) {
+                    try {
+                        HinhAnh ha = HinhAnh.builder()
+                                .maSanPhamId(targetSpId)
+                                .maBienTheId(saved.getId())
+                                .duongDanAnh(anhUrl)
+                                .laAnhDaiDien(true)
+                                .thuTu(1)
+                                .build();
+                        hinhAnhRepository.save(ha);
+                    } catch (Exception ignored) {
+                    }
+                }
+                ketQua.add(saved);
         }
 
         return ketQua;

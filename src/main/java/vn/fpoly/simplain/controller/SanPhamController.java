@@ -13,14 +13,24 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import vn.fpoly.simplain.entity.BienTheSanPham;
+import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.entity.HinhAnh;
+import vn.fpoly.simplain.entity.KichThuoc;
+import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.entity.SanPham;
+import vn.fpoly.simplain.repository.BienTheSanPhamRepository;
 import vn.fpoly.simplain.repository.BoSuuTapRepository;
 import vn.fpoly.simplain.repository.ChatLieuRepository;
 import vn.fpoly.simplain.repository.FormDangRepository;
+import vn.fpoly.simplain.repository.HinhAnhRepository;
+import vn.fpoly.simplain.repository.KichThuocRepository;
+import vn.fpoly.simplain.repository.MauSacRepository;
+import vn.fpoly.simplain.service.BienTheSanPhamService;
 import vn.fpoly.simplain.service.DanhMucService;
 import vn.fpoly.simplain.service.SanPhamService;
 
@@ -40,18 +50,33 @@ public class SanPhamController {
     private final BoSuuTapRepository boSuuTapRepository;
     private final ChatLieuRepository chatLieuRepository;
     private final FormDangRepository formDangRepository;
-//
+    private final BienTheSanPhamService bienTheSanPhamService;
+    private final BienTheSanPhamRepository bienTheSanPhamRepository;
+    private final MauSacRepository mauSacRepository;
+    private final KichThuocRepository kichThuocRepository;
+    private final HinhAnhRepository hinhAnhRepository;
+
     @Autowired
     public SanPhamController(SanPhamService sanPhamService,
                              DanhMucService danhMucService,
                              BoSuuTapRepository boSuuTapRepository,
                              ChatLieuRepository chatLieuRepository,
-                             FormDangRepository formDangRepository) {
+                             FormDangRepository formDangRepository,
+                             BienTheSanPhamService bienTheSanPhamService,
+                             BienTheSanPhamRepository bienTheSanPhamRepository,
+                             MauSacRepository mauSacRepository,
+                             KichThuocRepository kichThuocRepository,
+                             HinhAnhRepository hinhAnhRepository) {
         this.sanPhamService = sanPhamService;
         this.danhMucService = danhMucService;
         this.boSuuTapRepository = boSuuTapRepository;
         this.chatLieuRepository = chatLieuRepository;
         this.formDangRepository = formDangRepository;
+        this.bienTheSanPhamService = bienTheSanPhamService;
+        this.bienTheSanPhamRepository = bienTheSanPhamRepository;
+        this.mauSacRepository = mauSacRepository;
+        this.kichThuocRepository = kichThuocRepository;
+        this.hinhAnhRepository = hinhAnhRepository;
     }
 
     @GetMapping({"", "/"})
@@ -68,7 +93,10 @@ public class SanPhamController {
                           @RequestParam(required = false) String tuKhoa,
                           @RequestParam(required = false) Long maDanhMucId,
                           @RequestParam(required = false) Long maBoSuuTapId,
+                          @RequestParam(required = false) Long maChatLieuId,
                           @RequestParam(required = false) String formDang,
+                          @RequestParam(required = false) java.math.BigDecimal giaTu,
+                          @RequestParam(required = false) java.math.BigDecimal giaDen,
                           @RequestParam(required = false) Boolean kichHoat) {
         if (page == null || page < 0) {
             page = 0;
@@ -76,12 +104,27 @@ public class SanPhamController {
         int size = 5;
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<SanPham> sanPhamPage = sanPhamService.layDanhSachPhanTrang(
-                tuKhoa, maDanhMucId, maBoSuuTapId, formDang, kichHoat, pageable);
+                tuKhoa, maDanhMucId, maBoSuuTapId, formDang, null, maChatLieuId, giaTu, giaDen, kichHoat, pageable);
 
         var listDanhMuc = danhMucService.layTatCa();
         var listBoSuuTap = boSuuTapRepository.findAll(Sort.by("id").descending());
         var listChatLieu = chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending());
         var listFormDang = formDangRepository.findByKichHoatTrue(Sort.by("tenFormDang").ascending());
+
+        // Tồn kho, số biến thể, số biến thể sắp hết của cả trang: 1 truy vấn GROUP BY
+        java.util.Map<Long, Object[]> thongKeKho = new java.util.HashMap<>();
+        java.util.List<Long> dsIdTrang = sanPhamPage.getContent().stream().map(SanPham::getId).toList();
+        if (!dsIdTrang.isEmpty()) {
+            for (Object[] dong : bienTheSanPhamRepository.thongKeKhoTheoDanhSachSanPham(dsIdTrang, 10)) {
+                thongKeKho.put(((Number) dong[0]).longValue(), dong);
+            }
+        }
+        for (SanPham sp : sanPhamPage.getContent()) {
+            Object[] dong = thongKeKho.get(sp.getId());
+            sp.setSoBienThe(dong != null ? ((Number) dong[1]).longValue() : 0L);
+            sp.setTongTonKho(dong != null ? ((Number) dong[2]).intValue() : 0);
+            sp.setSoBienTheSapHet(dong != null && dong[3] != null ? ((Number) dong[3]).longValue() : 0L);
+        }
 
         model.addAttribute("listSanPham", sanPhamPage.getContent());
         model.addAttribute("pageData", sanPhamPage);
@@ -89,6 +132,9 @@ public class SanPhamController {
         model.addAttribute("listBoSuuTap", listBoSuuTap);
         model.addAttribute("listChatLieu", listChatLieu);
         model.addAttribute("listFormDang", listFormDang);
+        model.addAttribute("listMauSac", mauSacRepository.findAll(Sort.by("tenMau").ascending()));
+        model.addAttribute("listKichThuoc", kichThuocRepository.findAll(Sort.by("id").ascending()));
+        model.addAttribute("listTatCaSanPham", sanPhamService.layTatCa());
 
         if (!model.containsAttribute("sanPham")) {
             model.addAttribute("sanPham", new SanPham());
@@ -98,13 +144,18 @@ public class SanPhamController {
         model.addAttribute("sanPhamDangBan", sanPhamService.demSanPhamDangBan());
         model.addAttribute("sanPhamNoiBat", sanPhamService.demSanPhamNoiBat());
         model.addAttribute("tongDanhMuc", listDanhMuc.size());
+        model.addAttribute("tongTonKhoToanHeThong", bienTheSanPhamService.tinhTongTonKho());
+        model.addAttribute("tongBienTheSapHetToanHeThong", bienTheSanPhamService.demSkuSapHetHang());
 
         model.addAttribute("page", page);
         model.addAttribute("totalPages", sanPhamPage.getTotalPages());
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("maDanhMucLoc", maDanhMucId);
         model.addAttribute("maBoSuuTapLoc", maBoSuuTapId);
+        model.addAttribute("maChatLieuLoc", maChatLieuId);
         model.addAttribute("formDangLoc", formDang != null ? formDang : "");
+        model.addAttribute("giaTuLoc", giaTu);
+        model.addAttribute("giaDenLoc", giaDen);
         model.addAttribute("kichHoatLoc", kichHoat);
 
         return "admin/san-pham/hien-thi";
@@ -128,7 +179,7 @@ public class SanPhamController {
                       @RequestParam(defaultValue = "0") Integer page) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu sản phẩm chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
-            return hienThi(model, page, null, null, null, null, null);
+            return hienThi(model, page, null, null, null, null, null, null, null, null);
         }
 
         try {
@@ -150,7 +201,7 @@ public class SanPhamController {
             return "redirect:/admin/san-pham/hien-thi";
         } catch (IllegalArgumentException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
-            return hienThi(model, page, null, null, null, null, null);
+            return hienThi(model, page, null, null, null, null, null, null, null, null);
         }
     }
 
@@ -167,10 +218,14 @@ public class SanPhamController {
             HinhAnh anhDaiDien = sanPhamService.layAnhDaiDienSanPham(id);
             List<HinhAnh> dsAnhPhu = sanPhamService.layDanhSachAnhPhuSanPham(id);
 
+            List<BienTheSanPham> dsBienThe = bienTheSanPhamService.layDanhSachTheoSanPhamId(id);
             model.addAttribute("sanPham", sp);
             model.addAttribute("anhDaiDien", anhDaiDien);
             model.addAttribute("danhSachAnhPhu", dsAnhPhu);
             model.addAttribute("danhSachHinhAnh", tatCaAnh);
+            model.addAttribute("listBienThe", dsBienThe);
+            model.addAttribute("listMauSac", mauSacRepository.findByKichHoatTrueOrderByTenMauAsc());
+            model.addAttribute("listKichThuoc", kichThuocRepository.findByKichHoatTrueOrderByThuTuHienThiAsc());
             model.addAttribute("listDanhMuc", danhMucService.layTatCa());
             model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("id").descending()));
             model.addAttribute("listChatLieu", chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending()));
@@ -192,10 +247,7 @@ public class SanPhamController {
                          RedirectAttributes redirectAttributes) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật sản phẩm chưa hợp lệ, vui lòng kiểm tra lại!");
-            model.addAttribute("listDanhMuc", danhMucService.layTatCa());
-            model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("id").descending()));
-            model.addAttribute("listChatLieu", chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending()));
-            model.addAttribute("listFormDang", formDangRepository.findByKichHoatTrue(Sort.by("tenFormDang").ascending()));
+            napDuLieuPhuChoView(model, sanPham.getId());
             return "admin/san-pham/view";
         }
 
@@ -206,11 +258,23 @@ public class SanPhamController {
             return "redirect:/admin/san-pham/hien-thi";
         } catch (IllegalArgumentException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
-            model.addAttribute("listDanhMuc", danhMucService.layTatCa());
-            model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("id").descending()));
-            model.addAttribute("listChatLieu", chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending()));
-            model.addAttribute("listFormDang", formDangRepository.findByKichHoatTrue(Sort.by("tenFormDang").ascending()));
+            napDuLieuPhuChoView(model, sanPham.getId());
             return "admin/san-pham/view";
+        }
+    }
+
+    private void napDuLieuPhuChoView(Model model, Long sanPhamId) {
+        model.addAttribute("listDanhMuc", danhMucService.layTatCa());
+        model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("id").descending()));
+        model.addAttribute("listChatLieu", chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending()));
+        model.addAttribute("listFormDang", formDangRepository.findByKichHoatTrue(Sort.by("tenFormDang").ascending()));
+        if (sanPhamId != null) {
+            model.addAttribute("danhSachHinhAnh", sanPhamService.layDanhSachHinhAnhSanPham(sanPhamId));
+            model.addAttribute("anhDaiDien", sanPhamService.layAnhDaiDienSanPham(sanPhamId));
+            model.addAttribute("danhSachAnhPhu", sanPhamService.layDanhSachAnhPhuSanPham(sanPhamId));
+            model.addAttribute("listBienThe", bienTheSanPhamService.layDanhSachTheoSanPhamId(sanPhamId));
+            model.addAttribute("listMauSac", mauSacRepository.findByKichHoatTrueOrderByTenMauAsc());
+            model.addAttribute("listKichThuoc", kichThuocRepository.findByKichHoatTrueOrderByThuTuHienThiAsc());
         }
     }
 
@@ -599,6 +663,519 @@ public class SanPhamController {
         } catch (Exception e) {
             resp.put("success", false);
             resp.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    // =========================================================================
+    // API GỘP QUẢN LÝ BIẾN THỂ TRỰC TIẾP TRONG SẢN PHẨM & XEM CHI TIẾT TỒN KHO
+    // =========================================================================
+
+    /**
+     * API JSON Lấy chi tiết đầy đủ sản phẩm (bao gồm toàn bộ thuộc tính, album ảnh và danh sách biến thể tồn kho).
+     */
+    @GetMapping("/api/chi-tiet-day-du")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiLayChiTietDayDu(@RequestParam Long sanPhamId) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            SanPham sp = sanPhamService.layTheoId(sanPhamId);
+            List<HinhAnh> dsAnh = sanPhamService.layDanhSachHinhAnhSanPham(sanPhamId);
+            List<BienTheSanPham> dsBienThe = bienTheSanPhamRepository.findByMaSanPhamId(sanPhamId);
+
+            Long ton = bienTheSanPhamRepository.tinhTongTonKhoTheoSanPham(sanPhamId);
+            Long sapHet = bienTheSanPhamRepository.demBienTheSapHetHangTheoSanPham(sanPhamId, 10);
+
+            Map<String, Object> spData = new HashMap<>();
+            spData.put("id", sp.getId());
+            spData.put("maSanPham", sp.getMaSanPham());
+            spData.put("tenSanPham", sp.getTenSanPham());
+            spData.put("slug", sp.getDuongDanSlug());
+            spData.put("giaBan", sp.getGiaCoBan());
+            spData.put("giaGoc", sp.getGiaCoBan());
+            spData.put("kichHoat", sp.getKichHoat());
+            spData.put("anhDaiDienUrl", sp.getAnhDaiDienUrl());
+            spData.put("huongDanChonSize", sp.getHuongDanChonSize());
+            spData.put("moTaChiTiet", sp.getMoTaChiTiet());
+
+            // Thuộc tính danh mục & phân loại
+            DanhMuc dm = null;
+            if (sp.getMaDanhMucId() != null) {
+                try {
+                    dm = danhMucService.layTheoId(sp.getMaDanhMucId());
+                } catch (Exception ignored) {}
+            }
+            String tenDm = dm != null ? dm.getTenDanhMuc() : (sp.getTenDanhMuc() != null ? sp.getTenDanhMuc() : "Chưa phân loại");
+            String tenDmCha = "Danh mục gốc";
+            if (dm != null && dm.getMaDanhMucCha() != null) {
+                try {
+                    DanhMuc dmCha = danhMucService.layTheoId(dm.getMaDanhMucCha());
+                    if (dmCha != null) {
+                        tenDmCha = dmCha.getTenDanhMuc();
+                    }
+                } catch (Exception ignored) {}
+            }
+
+            spData.put("tenDanhMuc", tenDm);
+            spData.put("tenDanhMucCha", tenDmCha);
+            spData.put("tenBoSuuTap", sp.getTenBoSuuTap() != null ? sp.getTenBoSuuTap() : "Không có");
+            spData.put("tenChatLieu", sp.getChatLieu() != null ? sp.getChatLieu() : "Chưa xác định");
+            spData.put("tenFormDang", sp.getFormDang() != null ? sp.getFormDang() : "Tiêu chuẩn");
+
+            spData.put("tongTonKho", ton != null ? ton : 0L);
+            spData.put("soBienThe", dsBienThe.size());
+            spData.put("soBienTheSapHet", sapHet != null ? sapHet : 0L);
+
+            // Dữ liệu biến thể kèm thông tin màu/size
+            Map<Long, MauSac> mapMau = mauSacRepository.findAll().stream()
+                    .collect(java.util.stream.Collectors.toMap(MauSac::getId, m -> m, (a, b) -> a));
+            Map<Long, KichThuoc> mapSize = kichThuocRepository.findAll().stream()
+                    .collect(java.util.stream.Collectors.toMap(KichThuoc::getId, k -> k, (a, b) -> a));
+
+            List<Map<String, Object>> listBtDto = dsBienThe.stream().map(bt -> {
+                Map<String, Object> mapBt = new HashMap<>();
+                mapBt.put("id", bt.getId());
+                mapBt.put("maSku", bt.getMaSku());
+                mapBt.put("maVachBarcode", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "");
+                mapBt.put("soLuongTon", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
+                mapBt.put("giaBan", bt.getGiaBan());
+                mapBt.put("giaGoc", bt.getGiaGoc());
+                mapBt.put("kichHoat", bt.getKichHoat());
+                MauSac ms = mapMau.get(bt.getMaMauSacId());
+                mapBt.put("tenMauSac", ms != null ? ms.getTenMau() : (bt.getTenMauSac() != null ? bt.getTenMauSac() : ""));
+                mapBt.put("maMauHex", ms != null ? ms.getMaMau() : (bt.getMaMauHex() != null ? bt.getMaMauHex() : "#cccccc"));
+                mapBt.put("maMauSacId", bt.getMaMauSacId());
+                KichThuoc kt = mapSize.get(bt.getMaKichThuocId());
+                mapBt.put("tenKichThuoc", kt != null ? kt.getTenKichThuoc() : (bt.getTenKichThuoc() != null ? bt.getTenKichThuoc() : ""));
+                mapBt.put("maKichThuocId", bt.getMaKichThuocId());
+                mapBt.put("sapHetHang", bt.getSoLuong() != null && bt.getSoLuong() <= 10);
+                mapBt.put("anhDaiDienUrl", bt.getAnhDaiDienUrl() != null ? bt.getAnhDaiDienUrl() : sp.getAnhDaiDienUrl());
+                return mapBt;
+            }).toList();
+
+            resp.put("success", true);
+            resp.put("sanPham", spData);
+            resp.put("danhSachHinhAnh", dsAnh);
+            resp.put("danhSachBienThe", listBtDto);
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi lấy thông tin: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Danh mục Màu sắc và Kích thước phục vụ Modal thêm biến thể trực tiếp.
+     */
+    @GetMapping("/api/danh-muc-mau-size")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiLayDanhMucMauSize() {
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("listMauSac", mauSacRepository.findByKichHoatTrueOrderByTenMauAsc());
+        resp.put("listKichThuoc", kichThuocRepository.findByKichHoatTrueOrderByThuTuHienThiAsc());
+        return ResponseEntity.ok(resp);
+    }
+
+    /**
+     * API JSON Thêm trực tiếp 1 biến thể vào sản phẩm ngay trên màn hình sản phẩm.
+     */
+    @PostMapping("/api/them-bien-the-truc-tiep")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiThemBienTheTrucTiep(
+            @RequestParam Long sanPhamId,
+            @RequestParam Long maMauSacId,
+            @RequestParam Long maKichThuocId,
+            @RequestParam java.math.BigDecimal giaBan,
+            @RequestParam(required = false) java.math.BigDecimal giaGoc,
+            @RequestParam Integer soLuongTon,
+            @RequestParam(required = false) String maSku,
+            @RequestParam(required = false) String maVachBarcode) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            // Kiểm tra trùng lặp màu + size
+            boolean daCo = bienTheSanPhamRepository.findByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(
+                    sanPhamId, maMauSacId, maKichThuocId).isPresent();
+            if (daCo) {
+                resp.put("success", false);
+                resp.put("message", "Biến thể với Màu sắc và Kích cỡ này đã tồn tại trong sản phẩm!");
+                return ResponseEntity.badRequest().body(resp);
+            }
+
+            // Sinh mã SKU tự động nếu chưa có
+            String sku = (maSku != null && !maSku.trim().isEmpty())
+                    ? maSku.trim().toUpperCase()
+                    : bienTheSanPhamService.sinhMaSkuTuDong(sanPhamId, maMauSacId, maKichThuocId);
+
+            if (bienTheSanPhamRepository.existsByMaSku(sku)) {
+                sku = sku + "-" + System.currentTimeMillis() % 1000;
+            }
+
+            // Sinh mã Barcode nếu chưa có
+            String barcode = (maVachBarcode != null && !maVachBarcode.trim().isEmpty())
+                    ? maVachBarcode.trim()
+                    : bienTheSanPhamService.sinhMaVachBarcodeTuDong(sku);
+
+            BienTheSanPham bt = BienTheSanPham.builder()
+                    .maSanPhamId(sanPhamId)
+                    .maMauSacId(maMauSacId)
+                    .maKichThuocId(maKichThuocId)
+                    .maSku(sku)
+                    .maVachBarcode(barcode)
+                    .giaBan(giaBan)
+                    .giaGoc(giaGoc != null ? giaGoc : giaBan)
+                    .soLuong(soLuongTon != null ? soLuongTon : 0)
+                    .kichHoat(true)
+                    .build();
+
+            BienTheSanPham saved = bienTheSanPhamRepository.save(bt);
+            resp.put("success", true);
+            resp.put("message", "Thêm biến thể [" + saved.getMaSku() + "] thành công!");
+            resp.put("bienTheId", saved.getId());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi tạo biến thể: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Cập nhật nhanh biến thể trực tiếp (tồn kho, giá bán, mã vạch).
+     */
+    @PostMapping("/api/sua-bien-the-truc-tiep")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiSuaBienTheTrucTiep(
+            @RequestParam Long id,
+            @RequestParam Integer soLuongTon,
+            @RequestParam java.math.BigDecimal giaBan,
+            @RequestParam(required = false) java.math.BigDecimal giaGoc,
+            @RequestParam(required = false) String maVachBarcode) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            BienTheSanPham bt = bienTheSanPhamRepository.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy biến thể #" + id));
+
+            bt.setSoLuong(soLuongTon);
+            bt.setGiaBan(giaBan);
+            if (giaGoc != null) bt.setGiaGoc(giaGoc);
+            if (maVachBarcode != null && !maVachBarcode.trim().isEmpty()) {
+                bt.setMaVachBarcode(maVachBarcode.trim());
+            }
+
+            bienTheSanPhamRepository.save(bt);
+            resp.put("success", true);
+            resp.put("message", "Cập nhật biến thể thành công!");
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi cập nhật: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Bật/Tắt trạng thái biến thể trực tiếp.
+     */
+    @PostMapping("/api/doi-trang-thai-bien-the-truc-tiep")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThaiBienTheTrucTiep(@RequestParam Long id) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            BienTheSanPham bt = bienTheSanPhamService.doiTrangThai(id);
+            resp.put("success", true);
+            resp.put("kichHoat", bt.getKichHoat());
+            resp.put("message", "Đã " + (Boolean.TRUE.equals(bt.getKichHoat()) ? "kích hoạt" : "tạm ngưng") + " biến thể!");
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi đổi trạng thái: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Xóa biến thể trực tiếp.
+     */
+    @PostMapping("/api/xoa-bien-the-truc-tiep")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiXoaBienTheTrucTiep(@RequestParam Long id) {
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("success", false);
+        resp.put("message", "Chức năng xóa biến thể SKU đã bị vô hiệu hóa để bảo đảm toàn vẹn dữ liệu đơn hàng và lịch sử kho. Vui lòng chuyển trạng thái biến thể sang Tạm ngưng bán.");
+        return ResponseEntity.badRequest().body(resp);
+    }
+
+    /**
+     * API JSON Lấy danh sách biến thể theo sản phẩm (phục vụ hiển thị inline và modal quản lý biến thể).
+     */
+    @GetMapping({"/api/bien-the-theo-san-pham", "/api/bien-the"})
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiLayBienTheTheoSanPham(@RequestParam Long sanPhamId) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            SanPham sp = sanPhamService.layTheoId(sanPhamId);
+            List<BienTheSanPham> ds = bienTheSanPhamService.layDanhSachTheoSanPhamId(sanPhamId);
+            List<HinhAnh> dsAnhSp = sanPhamService.layDanhSachHinhAnhSanPham(sanPhamId);
+
+            List<Map<String, Object>> dtos = ds.stream().map(bt -> {
+                Map<String, Object> m = new HashMap<>();
+                m.put("id", bt.getId());
+                m.put("maSku", bt.getMaSku());
+                m.put("maVachBarcode", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "");
+                m.put("tenMauSac", bt.getTenMauSac());
+                m.put("maMauHex", bt.getMaMauHex() != null ? bt.getMaMauHex() : "#cccccc");
+                m.put("maMauSacId", bt.getMaMauSacId());
+                m.put("tenKichThuoc", bt.getTenKichThuoc());
+                m.put("maKichThuocId", bt.getMaKichThuocId());
+                m.put("soLuongTon", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
+                m.put("giaBan", bt.getGiaBan());
+                m.put("giaGoc", bt.getGiaGoc());
+                m.put("kichHoat", bt.getKichHoat());
+                m.put("sapHetHang", bt.getSoLuong() != null && bt.getSoLuong() <= 10);
+                String anhUrl = bt.getAnhDaiDienUrl();
+                if (anhUrl == null || anhUrl.isBlank()) {
+                    anhUrl = sp.getAnhDaiDienUrl();
+                }
+                m.put("anhDaiDienUrl", anhUrl);
+                return m;
+            }).toList();
+
+            resp.put("success", true);
+            resp.put("sanPhamId", sp.getId());
+            resp.put("maSanPham", sp.getMaSanPham());
+            resp.put("tenSanPham", sp.getTenSanPham());
+            resp.put("anhDaiDienUrl", sp.getAnhDaiDienUrl());
+            resp.put("danhSachBienThe", dtos);
+            resp.put("data", dtos);
+            resp.put("albumAnhSanPham", dsAnhSp);
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi tải biến thể: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Gán hoặc đổi ảnh cho biến thể (hỗ trợ chọn từ album ảnh có sẵn, tải file mới, hoặc áp dụng cho cả màu).
+     */
+    @PostMapping("/api/gan-anh-bien-the")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiGanAnhBienThe(
+            @RequestParam Long bienTheId,
+            @RequestParam(required = false) Long hinhAnhId,
+            @RequestParam(value = "fileAnh", required = false) MultipartFile fileAnh,
+            @RequestParam(value = "urlAnh", required = false) String urlAnh,
+            @RequestParam(required = false) Boolean apDungCungMau) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            BienTheSanPham bt = bienTheSanPhamService.layTheoId(bienTheId);
+            if (Boolean.TRUE.equals(apDungCungMau) && bt.getMaSanPhamId() != null && bt.getMaMauSacId() != null) {
+                int count = bienTheSanPhamService.ganAnhTheoMauSac(bt.getMaSanPhamId(), bt.getMaMauSacId(), hinhAnhId, fileAnh, urlAnh);
+                resp.put("success", true);
+                resp.put("message", "Đã áp dụng hình ảnh cho toàn bộ " + count + " biến thể màu [" + bt.getTenMauSac() + "]!");
+            } else {
+                BienTheSanPham updated = bienTheSanPhamService.ganAnhChoBienThe(bienTheId, hinhAnhId, fileAnh, urlAnh);
+                resp.put("success", true);
+                resp.put("message", "Đã cập nhật hình ảnh cho biến thể SKU [" + updated.getMaSku() + "]!");
+                resp.put("anhDaiDienUrl", updated.getAnhDaiDienUrl());
+            }
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi gán ảnh: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Thêm nhanh 1 biến thể SKU đơn lẻ.
+     */
+    @PostMapping("/api/them-bien-the-nhanh")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiThemBienTheNhanh(
+            @RequestParam(required = false) Long maSanPhamId,
+            @RequestParam(required = false) Long sanPhamId,
+            @RequestParam Long maMauSacId,
+            @RequestParam Long maKichThuocId,
+            @RequestParam java.math.BigDecimal giaBan,
+            @RequestParam(required = false) java.math.BigDecimal giaGoc,
+            @RequestParam(required = false, defaultValue = "50") Integer soLuong,
+            @RequestParam(required = false) Integer soLuongTon,
+            @RequestParam(required = false) String maSku,
+            @RequestParam(required = false) String maVachBarcode) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            Long spId = (maSanPhamId != null) ? maSanPhamId : sanPhamId;
+            if (spId == null) {
+                resp.put("success", false);
+                resp.put("message", "Mã sản phẩm không được để trống!");
+                return ResponseEntity.badRequest().body(resp);
+            }
+            Integer sl = (soLuongTon != null) ? soLuongTon : (soLuong != null ? soLuong : 50);
+
+            BienTheSanPham bt = BienTheSanPham.builder()
+                    .maSanPhamId(spId)
+                    .maMauSacId(maMauSacId)
+                    .maKichThuocId(maKichThuocId)
+                    .giaBan(giaBan)
+                    .giaGoc(giaGoc != null ? giaGoc : java.math.BigDecimal.ZERO)
+                    .soLuong(sl)
+                    .maSku(maSku)
+                    .maVachBarcode(maVachBarcode)
+                    .kichHoat(true)
+                    .build();
+            BienTheSanPham saved = bienTheSanPhamService.them(bt, null, null);
+            resp.put("success", true);
+            resp.put("message", "Đã thêm biến thể SKU [" + saved.getMaSku() + "] thành công!");
+            resp.put("bienThe", saved);
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi tạo biến thể: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Thêm nhanh nhiều biến thể SKU cùng 1 lần theo Ma trận (Màu x Size).
+     */
+    @PostMapping(value = "/api/them-hang-loat", consumes = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiThemHangLoat(@RequestBody Map<String, Object> body) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            Long spId = null;
+            if (body.get("sanPhamId") != null) {
+                spId = Long.valueOf(body.get("sanPhamId").toString());
+            } else if (body.get("maSanPhamId") != null) {
+                spId = Long.valueOf(body.get("maSanPhamId").toString());
+            }
+
+            if (spId == null) {
+                resp.put("success", false);
+                resp.put("message", "Vui lòng chọn sản phẩm cần thêm biến thể!");
+                return ResponseEntity.badRequest().body(resp);
+            }
+
+            vn.fpoly.simplain.dto.ThemNhanhBienTheRequest batchReq = new vn.fpoly.simplain.dto.ThemNhanhBienTheRequest();
+            batchReq.setMaSanPhamId(spId);
+            List<vn.fpoly.simplain.dto.BienTheHangLoatItemRequest> items = new ArrayList<>();
+
+            if (body.containsKey("mauSacIds") && body.containsKey("kichThuocIds")) {
+                List<?> maus = (List<?>) body.get("mauSacIds");
+                List<?> sizes = (List<?>) body.get("kichThuocIds");
+                java.math.BigDecimal giaBan = body.get("giaBanChung") != null
+                        ? new java.math.BigDecimal(body.get("giaBanChung").toString())
+                        : (body.get("giaBan") != null ? new java.math.BigDecimal(body.get("giaBan").toString()) : java.math.BigDecimal.ZERO);
+                java.math.BigDecimal giaGoc = body.get("giaGocChung") != null
+                        ? new java.math.BigDecimal(body.get("giaGocChung").toString())
+                        : (body.get("giaGoc") != null ? new java.math.BigDecimal(body.get("giaGoc").toString()) : java.math.BigDecimal.ZERO);
+                Integer soLuong = body.get("soLuongTonChung") != null
+                        ? Integer.valueOf(body.get("soLuongTonChung").toString())
+                        : (body.get("soLuong") != null ? Integer.valueOf(body.get("soLuong").toString()) : 50);
+
+                for (Object m : maus) {
+                    Long mId = Long.valueOf(m.toString());
+                    for (Object s : sizes) {
+                        Long sId = Long.valueOf(s.toString());
+                        vn.fpoly.simplain.dto.BienTheHangLoatItemRequest item = vn.fpoly.simplain.dto.BienTheHangLoatItemRequest.builder()
+                                .maSanPhamId(spId)
+                                .maMauSacId(mId)
+                                .maKichThuocId(sId)
+                                .giaBan(giaBan)
+                                .giaGoc(giaGoc)
+                                .soLuong(soLuong)
+                                .kichHoat(true)
+                                .build();
+                        items.add(item);
+                    }
+                }
+            } else if (body.containsKey("danhSachBienThe")) {
+                com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                mapper.configure(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+                batchReq = mapper.convertValue(body, vn.fpoly.simplain.dto.ThemNhanhBienTheRequest.class);
+                items = batchReq.getDanhSachBienThe();
+            }
+
+            if (items == null || items.isEmpty()) {
+                resp.put("success", false);
+                resp.put("message", "Vui lòng chọn ít nhất 1 màu sắc và 1 kích thước!");
+                return ResponseEntity.badRequest().body(resp);
+            }
+
+            batchReq.setDanhSachBienThe(items);
+            List<BienTheSanPham> ketQua = bienTheSanPhamService.themHangLoat(batchReq);
+            resp.put("success", true);
+            resp.put("soLuong", ketQua.size());
+            resp.put("message", "Đã tạo thành công " + ketQua.size() + " biến thể phân loại cho sản phẩm!");
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi thêm ma trận biến thể: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Tra cứu & Tìm kiếm Biến thể SKU chuyên nghiệp đa tiêu chí.
+     */
+    @GetMapping("/api/tra-cuu-bien-the")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiTraCuuBienThe(
+            @RequestParam(required = false) String tuKhoa,
+            @RequestParam(required = false) Long sanPhamId,
+            @RequestParam(required = false) Long maMauSacId,
+            @RequestParam(required = false) Long maKichThuocId,
+            @RequestParam(required = false) java.math.BigDecimal giaTu,
+            @RequestParam(required = false) java.math.BigDecimal giaDen,
+            @RequestParam(required = false) String tonKhoTrangThai,
+            @RequestParam(required = false) Boolean kichHoat,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(size, 100), Sort.by("id").descending());
+            Page<BienTheSanPham> pageData = bienTheSanPhamService.layDanhSachPhanTrang(
+                    tuKhoa, sanPhamId, maMauSacId, maKichThuocId, giaTu, giaDen, tonKhoTrangThai, kichHoat, pageable);
+
+            List<Map<String, Object>> dtos = new ArrayList<>();
+            for (BienTheSanPham bt : pageData.getContent()) {
+                Map<String, Object> m = new HashMap<>();
+                m.put("id", bt.getId());
+                m.put("maSanPhamId", bt.getMaSanPhamId());
+                m.put("maSanPham", bt.getMaSanPham() != null ? bt.getMaSanPham() : "");
+                m.put("tenSanPham", bt.getTenSanPham() != null ? bt.getTenSanPham() : "Sản phẩm");
+                m.put("maSku", bt.getMaSku() != null ? bt.getMaSku() : "");
+                m.put("maVachBarcode", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "");
+                m.put("tenMauSac", bt.getTenMauSac() != null ? bt.getTenMauSac() : "Màu");
+                m.put("maMauHex", bt.getMaMauHex() != null ? bt.getMaMauHex() : "#cccccc");
+                m.put("maMauSacId", bt.getMaMauSacId());
+                m.put("tenKichThuoc", bt.getTenKichThuoc() != null ? bt.getTenKichThuoc() : "Size");
+                m.put("maKichThuocId", bt.getMaKichThuocId());
+                int tonKho = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+                m.put("soLuongTon", tonKho);
+                m.put("giaBan", bt.getGiaBan() != null ? bt.getGiaBan() : java.math.BigDecimal.ZERO);
+                m.put("giaGoc", bt.getGiaGoc() != null ? bt.getGiaGoc() : java.math.BigDecimal.ZERO);
+                m.put("kichHoat", bt.getKichHoat() != null ? bt.getKichHoat() : true);
+                m.put("anhDaiDienUrl", bt.getAnhDaiDienUrl() != null ? bt.getAnhDaiDienUrl() : "");
+                m.put("sapHetHang", tonKho <= 10 && tonKho > 0);
+                m.put("hetHang", tonKho == 0);
+                dtos.add(m);
+            }
+
+            resp.put("success", true);
+            resp.put("danhSachBienThe", dtos);
+            resp.put("totalElements", pageData.getTotalElements());
+            resp.put("totalPages", pageData.getTotalPages());
+            resp.put("currentPage", pageData.getNumber());
+            resp.put("hasNext", pageData.hasNext());
+            resp.put("hasPrevious", pageData.hasPrevious());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi tra cứu biến thể: " + e.getMessage());
             return ResponseEntity.badRequest().body(resp);
         }
     }

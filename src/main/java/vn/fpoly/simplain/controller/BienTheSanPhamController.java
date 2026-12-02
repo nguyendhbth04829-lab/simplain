@@ -43,70 +43,37 @@ public class BienTheSanPhamController {
     private final SanPhamService sanPhamService;
     private final MauSacService mauSacService;
     private final KichThuocService kichThuocService;
+    private final vn.fpoly.simplain.service.DanhMucService danhMucService;
 
     @Autowired
     public BienTheSanPhamController(BienTheSanPhamService bienTheService,
                                     SanPhamService sanPhamService,
                                     MauSacService mauSacService,
-                                    KichThuocService kichThuocService) {
+                                    KichThuocService kichThuocService,
+                                    vn.fpoly.simplain.service.DanhMucService danhMucService) {
         this.bienTheService = bienTheService;
         this.sanPhamService = sanPhamService;
         this.mauSacService = mauSacService;
         this.kichThuocService = kichThuocService;
+        this.danhMucService = danhMucService;
     }
 
     @GetMapping({"", "/"})
     public String chuyenHuongMacDinh() {
-        return "redirect:/admin/bien-the/hien-thi";
+        return "redirect:/admin/san-pham/hien-thi";
     }
 
     /**
-     * Hiển thị danh sách biến thể SKU có phân trang, tìm kiếm và lọc theo sản phẩm, màu sắc, kích thước, trạng thái.
+     * Tự động điều hướng về Hub Quản lý Sản phẩm & Biến thể SKU hợp nhất (All-in-one).
      */
     @GetMapping("/hien-thi")
-    public String hienThi(Model model,
-                          @RequestParam(defaultValue = "0") Integer page,
-                          @RequestParam(required = false) String tuKhoa,
-                          @RequestParam(required = false) Long maSanPhamId,
-                          @RequestParam(required = false) Long maMauSacId,
-                          @RequestParam(required = false) Long maKichThuocId,
-                          @RequestParam(required = false) Boolean kichHoat) {
-        if (page == null || page < 0) {
-            page = 0;
+    public String hienThi(@RequestParam(required = false) String tuKhoa,
+                          @RequestParam(required = false) Long maSanPhamId) {
+        String url = "/admin/san-pham/hien-thi";
+        if (tuKhoa != null && !tuKhoa.isBlank()) {
+            url += "?tuKhoa=" + java.net.URLEncoder.encode(tuKhoa, java.nio.charset.StandardCharsets.UTF_8);
         }
-        int size = 6;
-        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
-        Page<BienTheSanPham> bienThePage = bienTheService.layDanhSachPhanTrang(
-                tuKhoa, maSanPhamId, maMauSacId, maKichThuocId, kichHoat, pageable);
-
-        model.addAttribute("listBienThe", bienThePage.getContent());
-        model.addAttribute("pageData", bienThePage);
-        model.addAttribute("listSanPham", sanPhamService.layTatCa());
-        model.addAttribute("listMauSac", mauSacService.layTatCa());
-        model.addAttribute("listKichThuoc", kichThuocService.layTatCa());
-
-        if (!model.containsAttribute("bienThe")) {
-            BienTheSanPham formMacDinh = new BienTheSanPham();
-            if (maSanPhamId != null) {
-                formMacDinh.setMaSanPhamId(maSanPhamId);
-            }
-            model.addAttribute("bienThe", formMacDinh);
-        }
-
-        model.addAttribute("tongBienThe", bienTheService.demTongBienThe());
-        model.addAttribute("tongTonKho", bienTheService.tinhTongTonKho());
-        model.addAttribute("soSkuSapHetHang", bienTheService.demSkuSapHetHang());
-        model.addAttribute("tongHinhAnh", bienTheService.demTongHinhAnh());
-
-        model.addAttribute("page", page);
-        model.addAttribute("totalPages", bienThePage.getTotalPages());
-        model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
-        model.addAttribute("maSanPhamLoc", maSanPhamId);
-        model.addAttribute("maMauSacLoc", maMauSacId);
-        model.addAttribute("maKichThuocLoc", maKichThuocId);
-        model.addAttribute("kichHoatLoc", kichHoat);
-
-        return "admin/bien-the/hien-thi";
+        return "redirect:" + url;
     }
 
     /**
@@ -121,8 +88,8 @@ public class BienTheSanPhamController {
                       RedirectAttributes redirectAttributes,
                       @RequestParam(defaultValue = "0") Integer page) {
         if (result.hasErrors()) {
-            model.addAttribute("thongBaoLoi", "Dữ liệu biến thể SKU chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
-            return hienThi(model, page, null, null, null, null, null);
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Dữ liệu biến thể SKU chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
+            return "redirect:/admin/san-pham/hien-thi";
         }
 
         try {
@@ -130,10 +97,10 @@ public class BienTheSanPhamController {
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
                     "Tạo mới biến thể SKU [" + saved.getMaSku() + "] (" + saved.getTenMauSac() + " - " +
                     saved.getMaKichThuoc() + ") kèm " + saved.getDanhSachHinhAnh().size() + " hình ảnh thành công!");
-            return "redirect:/admin/bien-the/hien-thi";
+            return "redirect:/admin/san-pham/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
-            model.addAttribute("thongBaoLoi", e.getMessage());
-            return hienThi(model, page, null, null, null, null, null);
+            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+            return "redirect:/admin/san-pham/hien-thi";
         }
     }
 
@@ -288,6 +255,7 @@ public class BienTheSanPhamController {
         model.addAttribute("listSanPham", sanPhamService.layTatCa());
         model.addAttribute("listMauSac", mauSacService.layTatCa());
         model.addAttribute("listKichThuoc", kichThuocService.layTatCa());
+        model.addAttribute("listDanhMuc", danhMucService.layTatCa());
         if (bienTheId != null) {
             try {
                 BienTheSanPham hienTai = bienTheService.layTheoId(bienTheId);

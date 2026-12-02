@@ -1,0 +1,138 @@
+﻿<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cổng thanh toán MoMo | Simplain</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202f">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #F7F7F5;
+            color: #2A2A27;
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <div class="w-full max-w-lg bg-white rounded border border-neutral-200 overflow-hidden">
+        <!-- Header MoMo -->
+        <div class="p-6 border-b border-neutral-200">
+            <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded flex items-center justify-center text-white text-sm font-bold" style="background-color: #A50064">M</span>
+                <div>
+                    <h1 class="text-xl font-semibold text-neutral-900">Thanh toán qua MoMo</h1>
+                    <p class="text-sm text-neutral-600">Môi trường thử nghiệm, không phát sinh giao dịch thật</p>
+                </div>
+            </div>
+
+            <!-- Số tiền thanh toán -->
+            <div class="mt-6">
+                <div class="text-xs text-neutral-500">Số tiền thanh toán</div>
+                <div class="text-3xl font-semibold text-neutral-900 font-mono tabular-nums mt-1"
+                     th:text="${#numbers.formatDecimal(amount, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                    3.211.141 đ
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Thông tin đơn hàng & Lựa chọn nguồn tiền test -->
+        <div class="p-6 space-y-5 text-sm text-neutral-700">
+
+            <!-- Thông tin đơn hàng -->
+            <div class="bg-neutral-50 rounded p-4 border border-neutral-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-neutral-600">Mã đơn hàng:</span>
+                    <span class="font-semibold text-neutral-900 font-mono text-sm" th:text="${'#' + maDonHang}">#DH123456</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-neutral-600">Mã giao dịch MoMo:</span>
+                    <span class="font-mono text-neutral-700 text-xs" th:text="${orderId}">REQ_123456</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-neutral-600">Đơn vị thụ hưởng:</span>
+                    <span class="font-semibold text-neutral-900">SIMPLAIN (MoMo)</span>
+                </div>
+            </div>
+
+            <!-- Nguồn tiền thanh toán Sandbox -->
+            <div class="space-y-2.5">
+                <div class="text-sm font-semibold text-neutral-900">
+                    Chọn nguồn tiền thanh toán
+                </div>
+
+                <!-- Lựa chọn 1: Ví MoMo -->
+                <label class="flex items-center gap-3 p-3 rounded border border-neutral-900 bg-white cursor-pointer transition">
+                    <input type="radio" name="nguonTien" value="vi_momo" checked class="w-4 h-4 text-neutral-900 focus:ring-neutral-900">
+                    <div class="w-8 h-8 flex items-center justify-center text-neutral-500 flex-shrink-0">
+                        <i class="fa-solid fa-wallet"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-semibold text-neutral-900">Số dư Ví MoMo (SĐT: 0901234567)</div>
+                        <div class="text-xs text-neutral-600">Mã OTP mặc định: <strong class="text-neutral-900 font-mono">123456</strong> &bull; Số dư: 50.000.000 đ</div>
+                    </div>
+                </label>
+
+                <!-- Lựa chọn 2: Thẻ Napas MoMo -->
+                <label class="flex items-center gap-3 p-3 rounded border border-neutral-300 hover:border-neutral-900 bg-white cursor-pointer transition">
+                    <input type="radio" name="nguonTien" value="atm_napas" class="w-4 h-4 text-neutral-900 focus:ring-neutral-900">
+                    <div class="w-8 h-8 flex items-center justify-center text-neutral-500 flex-shrink-0">
+                        <i class="fa-solid fa-credit-card"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-semibold text-neutral-900">Thẻ ATM Napas liên kết MoMo (Test)</div>
+                        <div class="text-xs text-neutral-600 font-mono">9704031101990001 &bull; NGUYEN VAN A &bull; 11/18</div>
+                    </div>
+                </label>
+
+                <!-- Lựa chọn 3: Thẻ Visa Sandbox -->
+                <label class="flex items-center gap-3 p-3 rounded border border-neutral-300 hover:border-neutral-900 bg-white cursor-pointer transition">
+                    <input type="radio" name="nguonTien" value="the_visa" class="w-4 h-4 text-neutral-900 focus:ring-neutral-900">
+                    <div class="w-8 h-8 flex items-center justify-center text-neutral-500 flex-shrink-0">
+                        <i class="fa-brands fa-cc-visa"></i>
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-semibold text-neutral-900">Thẻ Quốc Tế Visa / MasterCard (Test)</div>
+                        <div class="text-xs text-neutral-600 font-mono">4111 1111 1111 1111 &bull; CVV: 123 &bull; 12/28</div>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Các nút hành động -->
+            <div class="pt-2 space-y-2.5">
+                <form th:action="@{/thanh-toan/momo-return}" method="get">
+                    <input type="hidden" name="resultCode" value="0">
+                    <input type="hidden" name="orderId" th:value="${orderId}">
+                    <input type="hidden" name="maDonHang" th:value="${maDonHang}">
+                    <input type="hidden" name="message" value="Successful.">
+                    <button type="submit"
+                            class="w-full h-12 px-4 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm flex items-center justify-center cursor-pointer transition">
+                        <span>Xác nhận thanh toán</span>
+                    </button>
+                </form>
+
+                <a th:href="@{/thanh-toan/momo-return(resultCode='1006', orderId=${orderId}, maDonHang=${maDonHang}, message='Giao dịch bị hủy bởi người dùng.')}"
+                   class="block text-center text-sm text-neutral-600 hover:text-neutral-900 underline py-1 transition">
+                    Hủy giao dịch và quay lại giỏ hàng
+                </a>
+            </div>
+
+            <div class="p-3 bg-neutral-50 rounded border border-neutral-200 text-xs text-neutral-700">
+                Đây là màn hình giả lập dùng để kiểm thử. Chọn nguồn tiền rồi bấm <strong>Xác nhận thanh toán</strong> để hoàn tất đơn hàng.
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>
