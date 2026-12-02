@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -53,7 +53,7 @@
 
                     <!-- Họ và tên -->
                     <div>
-                        <label class="block text-sm font-medium text-neutral-800 mb-1.5">
+                        <label for="hoTen" class="block text-sm font-medium text-neutral-800 mb-1.5">
                             Họ và tên <span class="text-red-600">*</span>
                         </label>
                         <div class="relative">
@@ -66,7 +66,7 @@
                     <!-- Email & Số điện thoại -->
                     <div class="grid grid-cols-1 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-neutral-800 mb-1.5">
+                            <label for="email" class="block text-sm font-medium text-neutral-800 mb-1.5">
                                 Email <span class="text-red-600">*</span>
                             </label>
                             <div class="relative">
@@ -77,7 +77,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-neutral-800 mb-1.5">
+                            <label for="soDienThoai" class="block text-sm font-medium text-neutral-800 mb-1.5">
                                 Số điện thoại <span class="text-red-600">*</span>
                             </label>
                             <div class="relative">
@@ -111,7 +111,7 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-neutral-800 mb-1.5">
+                            <label for="ngaySinh" class="block text-sm font-medium text-neutral-800 mb-1.5">
                                 Ngày sinh
                             </label>
                             <input type="date" th:field="*{ngaySinh}"
@@ -122,13 +122,13 @@
                     <!-- Mật khẩu & Xác nhận mật khẩu -->
                     <div class="grid grid-cols-1 gap-4">
                         <div>
-                            <label class="block text-sm font-medium text-neutral-800 mb-1.5">
+                            <label for="matKhauField" class="block text-sm font-medium text-neutral-800 mb-1.5">
                                 Mật khẩu <span class="text-red-600">*</span>
                             </label>
                             <div class="relative">
                                 <input type="password" id="matKhauField" th:field="*{matKhau}" placeholder="Tối thiểu 6 ký tự"
                                        class="w-full h-11 pl-3 pr-10 rounded border border-neutral-400 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 outline-none text-sm transition placeholder:text-neutral-400">
-                                <button type="button" onclick="doiTrangThaiMatKhau('matKhauField', 'iconMatKhau1')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-700">
+                                <button type="button" onclick="doiTrangThaiMatKhau('matKhauField', 'iconMatKhau1')" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-700">
                                     <i class="fa-regular fa-eye text-xs" id="iconMatKhau1"></i>
                                 </button>
                             </div>
@@ -136,13 +136,13 @@
                         </div>
 
                         <div>
-                            <label class="block text-sm font-medium text-neutral-800 mb-1.5">
+                            <label for="xacNhanMatKhauField" class="block text-sm font-medium text-neutral-800 mb-1.5">
                                 Xác nhận mật khẩu <span class="text-red-600">*</span>
                             </label>
                             <div class="relative">
                                 <input type="password" id="xacNhanMatKhauField" th:field="*{xacNhanMatKhau}" placeholder="Nhập lại mật khẩu"
                                        class="w-full h-11 pl-3 pr-10 rounded border border-neutral-400 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 outline-none text-sm transition placeholder:text-neutral-400">
-                                <button type="button" onclick="doiTrangThaiMatKhau('xacNhanMatKhauField', 'iconMatKhau2')" class="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-700">
+                                <button type="button" onclick="doiTrangThaiMatKhau('xacNhanMatKhauField', 'iconMatKhau2')" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-400 hover:text-neutral-700">
                                     <i class="fa-regular fa-eye text-xs" id="iconMatKhau2"></i>
                                 </button>
                             </div>

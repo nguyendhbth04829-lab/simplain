@@ -15,60 +15,42 @@
 
     <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
 
-    <!-- Main Card Error Container -->
-    <main class="flex-grow flex items-center justify-center p-4 sm:p-6 my-8">
-        <div class="max-w-xl w-full p-4 sm:p-6 text-left space-y-6">
-            
-            <!-- Tiêu đề & Mã lỗi -->
-            <div class="space-y-2">
-                <div class="text-sm text-neutral-600 flex items-center gap-2">
-                    <i th:if="${status == 404}" class="fa-solid fa-compass text-neutral-500"></i>
-                    <i th:if="${status != 404}" class="fa-solid fa-triangle-exclamation text-neutral-500"></i>
-                    <span class="w-2 h-2 rounded-full" th:classappend="${status == 404 ? 'bg-blue-500' : 'bg-amber-500'}"></span>
-                    <span>Mã lỗi HTTP: <strong class="font-mono" th:text="${status != null ? status : '500'}">500</strong></span>
-                </div>
-                <h1 class="font-display text-3xl font-medium text-neutral-900">
-                    <span th:if="${status == 404}">Trang yêu cầu không tồn tại</span>
-                    <span th:if="${status != 404}">Hệ thống đang xử lý yêu cầu</span>
+    <!-- Trang lỗi -->
+    <main class="flex-grow w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-24"
+          th:with="ma=${status != null ? status : 500}, laAdmin=${path != null and #strings.startsWith(path, '/admin')}">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
+            <div class="md:col-span-5">
+                <div class="font-display text-[96px] sm:text-[140px] leading-none text-neutral-200 select-none tabular-nums" aria-hidden="true" th:text="${ma}">404</div>
+            </div>
+            <div class="md:col-span-7 max-w-xl space-y-5">
+                <h1 class="sp-page-title">
+                    <span th:if="${ma == 404}">Không tìm thấy trang này</span>
+                    <span th:if="${ma == 403}">Bạn không có quyền xem trang này</span>
+                    <span th:if="${ma != 404 and ma != 403}">Đã có lỗi khi tải trang</span>
                 </h1>
-                <p class="text-sm text-neutral-600 max-w-md"
-                   th:text="${message != null and !message.empty ? message : 'Yêu cầu của bạn tạm thời gặp sự cố hoặc trang bạn đang tìm kiếm đã được chuyển đổi. Hãy thử quay lại trang trước hoặc vào trang chủ cửa hàng.'}">
-                    Yêu cầu của bạn tạm thời gặp sự cố hoặc trang bạn đang tìm kiếm đã được chuyển đổi.
+                <p class="text-[15px] leading-6 text-neutral-700" th:if="${ma == 404}">
+                    Đường dẫn có thể đã thay đổi hoặc sản phẩm không còn bán. Bạn thử tìm sản phẩm khác hoặc quay về trang chủ.
+                </p>
+                <p class="text-[15px] leading-6 text-neutral-700" th:if="${ma == 403}">
+                    Hãy đăng nhập bằng tài khoản có quyền phù hợp rồi thử lại.
+                </p>
+                <p class="text-[15px] leading-6 text-neutral-700" th:if="${ma != 404 and ma != 403}">
+                    Hệ thống chưa xử lý được yêu cầu này. Bạn tải lại trang sau ít phút; nếu vẫn lỗi, gọi 1900 272 737 để được hỗ trợ.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                    <a th:href="${laAdmin} ? '/admin/dashboard' : '/'"
+                       class="inline-flex items-center justify-center h-12 px-6 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition"
+                       th:text="${laAdmin} ? 'Về trang quản trị' : 'Về trang chủ'">Về trang chủ</a>
+                    <a th:unless="${laAdmin}" href="/cua-hang"
+                       class="inline-flex items-center justify-center h-12 px-6 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 font-semibold text-sm transition">Xem tất cả sản phẩm</a>
+                </div>
+                <p th:if="${path != null}" class="text-xs text-neutral-500 pt-4 break-all">
+                    Mã lỗi <span th:text="${ma}">404</span> tại <span th:text="${path}">/duong-dan</span>
                 </p>
             </div>
-
-            <!-- Chi tiết kỹ thuật (ẩn bớt nếu quá dài) -->
-            <div th:if="${error != null or path != null}" class="p-3 bg-neutral-50 rounded border border-neutral-200 text-left text-xs font-mono text-neutral-700 space-y-1">
-                <div th:if="${path != null}">
-                    <span class="text-neutral-500">Đường dẫn:</span> <span class="font-semibold text-neutral-900" th:text="${path}">/cua-hang</span>
-                </div>
-                <div th:if="${error != null}">
-                    <span class="text-neutral-500">Thông báo:</span> <span class="text-neutral-700" th:text="${error}">Internal Server Error</span>
-                </div>
-            </div>
-
-            <!-- Các nút hành động chính -->
-            <div class="flex flex-col sm:flex-row items-stretch gap-3 pt-2">
-                <a href="/cua-hang"
-                   class="w-full sm:w-auto inline-flex items-center justify-center h-12 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm px-6 rounded transition">
-                    <span>Về cửa hàng</span>
-                </a>
-                <a href="/admin/dashboard"
-                   class="w-full sm:w-auto inline-flex items-center justify-center h-12 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 font-semibold text-sm px-6 rounded transition">
-                    <span>Trang quản trị</span>
-                </a>
-            </div>
-
         </div>
     </main>
 
-    <!-- Footer Navy -->
-    <footer class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-6 text-xs text-center">
-        <div class="max-w-[1280px] mx-auto px-4">
-            <span class="font-bold tracking-[0.16em] text-neutral-900">SIMPLAIN</span>
-            <span class="ml-2">&copy; 2026 Simplain</span>
-        </div>
-    </footer>
-
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 </body>
 </html>

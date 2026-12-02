@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -97,20 +97,7 @@
 
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-12 mt-16 text-sm">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-                <span class="font-display text-xl font-medium text-neutral-900">Simplain</span>
-                <span class="ml-2 text-neutral-500">&copy; 2026 Thời trang nam tối giản.</span>
-            </div>
-            <div class="flex items-center gap-6">
-                <a href="/cua-hang" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Cửa hàng</a>
-                <a href="/bo-suu-tap" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Bộ sưu tập</a>
-                <a href="/blog" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Blog và tin tức</a>
-            </div>
-        </div>
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
     <script src="/js/simplain-toast.js?v=20261202a"></script>

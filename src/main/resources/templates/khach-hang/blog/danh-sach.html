@@ -33,14 +33,14 @@
         <!-- THANH CHUYÊN MỤC TAGS -->
         <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-8 border-b border-neutral-200 scrollbar-none text-sm">
             <a th:href="@{/blog(tuKhoa=${tuKhoa})}"
-               th:classappend="${chuyenMucHienTai == null || chuyenMucHienTai == 'TAT_CA'} ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
+               th:classappend="${chuyenMucHienTai == null || chuyenMucHienTai == 'TAT_CA'} ? 'bg-neutral-900 text-white border border-neutral-900' : 'bg-white text-neutral-700 hover:border-neutral-900 border border-neutral-300'"
                class="px-4 py-2 rounded transition whitespace-nowrap">
                 Tất cả bài viết
             </a>
             <a th:each="cm : ${danhSachChuyenMuc}"
                th:href="@{/blog(chuyenMuc=${cm}, tuKhoa=${tuKhoa})}"
                th:text="${cm}"
-               th:classappend="${chuyenMucHienTai == cm} ? 'bg-blue-600 text-white shadow-sm' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'"
+               th:classappend="${chuyenMucHienTai == cm} ? 'bg-neutral-900 text-white border border-neutral-900' : 'bg-white text-neutral-700 hover:border-neutral-900 border border-neutral-300'"
                class="px-4 py-2 rounded transition whitespace-nowrap">
                 Chuyên mục
             </a>
@@ -67,10 +67,10 @@
                         
                         <!-- Ảnh Thumbnail -->
                         <a th:href="@{'/blog/' + ${blog.duongDanSlug}}" class="block relative aspect-video overflow-hidden bg-neutral-100">
-                            <img loading="lazy" decoding="async" th:src="${blog.anhDaiDienUrl != null && !blog.anhDaiDienUrl.isBlank() ? blog.anhDaiDienUrl : 'https://placehold.co/600x340?text=Simplain+Blog'}"
+                            <img loading="lazy" decoding="async" th:src="${blog.anhDaiDienUrl != null && !blog.anhDaiDienUrl.isBlank() ? blog.anhDaiDienUrl : '/images/tam/bo-suu-tap-2.jpg'}"
                                  th:alt="${blog.tieuDe}"
                                  class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
-                                 onerror="this.onerror=null; this.src='https://placehold.co/600x340?text=Simplain+Blog';">
+                                 onerror="this.onerror=null; this.src='/images/tam/bo-suu-tap-2.jpg';">
                         </a>
 
                         <!-- Nội dung tóm tắt -->
@@ -99,9 +99,6 @@
                                 <a th:href="@{'/blog/' + ${blog.duongDanSlug}}" class="font-semibold text-neutral-900 underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900">
                                     Đọc bài viết
                                 </a>
-                                <span class="text-xs text-neutral-500 truncate">
-                                    /<span th:text="${blog.duongDanSlug}">slug</span>
-                                </span>
                             </div>
                         </div>
 
@@ -229,10 +226,10 @@
                         <a th:each="bm : ${baiVietMoiNhat}"
                            th:href="@{'/blog/' + ${bm.duongDanSlug}}"
                            class="py-3 flex items-start gap-3 group first:pt-0 last:pb-0">
-                            <img loading="lazy" decoding="async" th:src="${bm.anhDaiDienUrl != null && !bm.anhDaiDienUrl.isBlank() ? bm.anhDaiDienUrl : 'https://placehold.co/120x80?text=Blog'}"
-                                 alt="Thumbnail"
+                            <img loading="lazy" decoding="async" th:src="${bm.anhDaiDienUrl != null && !bm.anhDaiDienUrl.isBlank() ? bm.anhDaiDienUrl : '/images/tam/bo-suu-tap-2.jpg'}"
+                                 alt=""
                                  class="w-16 h-12 object-cover bg-neutral-100 flex-shrink-0"
-                                 onerror="this.onerror=null; this.src='https://placehold.co/120x80?text=Blog';">
+                                 onerror="this.onerror=null; this.src='/images/tam/bo-suu-tap-2.jpg';">
                             <div class="space-y-1 min-w-0">
                                 <h4 class="text-sm font-medium text-neutral-900 group-hover:underline underline-offset-4 line-clamp-2 leading-snug"
                                     th:text="${bm.tieuDe}">
@@ -262,20 +259,7 @@
 
     </main>
 
-    <!-- Footer -->
-    <footer class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-12 mt-16 text-sm">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-                <span class="font-display text-xl font-medium text-neutral-900">Simplain</span>
-                <span class="ml-2 text-neutral-500">&copy; 2026 Thời trang nam tối giản.</span>
-            </div>
-            <div class="flex items-center gap-6">
-                <a href="/cua-hang" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Cửa hàng</a>
-                <a href="/bo-suu-tap" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Bộ sưu tập</a>
-                <a href="/blog" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Blog và tin tức</a>
-            </div>
-        </div>
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
     <script src="/js/simplain-toast.js?v=20261202a"></script>

@@ -35,25 +35,25 @@
     </div>
 
     <!-- CỘT PHẢI: BỘ NÚT ĐIỀU HƯỚNG PHÂN TRANG -->
-    <div class="flex items-center gap-1 flex-wrap justify-center">
+    <nav aria-label="Phân trang" class="flex items-center gap-1 flex-wrap justify-center">
 
         <!-- Nút Về Trang Đầu « -->
         <a data-page-btn="0"
            onclick="chuyenTrang(0)"
-           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-300' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
-           class="w-8 h-8 rounded border text-xs font-semibold transition flex items-center justify-center"
+           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-200' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
+           class="w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center"
            title="Về trang đầu tiên">
-            <i class="fa-solid fa-angles-left text-[10px]"></i>
+            <i class="fa-solid fa-angles-left text-[10px]" aria-hidden="true"></i>
             <span class="sr-only">Đầu</span>
         </a>
 
         <!-- Nút Trang Trước ‹ -->
-        <a th:data-page-btn="${cp - 1}"
-           th:onclick="'chuyenTrang(' + ${cp - 1} + ')'"
-           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-300' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
-           class="w-8 h-8 rounded border text-xs font-semibold transition flex items-center justify-center"
+        <a th:data-page-btn="${cp > 0 ? cp - 1 : 0}"
+           th:onclick="'chuyenTrang(' + ${cp > 0 ? cp - 1 : 0} + ')'"
+           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-200' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
+           class="w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center"
            title="Trang trước">
-            <i class="fa-solid fa-chevron-left text-[10px]"></i>
+            <i class="fa-solid fa-chevron-left text-[10px]" aria-hidden="true"></i>
             <span class="sr-only">Trước</span>
         </a>
 
@@ -61,7 +61,7 @@
         <th:block th:if="${startPage > 0}">
             <a data-page-btn="0"
                onclick="chuyenTrang(0)"
-               class="w-8 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold flex items-center justify-center text-xs transition cursor-pointer">
+               class="w-8 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold flex items-center justify-center text-xs cursor-pointer tabular-nums">
                 1
             </a>
             <span th:if="${startPage > 1}" class="px-1 text-neutral-500">...</span>
@@ -72,8 +72,9 @@
             <a th:data-page-btn="${i}"
                th:onclick="'chuyenTrang(' + ${i} + ')'"
                th:text="${i + 1}"
-               th:classappend="${i == cp} ? 'bg-neutral-900 text-white font-semibold border-neutral-900 pointer-events-none' : 'bg-white hover:bg-neutral-50 text-neutral-700 border-neutral-300 cursor-pointer'"
-               class="w-8 h-8 rounded border flex items-center justify-center text-xs transition tabular-nums">
+               th:attr="aria-current=${i == cp ? 'page' : null}"
+               th:classappend="${i == cp} ? 'bg-[#C2410C] text-white font-semibold border-[#C2410C] pointer-events-none' : 'bg-white hover:bg-neutral-50 text-neutral-700 border-neutral-300 cursor-pointer'"
+               class="w-8 h-8 rounded border flex items-center justify-center text-xs tabular-nums">
                 1
             </a>
         </th:block>
@@ -84,7 +85,7 @@
             <a th:data-page-btn="${tp - 1}"
                th:onclick="'chuyenTrang(' + ${tp - 1} + ')'"
                th:text="${tp}"
-               class="w-8 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold flex items-center justify-center text-xs transition cursor-pointer tabular-nums">
+               class="w-8 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold flex items-center justify-center text-xs cursor-pointer tabular-nums">
                 10
             </a>
         </th:block>
@@ -92,23 +93,23 @@
         <!-- Nút Trang Sau › -->
         <a th:data-page-btn="${cp + 1}"
            th:onclick="'chuyenTrang(' + ${cp + 1} + ')'"
-           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-300' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
-           class="w-8 h-8 rounded border text-xs font-semibold transition flex items-center justify-center"
+           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-200' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
+           class="w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center"
            title="Trang sau">
             <span class="sr-only">Sau</span>
-            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
         </a>
 
         <!-- Nút Đến Trang Cuối » -->
-        <a th:data-page-btn="${tp - 1}"
-           th:onclick="'chuyenTrang(' + ${tp - 1} + ')'"
-           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-300' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
-           class="w-8 h-8 rounded border text-xs font-semibold transition flex items-center justify-center"
+        <a th:data-page-btn="${tp > 0 ? tp - 1 : 0}"
+           th:onclick="'chuyenTrang(' + ${tp > 0 ? tp - 1 : 0} + ')'"
+           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-200' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
+           class="w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center"
            title="Đến trang cuối cùng">
             <span class="sr-only">Cuối</span>
-            <i class="fa-solid fa-angles-right text-[10px]"></i>
+            <i class="fa-solid fa-angles-right text-[10px]" aria-hidden="true"></i>
         </a>
-    </div>
+    </nav>
 
     <!-- SCRIPT ĐIỀU HƯỚNG TỰ ĐỘNG GIỮ NGUYÊN BỘ LỌC -->
     <script>

@@ -108,7 +108,7 @@
                     <div class="space-y-6">
                         <div class="flex items-center justify-between pb-4 border-b border-neutral-200">
                             <div>
-                                <h2 class="text-xl font-semibold text-neutral-900">Địa chỉ nhận hàng</h2>
+                                <h2 class="text-lg font-semibold text-neutral-900">Địa chỉ nhận hàng</h2>
                                 <p class="text-sm text-neutral-500">Thông tin để giao hàng cho bạn</p>
                             </div>
 
@@ -247,7 +247,7 @@
                     <!-- KHỐI 2: XÁC NHẬN PHƯƠNG THỨC THANH TOÁN (US18 - DANH SÁCH CỔNG KÍCH HOẠT) -->
                     <div class="space-y-6 pt-10 border-t border-neutral-200">
                         <div class="pb-4 border-b border-neutral-200">
-                            <h2 class="text-xl font-semibold text-neutral-900">Phương thức thanh toán</h2>
+                            <h2 class="text-lg font-semibold text-neutral-900">Phương thức thanh toán</h2>
                             <p class="text-sm text-neutral-500">Chọn một phương thức để thanh toán đơn hàng</p>
                         </div>
 
@@ -271,7 +271,7 @@
                                     <!-- Logo / Icon Cổng thanh toán (Hỗ trợ ảnh upload từ máy hoặc icon) -->
                                     <div class="w-12 h-12 flex items-center justify-center flex-shrink-0 overflow-hidden">
                                         <img loading="lazy" decoding="async" th:if="${pt.bieuTuong != null and (pt.bieuTuong.startsWith('/uploads/') or pt.bieuTuong.startsWith('http') or pt.bieuTuong.contains('.'))}"
-                                             th:src="${pt.bieuTuong}" alt="Logo" class="w-full h-full object-contain">
+                                             th:src="${pt.bieuTuong}" th:alt="${pt.tenPhuongThuc}" class="w-full h-full object-contain">
                                         <i th:unless="${pt.bieuTuong != null and (pt.bieuTuong.startsWith('/uploads/') or pt.bieuTuong.startsWith('http') or pt.bieuTuong.contains('.'))}"
                                            th:class="${pt.bieuTuong != null ? pt.bieuTuong : 'fa-solid fa-money-bill-wave text-emerald-600 text-xl'}"></i>
                                     </div>
@@ -325,13 +325,13 @@
                             <!-- Danh sách mục lẻ -->
                             <div th:each="it : ${gioHang.danhSachItemLe}" class="pt-3 first:pt-0 flex items-center justify-between gap-3 text-xs">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <img loading="lazy" decoding="async" th:src="${it.anhDaiDien}" alt="" class="w-12 aspect-[3/4] object-cover bg-neutral-100 flex-shrink-0">
+                                    <img loading="lazy" decoding="async" th:src="${it.anhDaiDien != null ? it.anhDaiDien : '/images/tam/san-pham.jpg'}" alt="" class="w-12 aspect-[3/4] object-cover bg-white border border-neutral-200 flex-shrink-0">
                                     <div class="min-w-0">
-                                        <div class="font-bold text-neutral-900 truncate" th:text="${it.tenSanPham}">Tên sản phẩm</div>
+                                        <div class="text-sm font-medium text-neutral-900 truncate" th:text="${it.tenSanPham}">Tên sản phẩm</div>
                                         <div class="text-xs text-neutral-500 mt-0.5">
                                             <span th:text="${it.tenMau}">Đen</span> / <span th:text="${it.tenKichThuoc}">L</span>
                                             <span class="mx-1">x</span>
-                                            <span class="font-bold text-neutral-800" th:text="${it.soLuong}">1</span>
+                                            <span class="font-semibold text-neutral-800" th:text="${it.soLuong}">1</span>
                                         </div>
                                     </div>
                                 </div>
@@ -360,11 +360,11 @@
                         <label class="block text-sm font-medium text-neutral-900" for="inputMaVoucher">Mã voucher</label>
                             <div class="flex items-center gap-2">
                                 <div class="relative flex-1">
-                                    <input type="text" th:field="*{maVoucher}" id="inputMaVoucher" placeholder="Nhập mã voucher (VD: COOL20)"
+                                    <input type="text" th:field="*{maVoucher}" id="inputMaVoucher" placeholder="Nhập mã voucher"
                                            oninput="xuLyNhapMaVoucher(this.value)"
                                            class="w-full h-10 pl-3 pr-8 border border-neutral-400 bg-white text-sm outline-none focus:border-neutral-900 uppercase font-mono text-neutral-900">
                                     <button type="button" id="btnXoaNhanhVoucher" onclick="boChonVoucher()" title="Bỏ chọn mã"
-                                            class="absolute right-2 top-1/2 -tranneutral-y-1/2 text-neutral-400 hover:text-rose-500 font-bold hidden transition cursor-pointer p-1">
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-rose-500 font-bold hidden transition cursor-pointer p-1">
                                         <i class="fa-solid fa-circle-xmark text-sm"></i>
                                     </button>
                                 </div>
@@ -416,7 +416,7 @@
                                     Dùng tối đa
                                 </button>
                             </div>
-                            <p th:if="${soDuCoolcash <= 0}" class="text-xs text-neutral-400 italic">
+                            <p th:if="${soDuCoolcash <= 0}" class="text-xs text-neutral-500">
                                 Bạn chưa có điểm thưởng tích lũy. Hãy hoàn thành đơn hàng để được tích điểm lên tới 5%!
                             </p>
                         </div>
@@ -487,19 +487,7 @@
 
     </main>
 
-    <!-- Footer -->
-    <footer class="w-full bg-white border-t border-neutral-200 py-8 text-xs text-neutral-500 mt-16">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="flex items-center gap-2">
-                <span class="font-semibold text-[#161615]">SIMPLAIN</span>
-                <span>&copy; 2026 Simplain Menswear. All rights reserved.</span>
-            </div>
-            <div class="flex items-center gap-6">
-                <span>Hotline: 1900 6868</span>
-                <span>Email: hotro@simplain.vn</span>
-            </div>
-        </div>
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- JavaScript Xử lý Tương tác Checkout Động -->
     <script>

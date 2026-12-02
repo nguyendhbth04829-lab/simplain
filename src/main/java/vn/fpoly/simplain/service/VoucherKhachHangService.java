@@ -266,7 +266,7 @@ public class VoucherKhachHangService {
         BigDecimal donToiThieu = (voucher.getGiaTriDonToiThieu() != null) ? voucher.getGiaTriDonToiThieu() : BigDecimal.ZERO;
         if (tongTienHang.compareTo(donToiThieu) < 0) {
             BigDecimal conThieu = donToiThieu.subtract(tongTienHang);
-            String thongBaoLoi = String.format("Đơn hàng chưa đạt giá trị tối thiểu %,d đ (Hiện tại: %,d đ, bạn cần mua thêm %,d đ để áp dụng mã này)!",
+            String thongBaoLoi = String.format(java.util.Locale.forLanguageTag("vi-VN"), "Đơn hàng chưa đạt giá trị tối thiểu %,d đ (Hiện tại: %,d đ, bạn cần mua thêm %,d đ để áp dụng mã này)!",
                     donToiThieu.longValue(), tongTienHang.longValue(), conThieu.longValue());
 
             return ValidateVoucherResultDto.builder()
@@ -306,7 +306,7 @@ public class VoucherKhachHangService {
         }
 
         BigDecimal tongThanhToanSauGiam = tongTienHang.subtract(tienGiam).max(BigDecimal.ZERO);
-        String thongBaoThanhCong = String.format("Áp dụng thành công mã giảm giá '%s'! Bạn được giảm %,d đ.",
+        String thongBaoThanhCong = String.format(java.util.Locale.forLanguageTag("vi-VN"), "Áp dụng thành công mã giảm giá '%s'! Bạn được giảm %,d đ.",
                 voucher.getMaCode(), tienGiam.longValue());
 
         return ValidateVoucherResultDto.builder()
@@ -535,14 +535,14 @@ public class VoucherKhachHangService {
         if ("PERCENT".equalsIgnoreCase(m.getLoaiGiamGia())) {
             sb.append("Giảm ").append(m.getGiaTriGiam().stripTrailingZeros().toPlainString()).append("%");
             if (m.getGiamToiDa() != null && m.getGiamToiDa().compareTo(BigDecimal.ZERO) > 0) {
-                sb.append(String.format(" (tối đa %,d đ)", m.getGiamToiDa().longValue()));
+                sb.append(String.format(java.util.Locale.forLanguageTag("vi-VN"), " (tối đa %,d đ)", m.getGiamToiDa().longValue()));
             }
         } else {
-            sb.append(String.format("Giảm trực tiếp %,d đ", m.getGiaTriGiam().longValue()));
+            sb.append(String.format(java.util.Locale.forLanguageTag("vi-VN"), "Giảm trực tiếp %,d đ", m.getGiaTriGiam().longValue()));
         }
 
         if (m.getGiaTriDonToiThieu() != null && m.getGiaTriDonToiThieu().compareTo(BigDecimal.ZERO) > 0) {
-            sb.append(String.format(" cho đơn từ %,d đ", m.getGiaTriDonToiThieu().longValue()));
+            sb.append(String.format(java.util.Locale.forLanguageTag("vi-VN"), " cho đơn từ %,d đ", m.getGiaTriDonToiThieu().longValue()));
         } else {
             sb.append(" cho mọi đơn hàng");
         }
@@ -585,7 +585,7 @@ public class VoucherKhachHangService {
         if (tienGiam.compareTo(phi) > 0) tienGiam = phi;
         kq.setTienGiam(tienGiam);
         kq.setTongThanhToanMoi(null);
-        kq.setThongBao(String.format("Áp dụng thành công mã '%s'! Giảm %,d đ phí vận chuyển.", kq.getMaCode(), tienGiam.longValue()));
+        kq.setThongBao(String.format(java.util.Locale.forLanguageTag("vi-VN"), "Áp dụng thành công mã '%s'! Giảm %,d đ phí vận chuyển.", kq.getMaCode(), tienGiam.longValue()));
         return kq;
     }
 }

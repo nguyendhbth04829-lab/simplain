@@ -55,7 +55,7 @@ public class VoucherKhachHangDto {
             if (val >= 1000 && val % 1000 == 0) {
                 return (val / 1000) + "k";
             }
-            return String.format("%,d đ", val);
+            return String.format(java.util.Locale.forLanguageTag("vi-VN"), "%,d đ", val);
         }
     }
 
@@ -67,6 +67,6 @@ public class VoucherKhachHangDto {
         if (val >= 1000 && val % 1000 == 0) {
             return "Tối đa " + (val / 1000) + "k";
         }
-        return String.format("Tối đa %,d đ", val);
+        return String.format(java.util.Locale.forLanguageTag("vi-VN"), "Tối đa %,d đ", val);
     }
 }

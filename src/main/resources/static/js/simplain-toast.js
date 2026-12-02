@@ -29,22 +29,20 @@
             @media (max-width: 640px) {
                 #simplainToastContainer { top: 0.75rem; right: 0.75rem; left: 0.75rem; width: auto; max-width: none; }
             }
-            /* Thông báo gọn: nền sáng trong mờ nhẹ theo loại, không icon, chữ đậm màu để dễ đọc */
+            /* Thông báo gọn theo Editorial Utility: sắc nét, không blur trang trí */
             .simplain-toast-item {
                 pointer-events: auto;
                 position: relative;
                 display: flex;
                 align-items: flex-start;
                 gap: 0.5rem;
-                padding: 0.5rem 0.5rem 0.5625rem 0.75rem;
-                border-radius: 6px;
+                padding: 0.625rem 0.625rem 0.6875rem 0.875rem;
+                border-radius: 0;
                 border: 1px solid transparent;
-                font-size: 12.5px;
+                font-size: 13px;
                 line-height: 1.45;
                 font-weight: 500;
-                box-shadow: 0 4px 14px rgba(22, 22, 21, 0.08);
-                backdrop-filter: blur(6px);
-                -webkit-backdrop-filter: blur(6px);
+                box-shadow: 0 2px 10px rgba(22, 22, 21, 0.08);
                 overflow: hidden;
                 max-width: 100%;
                 opacity: 0;
@@ -55,23 +53,23 @@
             .simplain-toast-item.hide { opacity: 0; transform: translateX(1rem); }
             .simplain-toast-msg { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
             .simplain-toast-close {
-                flex-shrink: 0; width: 18px; height: 18px; margin-top: 1px;
+                flex-shrink: 0; width: 20px; height: 20px; margin-top: 1px;
                 display: inline-flex; align-items: center; justify-content: center;
-                border: 0; background: transparent; border-radius: 4px; cursor: pointer;
-                color: inherit; opacity: 0.55; font-size: 11px;
+                border: 0; background: transparent; border-radius: 0; cursor: pointer;
+                color: inherit; opacity: 0.65; font-size: 12px;
             }
             .simplain-toast-close:hover { opacity: 1; background: rgba(22, 22, 21, 0.06); }
             .simplain-toast-progress {
                 position: absolute; bottom: 0; left: 0; height: 2px; width: 100%;
-                opacity: 0.5; transform-origin: left; transition: width linear;
+                opacity: 0.55; transform-origin: left; transition: width linear;
             }
-            .simplain-toast-success { background: rgba(236, 253, 243, 0.92); border-color: #A7F3D0; color: #065F46; }
-            .simplain-toast-success .simplain-toast-progress { background: #10B981; }
-            .simplain-toast-error   { background: rgba(254, 242, 242, 0.94); border-color: #FECACA; color: #991B1B; }
-            .simplain-toast-error .simplain-toast-progress { background: #EF4444; }
-            .simplain-toast-warning { background: rgba(255, 251, 235, 0.94); border-color: #FDE68A; color: #92400E; }
-            .simplain-toast-warning .simplain-toast-progress { background: #F59E0B; }
-            .simplain-toast-info    { background: rgba(255, 255, 255, 0.94); border-color: #E2E2DE; color: #3D3D39; }
+            .simplain-toast-success { background: #F4FAF6; border-color: #B6DEC4; color: #166534; }
+            .simplain-toast-success .simplain-toast-progress { background: #2F4A3A; }
+            .simplain-toast-error   { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+            .simplain-toast-error .simplain-toast-progress { background: #B91C1C; }
+            .simplain-toast-warning { background: #FFFBEB; border-color: #FDE68A; color: #92400E; }
+            .simplain-toast-warning .simplain-toast-progress { background: #B45309; }
+            .simplain-toast-info    { background: #FFFFFF; border-color: #E2E2DE; color: #3D3D39; }
             .simplain-toast-info .simplain-toast-progress { background: #8A8A84; }
         `;
         document.head.appendChild(style);

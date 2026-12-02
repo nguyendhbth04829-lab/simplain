@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -88,12 +88,12 @@
         <div class="mb-8 pb-6 border-b border-neutral-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
             <div class="flex items-center gap-4 sm:gap-6">
                 <div class="relative">
-                    <div class="w-20 h-20 sm:w-24 sm:h-24 border border-neutral-200 overflow-hidden bg-neutral-100 flex items-center justify-center">
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-neutral-200 overflow-hidden bg-neutral-100 flex items-center justify-center">
                         <img loading="lazy" decoding="async" th:if="${thongTin.anhDaiDien != null and !thongTin.anhDaiDien.empty}"
                              th:src="${thongTin.anhDaiDien}" alt="Avatar" class="w-full h-full object-cover">
-                        <img loading="lazy" decoding="async" th:unless="${thongTin.anhDaiDien != null and !thongTin.anhDaiDien.empty}"
-                             src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&h=200&q=80" 
-                             alt="Ảnh đại diện mặc định" class="w-full h-full object-cover">
+                        <span th:unless="${thongTin.anhDaiDien != null and !thongTin.anhDaiDien.empty}" aria-hidden="true"
+                              class="font-display text-3xl sm:text-4xl text-neutral-700"
+                              th:text="${thongTin.hoTen != null and !thongTin.hoTen.isEmpty() ? thongTin.hoTen.substring(0,1).toUpperCase() : 'K'}">K</span>
                     </div>
                 </div>
 
@@ -107,7 +107,7 @@
                             <span th:text="${hoiVien != null ? #numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'POINT', 0, 'COMMA') + ' điểm' : '0 điểm'}">0 điểm</span>
                         </a>
                     </div>
-                    <h1 class="font-display text-3xl font-medium text-neutral-900" th:text="${thongTin.hoTen}">Họ và Tên</h1>
+                    <h1 class="font-display text-3xl sm:text-4xl font-medium text-neutral-900" th:text="${thongTin.hoTen}">Họ và Tên</h1>
                     <p class="text-sm text-neutral-700 mt-1 flex items-center gap-2 flex-wrap">
                         <span th:text="${thongTin.email}">email@simplain.com</span>
                         <span>&bull;</span>
@@ -116,11 +116,11 @@
                 </div>
             </div>
 
-            <div class="flex flex-wrap gap-3 w-full sm:w-auto">
-                <a href="/cua-hang" class="flex-1 sm:flex-none text-center bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold h-12 px-6 flex items-center justify-center transition">
-                    Xem sản phẩm
+            <div class="flex items-center gap-6 w-full sm:w-auto">
+                <a href="/cua-hang" class="flex-1 sm:flex-none text-center border border-neutral-900 hover:bg-neutral-100 text-neutral-900 text-sm font-semibold h-11 px-6 flex items-center justify-center transition">
+                    Tiếp tục mua sắm
                 </a>
-                <a href="/khach-hang/dang-xuat" class="flex-1 sm:flex-none text-center border border-neutral-900 hover:bg-neutral-100 text-neutral-900 text-sm font-semibold h-12 px-6 flex items-center justify-center transition">
+                <a href="/khach-hang/dang-xuat" class="text-sm text-neutral-700 hover:text-neutral-900 underline underline-offset-4 shrink-0">
                     Đăng xuất
                 </a>
             </div>
@@ -130,7 +130,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
             <!-- Cột trái: Thẻ Tóm tắt Hồ sơ cá nhân (4 cols) -->
-            <div class="lg:col-span-4 space-y-6">
+            <div class="lg:col-span-4 space-y-6 order-2 lg:order-none">
                 
                 <!-- Profile Summary Card -->
                 <div class="bg-white p-6 border border-neutral-200">
@@ -166,7 +166,7 @@
                         </div>
                         <div class="py-2.5 flex justify-between items-center">
                             <span class="text-neutral-500">Ngày sinh:</span>
-                            <span class="font-medium text-neutral-900" th:text="${thongTin.ngaySinh != null ? thongTin.ngaySinh : 'Chưa cập nhật'}">01/01/2000</span>
+                            <span class="font-medium text-neutral-900" th:text="${thongTin.ngaySinh != null ? #temporals.format(thongTin.ngaySinh, 'dd/MM/yyyy') : 'Chưa cập nhật'}">01/01/2000</span>
                         </div>
                         <div class="py-2.5 flex justify-between items-center">
                             <span class="text-neutral-500">Ngày tạo tài khoản:</span>
@@ -183,32 +183,32 @@
 
                     <!-- Quick Switch Tabs Buttons -->
                     <div class="mt-6 pt-4 border-t border-neutral-200 space-y-1">
-                        <button type="button" onclick="chonTab('tab-thong-tin')" id="side-btn-thong-tin" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-between bg-blue-50 text-blue-700 border border-blue-200">
+                        <button type="button" onclick="chonTab('tab-thong-tin')" id="side-btn-thong-tin" class="w-full text-left px-3 h-10 text-sm font-semibold transition flex items-center justify-between bg-[#F2F5F3] text-neutral-900 shadow-[inset_2px_0_0_#2F4A3A]">
                             <span>Cập nhật thông tin</span>
                         </button>
-                        <button type="button" onclick="chonTab('tab-mat-khau')" id="side-btn-mat-khau" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition flex items-center justify-between">
+                        <button type="button" onclick="chonTab('tab-mat-khau')" id="side-btn-mat-khau" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
                             <span>Đổi mật khẩu</span>
                         </button>
-                        <button type="button" onclick="chonTab('tab-dia-chi')" id="side-btn-dia-chi" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition flex items-center justify-between">
+                        <button type="button" onclick="chonTab('tab-dia-chi')" id="side-btn-dia-chi" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
                             <span>Sổ địa chỉ</span>
-                            <span class="h-[22px] px-2 text-xs font-semibold rounded bg-[#E8EEFC] text-[#1D4ED8] font-mono inline-flex items-center" th:text="${danhSachDiaChi != null ? #lists.size(danhSachDiaChi) : 0}">0</span>
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums inline-flex items-center" th:text="${danhSachDiaChi != null ? #lists.size(danhSachDiaChi) : 0}">0</span>
                         </button>
-                        <a href="/khach-hang/don-hang" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-neutral-100 transition flex items-center justify-between">
+                        <a href="/khach-hang/don-hang" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
                             <span>Đơn hàng của tôi</span>
                         </a>
-                        <a href="/khach-hang/doi-tra" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-neutral-100 transition flex items-center justify-between">
+                        <a href="/khach-hang/doi-tra" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
                             <span>Yêu cầu đổi trả</span>
                         </a>
-                        <a href="/khach-hang/yeu-thich" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-neutral-100 transition flex items-center justify-between">
+                        <a href="/khach-hang/yeu-thich" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
                             <span>Sản phẩm yêu thích</span>
-                            <span class="h-[22px] px-2 text-xs font-semibold rounded bg-red-50 text-red-700 font-mono inline-flex items-center" th:text="${soLuongYeuThich != null ? soLuongYeuThich : 0}">0</span>
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums inline-flex items-center" th:text="${soLuongYeuThich != null ? soLuongYeuThich : 0}">0</span>
                         </a>
-                        <a href="/khach-hang/hoi-vien" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-neutral-100 transition flex items-center justify-between">
+                        <a href="/khach-hang/hoi-vien" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
                             <span>Hội viên và điểm tích lũy</span>
-                            <span class="h-[22px] px-2 text-xs font-semibold rounded bg-amber-50 text-amber-800 font-mono inline-flex items-center"
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums inline-flex items-center"
                                   th:text="${hoiVien != null ? #numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'POINT', 0, 'COMMA') + ' điểm' : '0 điểm'}">0 điểm</span>
                         </a>
-                        <a href="/khach-hang/voucher" class="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-neutral-100 transition flex items-center justify-between">
+                        <a href="/khach-hang/voucher" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
                             <span>Mã giảm giá và ví voucher</span>
                         </a>
                     </div>
@@ -236,29 +236,29 @@
             </div>
 
             <!-- Cột phải: Form Cập nhật & Form Đổi mật khẩu (8 cols) -->
-            <div class="lg:col-span-8">
+            <div class="lg:col-span-8 order-1 lg:order-none">
                 
                 <div class="bg-white border border-neutral-200 overflow-hidden">
                     
                     <!-- Tabs Navigation Bar -->
-                    <div class="flex flex-wrap border-b border-neutral-200 bg-neutral-50 px-4 sm:px-6">
+                    <div class="flex overflow-x-auto no-scrollbar whitespace-nowrap border-b border-neutral-200 bg-neutral-50 px-2 sm:px-6">
                         <button type="button" onclick="chonTab('tab-thong-tin')" id="tab-nav-thong-tin" 
-                                class="tab-btn active py-4 px-4 text-sm font-semibold transition flex items-center">
+                                class="tab-btn active py-4 px-4 shrink-0 text-sm font-semibold transition flex items-center">
                             Thông tin cá nhân
                         </button>
                         <button type="button" onclick="chonTab('tab-mat-khau')" id="tab-nav-mat-khau" 
-                                class="tab-btn py-4 px-4 text-sm font-semibold transition flex items-center">
+                                class="tab-btn py-4 px-4 shrink-0 text-sm font-semibold transition flex items-center">
                             Đổi mật khẩu
                         </button>
                         <button type="button" onclick="chonTab('tab-dia-chi')" id="tab-nav-dia-chi" 
-                                class="tab-btn py-4 px-4 text-sm font-semibold transition flex items-center">
+                                class="tab-btn py-4 px-4 shrink-0 text-sm font-semibold transition flex items-center">
                             Sổ địa chỉ
-                            <span class="h-[22px] px-2 text-xs font-semibold rounded bg-[#E8EEFC] text-[#1D4ED8] ml-1.5 inline-flex items-center" th:text="${danhSachDiaChi != null ? #lists.size(danhSachDiaChi) : 0}">0</span>
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums ml-1.5 inline-flex items-center" th:text="${danhSachDiaChi != null ? #lists.size(danhSachDiaChi) : 0}">0</span>
                         </button>
                         <a href="/khach-hang/hoi-vien" 
-                           class="py-4 px-4 text-sm font-semibold transition flex items-center text-neutral-700 hover:text-neutral-900">
+                           class="py-4 px-4 shrink-0 text-sm font-semibold transition flex items-center text-neutral-700 hover:text-neutral-900">
                             Hội viên và điểm tích lũy
-                            <span class="h-[22px] px-2 text-xs font-semibold rounded bg-amber-50 text-amber-800 ml-1.5 font-mono inline-flex items-center"
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums ml-1.5 font-mono inline-flex items-center"
                                   th:text="${hoiVien != null ? #numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'POINT', 0, 'COMMA') + ' điểm' : '0 điểm'}">0 điểm</span>
                         </a>
                     </div>
@@ -278,9 +278,9 @@
                                 
                                 <!-- Ảnh đại diện Upload Section -->
                                 <div class="bg-neutral-50 p-4 border border-neutral-200 flex flex-col sm:flex-row items-center gap-4">
-                                    <div class="w-16 h-16 border border-neutral-200 overflow-hidden bg-neutral-200 flex-shrink-0">
+                                    <div class="w-16 h-16 rounded-full border border-neutral-200 overflow-hidden bg-neutral-100 flex-shrink-0">
                                         <img loading="lazy" decoding="async" id="previewAvatar" 
-                                             th:src="${thongTin.anhDaiDien != null and !thongTin.anhDaiDien.empty ? thongTin.anhDaiDien : 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=200&h=200&q=80'}" 
+                                             th:src="${thongTin.anhDaiDien != null and !thongTin.anhDaiDien.empty ? thongTin.anhDaiDien : '/images/tam/avatar.svg'}" 
                                              alt="Ảnh đại diện xem trước" class="w-full h-full object-cover">
                                     </div>
                                     <div class="flex-grow text-center sm:text-left">
@@ -461,7 +461,7 @@
                                 <div>
                                     <h3 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
                                         <span>Sổ địa chỉ nhận hàng của bạn</span>
-                                        <span class="h-[22px] px-2 text-xs font-semibold rounded bg-[#E8EEFC] text-[#1D4ED8] font-mono inline-flex items-center"
+                                        <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums inline-flex items-center"
                                               th:text="${danhSachDiaChi != null ? #lists.size(danhSachDiaChi) + ' địa chỉ' : '0 địa chỉ'}">0 địa chỉ</span>
                                     </h3>
                                     <p class="text-sm text-neutral-500 mt-1">Quản lý các địa chỉ giao nhận, phân cấp Tỉnh/Huyện/Xã và thiết lập địa chỉ mặc định khi mua sắm.</p>
@@ -782,10 +782,7 @@
         </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-400">
-        &copy; 2026 SIMPLAIN STORE. Nền tảng thời trang nam tối giản & thông minh.
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- JavaScript xử lý tương tác Tabs & Preview Avatar & Sổ địa chỉ -->
     <script th:inline="javascript">
@@ -832,7 +829,7 @@
 
             [sideBtnThongTin, sideBtnMatKhau, sideBtnDiaChi].forEach(btn => {
                 if (btn) {
-                    btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 transition flex items-center justify-between";
+                    btn.className = "w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between";
                 }
             });
 
@@ -848,19 +845,19 @@
                 const navBtn = document.getElementById('tab-nav-thong-tin');
                 if (navBtn) navBtn.classList.add('active');
                 if (sideBtnThongTin) {
-                    sideBtnThongTin.className = "w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-between bg-blue-50 text-blue-700 border border-blue-200";
+                    sideBtnThongTin.className = "w-full text-left px-3 h-10 text-sm font-semibold transition flex items-center justify-between bg-[#F2F5F3] text-neutral-900 shadow-[inset_2px_0_0_#2F4A3A]";
                 }
             } else if (tabId === 'tab-mat-khau') {
                 const navBtn = document.getElementById('tab-nav-mat-khau');
                 if (navBtn) navBtn.classList.add('active');
                 if (sideBtnMatKhau) {
-                    sideBtnMatKhau.className = "w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-between bg-blue-50 text-blue-700 border border-blue-200";
+                    sideBtnMatKhau.className = "w-full text-left px-3 h-10 text-sm font-semibold transition flex items-center justify-between bg-[#F2F5F3] text-neutral-900 shadow-[inset_2px_0_0_#2F4A3A]";
                 }
             } else if (tabId === 'tab-dia-chi') {
                 const navBtn = document.getElementById('tab-nav-dia-chi');
                 if (navBtn) navBtn.classList.add('active');
                 if (sideBtnDiaChi) {
-                    sideBtnDiaChi.className = "w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-between bg-blue-50 text-blue-700 border border-blue-200";
+                    sideBtnDiaChi.className = "w-full text-left px-3 h-10 text-sm font-semibold transition flex items-center justify-between bg-[#F2F5F3] text-neutral-900 shadow-[inset_2px_0_0_#2F4A3A]";
                 }
             }
         }

@@ -24,7 +24,7 @@
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-neutral-200">
             <div>
                 <h1 class="font-display text-3xl font-medium text-neutral-900">Chi tiết đơn hàng</h1>
-                <p class="text-sm text-neutral-700 mt-2">Mã đơn <span class="font-mono font-semibold text-neutral-900" th:text="${'#' + donHangDto.donHang.maDonHang}">#DH123456</span></p>
+                <p class="text-sm text-neutral-700 mt-2" th:if="${donHangDto.donHang.ngayTao != null}" th:text="${'Đặt lúc ' + #temporals.format(donHangDto.donHang.ngayTao, 'dd/MM/yyyy HH:mm')}">Đặt lúc 02/12/2026 14:17</p>
             </div>
 
             <a href="/khach-hang/don-hang" class="h-10 px-4 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 text-sm font-medium flex items-center transition">
@@ -139,13 +139,13 @@
                     <!-- Progress Line Background -->
                     <div class="absolute left-10 right-10 top-5 h-1 bg-neutral-200 -z-0"></div>
                     <!-- Progress Line Filled Active -->
-                    <div class="absolute left-10 top-5 h-1 bg-emerald-600 transition-all duration-500 -z-0"
+                    <div class="absolute left-10 top-5 h-1 bg-[#2F4A3A] transition-all duration-500 -z-0"
                          th:style="${'width: ' + ((donHangDto.stepperIndex - 1) * 33.33) + '%'}"></div>
 
                     <!-- Step 1: Đặt hàng -->
                     <div class="flex flex-col items-center relative z-10">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition"
-                             th:classappend="${donHangDto.stepperIndex >= 1 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'}">
+                             th:classappend="${donHangDto.stepperIndex >= 1 ? 'bg-[#2F4A3A] text-white' : 'bg-neutral-100 text-neutral-500'}">
                             <i class="fa-solid fa-file-invoice"></i>
                         </div>
                         <span class="text-sm font-semibold mt-2 text-neutral-900 text-center">Đặt hàng</span>
@@ -156,7 +156,7 @@
                     <!-- Step 2: Chuẩn bị hàng -->
                     <div class="flex flex-col items-center relative z-10">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition"
-                             th:classappend="${donHangDto.stepperIndex >= 2 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'}">
+                             th:classappend="${donHangDto.stepperIndex >= 2 ? 'bg-[#2F4A3A] text-white' : 'bg-neutral-100 text-neutral-500'}">
                             <i class="fa-solid fa-box-open"></i>
                         </div>
                         <span class="text-sm font-semibold mt-2 text-center"
@@ -167,7 +167,7 @@
                     <!-- Step 3: Đang giao -->
                     <div class="flex flex-col items-center relative z-10">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition"
-                             th:classappend="${donHangDto.stepperIndex >= 3 ? (donHangDto.donHang.trangThaiDonHang != null and donHangDto.donHang.trangThaiDonHang.maTrangThai == 'THAT_LAC_MOT_PHAN' ? 'bg-amber-600 text-white' : 'bg-emerald-600 text-white') : 'bg-slate-200 text-slate-500'}">
+                             th:classappend="${donHangDto.stepperIndex >= 3 ? (donHangDto.donHang.trangThaiDonHang != null and donHangDto.donHang.trangThaiDonHang.maTrangThai == 'THAT_LAC_MOT_PHAN' ? 'bg-amber-600 text-white' : 'bg-[#2F4A3A] text-white') : 'bg-neutral-100 text-neutral-500'}">
                             <i th:class="${donHangDto.donHang.trangThaiDonHang != null and donHangDto.donHang.trangThaiDonHang.maTrangThai == 'THAT_LAC_MOT_PHAN' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-truck-fast'}"></i>
                         </div>
                         <span class="text-sm font-semibold mt-2 text-center"
@@ -180,11 +180,11 @@
                     <!-- Step 4: Hoàn thành -->
                     <div class="flex flex-col items-center relative z-10">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center font-semibold text-sm transition"
-                             th:classappend="${donHangDto.stepperIndex >= 4 ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'}">
+                             th:classappend="${donHangDto.stepperIndex >= 4 ? 'bg-[#2F4A3A] text-white' : 'bg-neutral-100 text-neutral-500'}">
                             <i class="fa-solid fa-circle-check"></i>
                         </div>
                         <span class="text-sm font-semibold mt-2 text-center"
-                              th:classappend="${donHangDto.stepperIndex >= 4 ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">Đã nhận hàng</span>
+                              th:classappend="${donHangDto.stepperIndex >= 4 ? 'text-[#2F4A3A] font-semibold' : 'text-slate-400'}">Đã nhận hàng</span>
                         <span class="text-xs text-slate-400 font-medium">Hoàn thành</span>
                     </div>
                 </div>
@@ -323,10 +323,10 @@
                 <!-- Products in Order (Danh Sách Sản Phẩm) -->
                 <div class="bg-white border border-neutral-200 p-5 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
-                        <h2 class="text-base font-semibold text-neutral-900">Toàn bộ mặt hàng đã đặt
+                        <h2 class="text-base font-semibold text-neutral-900">Mặt hàng đã đặt
                         </h2>
-                        <div class="flex items-center gap-2">
-                            <span class="h-[22px] px-2 text-xs font-semibold rounded bg-[#E8EEFC] text-[#1D4ED8] font-mono inline-flex items-center"
+                        <div class="hidden sm:flex items-center gap-2">
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 inline-flex items-center"
                                   th:text="${(donHangDto.danhSachItem != null ? donHangDto.danhSachItem.size() : 0) + ' loại sản phẩm'}">
                                 1 loại sản phẩm
                             </span>
@@ -340,9 +340,9 @@
                     <!-- Items List -->
                     <div class="divide-y divide-neutral-200">
                         <div th:each="it : ${donHangDto.danhSachItem}"
-                             class="py-4 flex items-center justify-between gap-4 transition px-2 my-1"
+                             class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition px-2 my-1"
                              th:classappend="${it.trangThaiItem == 'MAT_HANG' ? 'bg-red-50 border border-red-200' : ''}">
-                            <div class="flex items-center gap-3.5">
+                            <div class="flex items-start sm:items-center gap-3.5 min-w-0">
                                 <div class="w-16 h-16 sm:w-20 sm:h-20 border border-neutral-200 overflow-hidden bg-neutral-100 flex-shrink-0 flex items-center justify-center relative">
                                     <img loading="lazy" decoding="async" th:if="${it.hinhAnhUrl != null and !it.hinhAnhUrl.empty}"
                                          th:src="${it.hinhAnhUrl}" alt="Product"
@@ -404,7 +404,7 @@
                                     <div class="text-xs text-slate-600 font-medium">
                                         Đơn giá: 
                                         <span th:if="${it.nhomComboToken != null and (it.donGia == null or it.donGia == 0)}" class="text-neutral-700 font-medium">Đã gồm trong gói combo</span>
-                                        <span th:unless="${it.nhomComboToken != null and (it.donGia == null or it.donGia == 0)}" class="font-mono font-semibold text-neutral-900" th:text="${#numbers.formatDecimal(it.donGia, 0, 'COMMA', 0, 'POINT') + ' đ'}">250.000 đ</span>
+                                        <span th:unless="${it.nhomComboToken != null and (it.donGia == null or it.donGia == 0)}" class="font-mono font-semibold text-neutral-900" th:text="${#numbers.formatDecimal(it.donGia, 0, 'POINT', 0, 'COMMA') + ' đ'}">250.000 đ</span>
                                         &bull; Số lượng: <strong class="text-neutral-900 font-semibold" th:text="${'x' + it.soLuong}">x1</strong>
                                     </div>
                                     <div th:if="${it.trangThaiItem == 'MAT_HANG' and donHangDto.donHang.trangThaiHoanTien == 'DA_HOAN_TIEN'}" class="text-xs text-emerald-700 font-medium flex items-center gap-1 mt-0.5">
@@ -416,7 +416,7 @@
                                 </div>
                             </div>
 
-                            <div class="text-right flex-shrink-0 space-y-2">
+                            <div class="text-right flex-shrink-0 space-y-2 self-end sm:self-auto">
                                 <div>
                                     <span th:if="${it.nhomComboToken != null and (it.thanhTien == null or it.thanhTien == 0)}"
                                           class="inline-block text-xs font-semibold text-neutral-700 bg-neutral-100 px-2 py-1 rounded">
@@ -425,7 +425,7 @@
                                     <span th:unless="${it.nhomComboToken != null and (it.thanhTien == null or it.thanhTien == 0)}"
                                           class="font-semibold text-neutral-900 text-base font-mono"
                                           th:classappend="${it.trangThaiItem == 'MAT_HANG' ? 'text-red-700 line-through' : ''}"
-                                          th:text="${#numbers.formatDecimal(it.thanhTien, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                          th:text="${#numbers.formatDecimal(it.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                         250.000 đ
                                     </span>
                                 </div>
@@ -455,9 +455,6 @@
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
                         <h2 class="text-base font-semibold text-neutral-900">Chi tiết thanh toán
                         </h2>
-                        <span class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 inline-flex items-center">
-                            VND (VNĐ)
-                        </span>
                     </div>
 
                     <div class="divide-y divide-neutral-200 text-sm">
@@ -465,7 +462,7 @@
                         <div th:if="${donHangDto.tienHangThatLac == null or donHangDto.tienHangThatLac == 0}" class="py-3 flex justify-between items-center">
                             <span class="text-neutral-700">Tổng tiền hàng (<span th:text="${donHangDto.tongSoLuong + ' món'}">1 món</span>):</span>
                             <span class="font-semibold text-neutral-900 font-mono"
-                                  th:text="${#numbers.formatDecimal(donHangDto.donHang.tongTienHang, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                  th:text="${#numbers.formatDecimal(donHangDto.donHang.tongTienHang, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 250.000 đ
                             </span>
                         </div>
@@ -474,7 +471,7 @@
                         <div th:if="${donHangDto.tienHangThatLac != null and donHangDto.tienHangThatLac > 0}" class="py-2 flex justify-between items-center text-slate-500">
                             <span class="font-medium">Tổng tiền hàng ban đầu (<span th:text="${(donHangDto.soLuongMonConLai + donHangDto.soLuongMonThatLac) + ' món'}">2 món</span>):</span>
                             <span class="font-bold line-through font-mono text-slate-400"
-                                  th:text="${#numbers.formatDecimal(donHangDto.tongTienHangGoc, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                  th:text="${#numbers.formatDecimal(donHangDto.tongTienHangGoc, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 500.000 đ
                             </span>
                         </div>
@@ -485,7 +482,7 @@
                                 Giảm trừ do thất lạc (<span th:text="${donHangDto.soLuongMonThatLac + ' món'}">1 món</span>):
                             </span>
                             <span class="font-semibold font-mono text-red-700 text-xs"
-                                  th:text="${'- ' + #numbers.formatDecimal(donHangDto.tienHangThatLac, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                  th:text="${'- ' + #numbers.formatDecimal(donHangDto.tienHangThatLac, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 - 250.000 đ
                             </span>
                         </div>
@@ -493,7 +490,7 @@
                         <div th:if="${donHangDto.tienHangThatLac != null and donHangDto.tienHangThatLac > 0}" class="py-2 flex justify-between items-center text-neutral-900 font-semibold">
                             <span class="font-semibold">Tiền hàng thực nhận (<span th:text="${donHangDto.soLuongMonConLai + ' món'}">1 món</span>):</span>
                             <span class="font-semibold font-mono text-slate-900"
-                                  th:text="${#numbers.formatDecimal(donHangDto.donHang.tongTienHang, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                  th:text="${#numbers.formatDecimal(donHangDto.donHang.tongTienHang, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 250.000 đ
                             </span>
                         </div>
@@ -504,7 +501,7 @@
                                 Giảm giá voucher:
                             </span>
                             <span class="font-semibold font-mono"
-                                  th:text="${'- ' + #numbers.formatDecimal(donHangDto.donHang.tienGiamGia, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                  th:text="${'- ' + #numbers.formatDecimal(donHangDto.donHang.tienGiamGia, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 - 20.000 đ
                             </span>
                         </div>
@@ -515,7 +512,7 @@
                                 Trừ điểm tích lũy:
                             </span>
                             <span class="font-semibold font-mono"
-                                  th:text="${'- ' + #numbers.formatDecimal(donHangDto.donHang.tienCoolcashDung, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                  th:text="${'- ' + #numbers.formatDecimal(donHangDto.donHang.tienCoolcashDung, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 - 20.000 đ
                             </span>
                         </div>
@@ -523,13 +520,13 @@
                         <div class="py-3 flex justify-between items-center">
                             <span class="text-neutral-700">Phí vận chuyển:</span>
                             <span class="font-semibold text-neutral-900 font-mono"
-                                  th:text="${(donHangDto.donHang.phiVanChuyen != null and donHangDto.donHang.phiVanChuyen > 0) ? #numbers.formatDecimal(donHangDto.donHang.phiVanChuyen, 0, 'COMMA', 0, 'POINT') + ' đ' : (donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Nhận tại quầy' : 'Miễn phí (0 đ)')}">
+                                  th:text="${(donHangDto.donHang.phiVanChuyen != null and donHangDto.donHang.phiVanChuyen > 0) ? #numbers.formatDecimal(donHangDto.donHang.phiVanChuyen, 0, 'POINT', 0, 'COMMA') + ' đ' : (donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Nhận tại quầy' : 'Miễn phí (0 đ)')}">
                                 Miễn phí (0 đ)
                             </span>
                         </div>
                         <div th:if="${donHangDto.donHang.phiThuHoCod != null and donHangDto.donHang.phiThuHoCod > 0}"
                              class="-mt-2 pb-2 text-right text-xs text-neutral-500"
-                             th:text="${'Gồm phí thu hộ COD ' + #numbers.formatDecimal(donHangDto.donHang.phiThuHoCod, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                             th:text="${'Gồm phí thu hộ COD ' + #numbers.formatDecimal(donHangDto.donHang.phiThuHoCod, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                         </div>
                         <div class="py-3 flex justify-between items-center">
                             <span class="text-neutral-700">Thanh toán:</span>
@@ -547,7 +544,7 @@
                                 </span>
                             </div>
                             <span class="text-xl font-semibold text-neutral-900 font-mono"
-                                  th:text="${#numbers.formatDecimal(donHangDto.donHang.tongThanhToan, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                  th:text="${#numbers.formatDecimal(donHangDto.donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 250.000 đ
                             </span>
                         </div>
@@ -980,19 +977,7 @@
         <span id="posToastMsg">Thông báo</span>
     </div>
 
-    <footer class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-12 mt-16 text-sm">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-                <span class="font-display text-xl font-medium text-neutral-900">Simplain</span>
-                <span class="ml-2 text-neutral-500">&copy; 2026 Thời trang nam tối giản.</span>
-            </div>
-            <div class="flex items-center gap-6">
-                <a href="/cua-hang" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Cửa hàng</a>
-                <a href="/blog" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Blog và tin tức</a>
-                <a href="/khach-hang/dang-nhap" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Hội viên Simplain Club</a>
-            </div>
-        </div>
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- JavaScript Functions -->
     <script>

@@ -72,7 +72,7 @@
             <div>
                 <h1 class="font-display text-3xl font-medium text-neutral-900">
                     Giỏ hàng
-                    <span class="text-sm font-normal text-neutral-500 ml-2"
+                    <span class="font-sans text-sm font-normal text-neutral-500 ml-2 align-middle"
                           th:text="${gioHang.tongSoLuongItem + ' sản phẩm'}">0 sản phẩm</span>
                 </h1>
             </div>
@@ -188,8 +188,8 @@
                                 <form th:action="@{'/gio-hang/xoa-combo/' + ${combo.nhomComboToken}}" method="post"
                                       onsubmit="return confirm('Bạn có chắc chắn muốn xóa toàn bộ gói Combo này khỏi giỏ hàng?')">
                                     <button type="submit"
-                                            th:classappend="${combo.ngungKinhDoanh} ? 'bg-rose-600 text-white hover:bg-rose-700 ring-2 ring-rose-300' : 'bg-white hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200'"
-                                            class="w-9 h-9 transition flex items-center justify-center text-xs cursor-pointer" title="Xóa gói Combo này">
+                                            th:classappend="${combo.ngungKinhDoanh} ? 'bg-rose-600 text-white hover:bg-rose-700 ring-2 ring-rose-300' : 'bg-transparent hover:bg-[#FCEBEB] text-neutral-500 hover:text-[#B91C1C]'"
+                                            class="w-9 h-9 transition flex items-center justify-center text-xs cursor-pointer" title="Xóa gói Combo này" aria-label="Xóa gói combo khỏi giỏ">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
                                 </form>
@@ -283,7 +283,7 @@
                                     <!-- Tình trạng tồn kho (Chỉ hiển thị khi KHÔNG ngừng kinh doanh) -->
                                     <div th:if="${!item.ngungKinhDoanh}" class="text-xs">
                                         <span th:if="${item.soLuongTon > 5}" class="text-neutral-500 flex items-center gap-1">
-                                            Còn hàng (<span th:text="${item.soLuongTon}">10</span> chiếc sẵn có)
+                                            Còn <span th:text="${item.soLuongTon}">10</span> sản phẩm
                                         </span>
                                         <span th:if="${item.soLuongTon > 0 and item.soLuongTon <= 5}" class="text-rose-600 flex items-center gap-1">
                                             Chỉ còn <span th:text="${item.soLuongTon}">3</span> chiếc trong kho
@@ -356,9 +356,9 @@
                                 <form th:action="@{'/gio-hang/xoa/' + ${item.chiTietId}}" method="post"
                                       onsubmit="return confirm('Bạn có chắc chắn muốn xóa sản phẩm này khỏi giỏ hàng?')">
                                     <button type="submit"
-                                            th:classappend="${item.ngungKinhDoanh} ? 'bg-rose-600 text-white hover:bg-rose-700 ring-2 ring-rose-300' : 'bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 border border-slate-200'"
+                                            th:classappend="${item.ngungKinhDoanh} ? 'bg-rose-600 text-white hover:bg-rose-700 ring-2 ring-rose-300' : 'bg-transparent hover:bg-[#FCEBEB] text-neutral-500 hover:text-[#B91C1C]'"
                                             class="w-9 h-9 transition flex items-center justify-center text-xs text-neutral-500 cursor-pointer"
-                                            title="Xóa sản phẩm">
+                                            title="Xóa sản phẩm" aria-label="Xóa sản phẩm khỏi giỏ">
                                         <i class="fa-solid fa-trash-can"></i>
                                     </button>
                                 </form>
@@ -515,6 +515,21 @@
 
         </div>
 
+        <!-- Thanh đặt hàng dính đáy trên điện thoại -->
+        <div th:if="${!gioHang.gioHangRong}" class="lg:hidden h-20" aria-hidden="true"></div>
+        <div th:if="${!gioHang.gioHangRong}"
+             class="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-neutral-200 px-4 py-3 flex items-center gap-4"
+             style="padding-bottom: max(12px, env(safe-area-inset-bottom));">
+            <div class="min-w-0">
+                <div class="text-xs text-neutral-500">Tổng cộng</div>
+                <div class="price text-lg font-semibold text-neutral-900 leading-6"
+                     th:text="${#numbers.formatDecimal(gioHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
+            </div>
+            <a th:if="${!gioHang.coSanPhamNgungKinhDoanh}" href="/thanh-toan"
+               class="ml-auto h-12 px-6 bg-[#2F4A3A] hover:bg-[#233A2D] text-white font-semibold text-sm flex items-center justify-center">Đặt hàng</a>
+            <span th:if="${gioHang.coSanPhamNgungKinhDoanh}" class="ml-auto text-xs text-[#B91C1C] text-right max-w-[12rem]">Xóa sản phẩm ngừng kinh doanh để đặt hàng</span>
+        </div>
+
     </main>
 
     <!-- ========================================================================= -->
@@ -574,10 +589,7 @@
         </div>
     </div>
 
-    <!-- Footer -->
-    <footer class="bg-white border-t border-slate-200/80 py-8 text-center text-xs text-slate-400">
-        <p>© 2026 Simplain Namwear. Hệ thống thời trang nam tối giản. Bản quyền thuộc về Simplain.</p>
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- Form ẩn phục vụ AJAX/POST cập nhật số lượng -->
     <form id="formCapNhatAn" th:action="@{/gio-hang/cap-nhat}" method="post" style="display: none;">

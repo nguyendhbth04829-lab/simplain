@@ -72,7 +72,7 @@
                             </span>
                             <div class="flex items-baseline gap-2">
                                 <span class="text-3xl sm:text-4xl font-semibold font-mono text-white"
-                                      th:text="${#numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'COMMA', 0, 'POINT')}">
+                                      th:text="${#numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'POINT', 0, 'COMMA')}">
                                     0
                                 </span>
                                 <span class="text-sm text-white/80">điểm (VNĐ)</span>
@@ -115,7 +115,7 @@
                         <div class="p-3 bg-neutral-50 border border-neutral-200">
                             <span class="text-xs text-neutral-500 block mb-1">Chi tiêu trong năm</span>
                             <span class="font-semibold font-mono text-neutral-900 text-sm"
-                                  th:text="${#numbers.formatDecimal(hoiVien.tongChiTieuNam, 0, 'COMMA', 0, 'POINT')} + ' đ'">0 đ</span>
+                                  th:text="${#numbers.formatDecimal(hoiVien.tongChiTieuNam, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
                         </div>
                         <div class="p-3 bg-neutral-50 border border-neutral-200">
                             <span class="text-xs text-neutral-500 block mb-1">Mục tiêu tiếp theo</span>
@@ -128,7 +128,7 @@
                     <div th:if="${hoiVien.chiTieuCanThemDeLenHang > 0}"
                          class="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-center gap-2.5">
                         <span>
-                            Chi tiêu thêm <strong class="font-mono font-semibold" th:text="${#numbers.formatDecimal(hoiVien.chiTieuCanThemDeLenHang, 0, 'COMMA', 0, 'POINT')} + ' đ'">1.000.000 đ</strong> 
+                            Chi tiêu thêm <strong class="font-mono font-semibold" th:text="${#numbers.formatDecimal(hoiVien.chiTieuCanThemDeLenHang, 0, 'POINT', 0, 'COMMA')} + ' đ'">1.000.000 đ</strong> 
                             để lên hạng <strong th:text="${hoiVien.tenHangTiepTheo}">Bạc</strong>.
                         </span>
                     </div>
@@ -161,7 +161,7 @@
                     </div>
 
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
+                        <table class="w-full min-w-[520px] text-left text-sm whitespace-nowrap">
                             <thead>
                                 <tr class="border-b border-neutral-200 text-xs font-semibold text-neutral-500 bg-neutral-50">
                                     <th class="py-3 px-4">Hạng thành viên</th>
@@ -179,7 +179,7 @@
                                     <td class="py-3 px-4 font-mono">0 đ</td>
                                     <td class="py-3 px-4 font-semibold font-mono">1.0%</td>
                                     <td class="py-3 px-4 text-center">
-                                        <span th:if="${hoiVien.tenHang == 'Đồng'}" class="h-[22px] inline-flex items-center px-2 text-xs font-semibold rounded bg-neutral-900 text-white">Hiện tại</span>
+                                        <span th:if="${hoiVien.tenHang == 'Đồng'}" class="h-[22px] inline-flex items-center px-2 text-xs font-semibold bg-[#E6ECE8] text-[#2F4A3A] whitespace-nowrap">Hiện tại</span>
                                         <span th:unless="${hoiVien.tenHang == 'Đồng'}" class="text-neutral-500 text-xs">Đã qua</span>
                                     </td>
                                 </tr>
@@ -192,7 +192,7 @@
                                     <td class="py-3 px-4 font-mono">1.000.000 đ</td>
                                     <td class="py-3 px-4 font-semibold font-mono">3.0%</td>
                                     <td class="py-3 px-4 text-center">
-                                        <span th:if="${hoiVien.tenHang == 'Bạc'}" class="h-[22px] inline-flex items-center px-2 text-xs font-semibold rounded bg-neutral-900 text-white">Hiện tại</span>
+                                        <span th:if="${hoiVien.tenHang == 'Bạc'}" class="h-[22px] inline-flex items-center px-2 text-xs font-semibold bg-[#E6ECE8] text-[#2F4A3A] whitespace-nowrap">Hiện tại</span>
                                         <span th:if="${hoiVien.tongChiTieuNam >= 1000000 and hoiVien.tenHang != 'Bạc'}" class="text-neutral-500 text-xs">Đã qua</span>
                                         <span th:if="${hoiVien.tongChiTieuNam < 1000000}" class="text-neutral-500 text-xs">Chưa đạt</span>
                                     </td>
@@ -206,7 +206,7 @@
                                     <td class="py-3 px-4 font-mono">3.000.000 đ</td>
                                     <td class="py-3 px-4 font-semibold font-mono">5.0%</td>
                                     <td class="py-3 px-4 text-center">
-                                        <span th:if="${hoiVien.tenHang == 'Vàng'}" class="h-[22px] inline-flex items-center px-2 text-xs font-semibold rounded bg-neutral-900 text-white">Hiện tại</span>
+                                        <span th:if="${hoiVien.tenHang == 'Vàng'}" class="h-[22px] inline-flex items-center px-2 text-xs font-semibold bg-[#E6ECE8] text-[#2F4A3A] whitespace-nowrap">Hiện tại</span>
                                         <span th:if="${hoiVien.tongChiTieuNam >= 3000000 and hoiVien.tenHang != 'Vàng'}" class="text-neutral-500 text-xs">Đã qua</span>
                                         <span th:if="${hoiVien.tongChiTieuNam < 3000000}" class="text-neutral-500 text-xs">Chưa đạt</span>
                                     </td>
@@ -220,7 +220,7 @@
                                     <td class="py-3 px-4 font-mono">6.000.000 đ</td>
                                     <td class="py-3 px-4 font-semibold font-mono">8.0%</td>
                                     <td class="py-3 px-4 text-center">
-                                        <span th:if="${hoiVien.tenHang == 'Bạch Kim'}" class="h-[22px] inline-flex items-center px-2 text-xs font-semibold rounded bg-neutral-900 text-white">Hiện tại</span>
+                                        <span th:if="${hoiVien.tenHang == 'Bạch Kim'}" class="h-[22px] inline-flex items-center px-2 text-xs font-semibold bg-[#E6ECE8] text-[#2F4A3A] whitespace-nowrap">Hiện tại</span>
                                         <span th:if="${hoiVien.tongChiTieuNam < 6000000}" class="text-neutral-500 text-xs">Chưa đạt</span>
                                     </td>
                                 </tr>
@@ -236,7 +236,7 @@
                             <h3 class="text-base font-semibold text-neutral-900">Lịch sử điểm thưởng</h3>
                             <p class="text-sm text-neutral-500 mt-1">Các lần cộng và dùng điểm của bạn.</p>
                         </div>
-                        <span class="text-sm font-mono text-neutral-500"
+                        <span class="text-sm text-neutral-500 whitespace-nowrap shrink-0"
                               th:text="${hoiVien.danhSachBienDong != null ? #lists.size(hoiVien.danhSachBienDong) : 0} + ' giao dịch'">
                             0 giao dịch
                         </span>
@@ -273,7 +273,7 @@
 
                             <div class="text-right">
                                 <span class="text-sm font-semibold font-mono text-emerald-700"
-                                      th:text="'+' + ${#numbers.formatDecimal(bd.soDiem, 0, 'COMMA', 0, 'POINT')}">
+                                      th:text="'+' + ${#numbers.formatDecimal(bd.soDiem, 0, 'POINT', 0, 'COMMA')}">
                                     +4,800
                                 </span>
                                 <span class="text-xs text-neutral-500 block">điểm</span>
@@ -288,19 +288,7 @@
 
     </main>
 
-    <footer class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-12 mt-16 text-sm">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-                <span class="font-display text-xl font-medium text-neutral-900">Simplain</span>
-                <span class="ml-2 text-neutral-500">&copy; 2026 Thời trang nam tối giản.</span>
-            </div>
-            <div class="flex items-center gap-6">
-                <a href="/cua-hang" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Cửa hàng</a>
-                <a href="/blog" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Blog và tin tức</a>
-                <a href="/khach-hang/dang-nhap" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Hội viên Simplain Club</a>
-            </div>
-        </div>
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
     <script src="/js/simplain-toast.js?v=20261202a"></script>

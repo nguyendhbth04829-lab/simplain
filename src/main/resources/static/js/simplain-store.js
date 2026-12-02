@@ -34,19 +34,23 @@ function toggleYeuThichStorefront(event, btn, spId) {
         if (data.thanhCong) {
             const icon = btn.querySelector('i');
             if (data.daYeuThich) {
-                btn.classList.add('text-rose-500', 'bg-white', 'ring-2', 'ring-rose-500/20');
-                btn.classList.remove('text-slate-400');
+                btn.classList.add('text-[#B42318]', 'bg-white', 'border-neutral-300');
+                btn.classList.remove('text-neutral-500');
+                btn.setAttribute('aria-pressed', 'true');
                 if (icon) {
-                    icon.className = 'fa-solid fa-heart text-sm text-rose-600';
+                    icon.className = 'fa-solid fa-heart text-sm text-[#B42318]';
                 }
                 btn.title = 'Bỏ yêu thích';
+                btn.setAttribute('aria-label', 'Bỏ yêu thích');
             } else {
-                btn.classList.remove('text-rose-500', 'ring-2', 'ring-rose-500/20');
-                btn.classList.add('text-slate-400');
+                btn.classList.remove('text-[#B42318]');
+                btn.classList.add('text-neutral-500');
+                btn.setAttribute('aria-pressed', 'false');
                 if (icon) {
-                    icon.className = 'fa-regular fa-heart text-sm group-hover/heart:text-rose-500';
+                    icon.className = 'fa-regular fa-heart text-sm';
                 }
                 btn.title = 'Thêm vào yêu thích';
+                btn.setAttribute('aria-label', 'Thêm vào yêu thích');
             }
             if (data.tongSoYeuThich !== undefined && data.tongSoYeuThich !== null) {
                 datBadgeHeader('badgeWishlistHeader', data.tongSoYeuThich);

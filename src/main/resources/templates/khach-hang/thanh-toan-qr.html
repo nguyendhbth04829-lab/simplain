@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
@@ -49,7 +49,7 @@
                 <div class="mt-6">
                     <div class="text-xs text-neutral-500">Số tiền cần thanh toán</div>
                     <div class="text-3xl font-semibold text-neutral-900 font-mono tabular-nums mt-1"
-                         th:text="${#numbers.formatDecimal(paymentInfo.soTien, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                         th:text="${#numbers.formatDecimal(paymentInfo.soTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                         270.000 đ
                     </div>
                 </div>
@@ -128,9 +128,7 @@
 
     </main>
 
-    <footer class="w-full bg-neutral-100 border-t border-neutral-200 py-6 text-xs text-neutral-700 text-center">
-        &copy; 2026 Simplain
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- JavaScript Auto-polling & Timer -->
     <script th:inline="javascript">

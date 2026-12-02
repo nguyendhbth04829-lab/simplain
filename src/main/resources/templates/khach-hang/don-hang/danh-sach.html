@@ -143,7 +143,7 @@
                 <!-- Lọc phương thức thanh toán -->
                 <div class="w-full md:w-48">
                     <select name="maPhuongThuc" class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm cursor-pointer">
-                        <option value="">Tất cả phương thức thanh toán</option>
+                        <option value="">Mọi phương thức</option>
                         <option th:each="pt : ${dsPhuongThuc}" th:value="${pt.maPhuongThuc}" th:text="${pt.tenPhuongThuc}" th:selected="${maPhuongThucHienTai == pt.maPhuongThuc}"></option>
                     </select>
                 </div>
@@ -282,12 +282,12 @@
                             </span>
                             <div th:unless="${it.nhomComboToken != null and (it.thanhTien == null or it.thanhTien == 0)}"
                                  class="font-semibold text-neutral-900 text-sm font-mono"
-                                 th:text="${#numbers.formatDecimal(it.thanhTien, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                 th:text="${#numbers.formatDecimal(it.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 250.000 đ
                             </div>
                             <div class="text-xs text-neutral-500 font-mono"
                                  th:if="${it.soLuong > 1 and it.donGia != null and it.donGia > 0}"
-                                 th:text="${'(' + #numbers.formatDecimal(it.donGia, 0, 'COMMA', 0, 'POINT') + ' đ/cái)'}">
+                                 th:text="${'(' + #numbers.formatDecimal(it.donGia, 0, 'POINT', 0, 'COMMA') + ' đ/cái)'}">
                                 (250.000 đ/cái)
                             </div>
                         </div>
@@ -322,7 +322,7 @@
                         </div>
                         <div th:if="${dhDto.donHang.tienCoolcashDung != null and dhDto.donHang.tienCoolcashDung > 0}"
                              class="text-neutral-700 flex items-center gap-1 text-xs">
-                            <span th:text="${'Đã dùng ' + #numbers.formatDecimal(dhDto.donHang.tienCoolcashDung, 0, 'COMMA', 0, 'POINT') + ' điểm'}">Đã dùng 20.000 điểm</span>
+                            <span th:text="${'Đã dùng ' + #numbers.formatDecimal(dhDto.donHang.tienCoolcashDung, 0, 'POINT', 0, 'COMMA') + ' điểm'}">Đã dùng 20.000 điểm</span>
                         </div>
                     </div>
 
@@ -332,7 +332,7 @@
                                 Tổng thanh toán (<span th:text="${dhDto.tongSoLuong + ' món'}">1 món</span>):
                             </span>
                             <span class="text-lg font-semibold text-neutral-900 font-mono"
-                                  th:text="${#numbers.formatDecimal(dhDto.donHang.tongThanhToan, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                  th:text="${#numbers.formatDecimal(dhDto.donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 250.000 đ
                             </span>
                         </div>
@@ -502,19 +502,7 @@
 
     </main>
 
-    <footer class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-12 mt-16 text-sm">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-                <span class="font-display text-xl font-medium text-neutral-900">Simplain</span>
-                <span class="ml-2 text-neutral-500">&copy; 2026 Thời trang nam tối giản.</span>
-            </div>
-            <div class="flex items-center gap-6">
-                <a href="/cua-hang" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Cửa hàng</a>
-                <a href="/blog" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Blog và tin tức</a>
-                <a href="/khach-hang/dang-nhap" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Hội viên Simplain Club</a>
-            </div>
-        </div>
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
     <script src="/js/simplain-toast.js?v=20261202a"></script>

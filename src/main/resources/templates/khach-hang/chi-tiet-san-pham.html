@@ -1056,19 +1056,7 @@
         });
     </script>
 
-    <!-- Footer Storefront Simplain -->
-    <footer class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-12 mt-auto text-sm">
-        <div class="w-full px-4 sm:px-8 lg:px-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-                <span class="font-display text-xl font-medium text-neutral-900">Simplain</span>
-                <span class="ml-2 text-neutral-500">&copy; 2026 Thời trang nam tối giản.</span>
-            </div>
-            <div class="flex items-center gap-6">
-                <a href="/cua-hang" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Cửa hàng</a>
-                <a href="/khach-hang/dang-nhap" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Hội viên Simplain Club</a>
-            </div>
-        </div>
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 
     <!-- Dữ liệu JSON biến thể phục vụ tương tác Client-side -->
     <script th:inline="javascript">

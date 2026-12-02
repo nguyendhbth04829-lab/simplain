@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Sản phẩm | SIMPLAIN CMS</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202f">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202h">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -68,68 +68,49 @@
 
         <!-- 1.1 THỐNG KÊ TỔNG QUAN TỒN KHO & BIẾN THỂ -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-white p-4 rounded border border-neutral-200">
-                <span class="text-xs font-semibold text-neutral-500 block">Tổng sản phẩm</span>
-                <div class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${tongSanPham}">0</div>
+            <div class="bg-white p-4 rounded-lg border border-neutral-200">
+                <span class="text-xs font-medium text-neutral-500 block">Tổng sản phẩm</span>
+                <div class="text-2xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${tongSanPham}">0</div>
                 <span class="text-xs text-neutral-500" th:text="${sanPhamDangBan} + ' đang mở bán'">0 đang bán</span>
             </div>
-            <div class="bg-white p-4 rounded border border-neutral-200">
-                <span class="text-xs font-semibold text-neutral-500 block">Tổng tồn kho toàn hệ thống</span>
-                <div class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${tongTonKhoToanHeThong != null ? #numbers.formatDecimal(tongTonKhoToanHeThong, 0, 'POINT', 0, 'COMMA') : '0'} + ' cái'">0 cái</div>
+            <div class="bg-white p-4 rounded-lg border border-neutral-200">
+                <span class="text-xs font-medium text-neutral-500 block">Tổng tồn kho</span>
+                <div class="text-2xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${tongTonKhoToanHeThong != null ? #numbers.formatDecimal(tongTonKhoToanHeThong, 0, 'POINT', 0, 'COMMA') : '0'} + ' cái'">0 cái</div>
                 <span class="text-xs text-neutral-500">Toàn bộ kho hàng</span>
             </div>
-            <div class="bg-white p-4 rounded border border-neutral-200" th:classappend="${tongBienTheSapHetToanHeThong != null and tongBienTheSapHetToanHeThong > 0 ? 'border-amber-300 bg-amber-50/20' : ''}">
-                <span class="text-xs font-semibold text-neutral-500 block">SKU sắp hết (&le; 10)</span>
-                <div class="text-3xl font-semibold mt-1 tabular-nums" th:classappend="${tongBienTheSapHetToanHeThong != null and tongBienTheSapHetToanHeThong > 0 ? 'text-rose-600' : 'text-neutral-900'}" th:text="${tongBienTheSapHetToanHeThong}">0</div>
-                <a href="/admin/nhap-hang/tao-phieu" class="text-xs text-blue-600 hover:text-blue-800 font-semibold">
-                    Tạo phiếu nhập ngay
+            <div class="p-4 rounded-lg border"
+                 th:classappend="${tongBienTheSapHetToanHeThong != null and tongBienTheSapHetToanHeThong > 0 ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-white'}">
+                <span class="text-xs font-medium text-neutral-600 block">SKU sắp hết (&le; 10)</span>
+                <div class="text-2xl font-semibold mt-1 tabular-nums"
+                     th:classappend="${tongBienTheSapHetToanHeThong != null and tongBienTheSapHetToanHeThong > 0 ? 'text-amber-900' : 'text-neutral-900'}"
+                     th:text="${tongBienTheSapHetToanHeThong}">0</div>
+                <a href="/admin/nhap-hang/tao-phieu" class="text-xs text-[#C2410C] hover:underline font-semibold inline-flex items-center gap-1 mt-0.5">
+                    <span>Nhập kho</span> <span aria-hidden="true">&rarr;</span>
                 </a>
             </div>
-            <div class="bg-white p-4 rounded border border-neutral-200">
-                <span class="text-xs font-semibold text-neutral-500 block">Danh mục chuyên mục</span>
-                <div class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${tongDanhMuc}">0</div>
-                <span class="text-xs text-neutral-500">Đa tầng & đa dạng</span>
+            <div class="bg-white p-4 rounded-lg border border-neutral-200">
+                <span class="text-xs font-medium text-neutral-500 block">Danh mục chuyên mục</span>
+                <div class="text-2xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${tongDanhMuc}">0</div>
+                <span class="text-xs text-neutral-500">Đang kích hoạt</span>
             </div>
         </div>
 
-        <!-- CẢNH BÁO TỒN KHO NỔI BẬT NẾU CÓ BIẾN THỂ SẮP HẾT -->
-        <div th:if="${tongBienTheSapHetToanHeThong != null and tongBienTheSapHetToanHeThong > 0}"
-             class="bg-amber-50 border border-amber-200 rounded p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <i class="fa-solid fa-triangle-exclamation text-amber-700 text-base shrink-0"></i>
-                <div>
-                    <h4 class="font-semibold text-sm text-neutral-900">Cảnh báo tồn kho: Có <span class="text-rose-600 font-bold" th:text="${tongBienTheSapHetToanHeThong}">0</span> biến thể sắp hết (tồn kho &le; 10)</h4>
-                    <p class="text-xs text-slate-500">Các biến thể có số lượng tồn kho thấp, vui lòng tạo phiếu nhập hàng bổ sung tồn kho.</p>
-                </div>
-            </div>
-            <a href="/admin/nhap-hang/tao-phieu" 
-               class="h-9 px-4 inline-flex items-center rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shrink-0">
-                <span>Tạo phiếu nhập</span>
-            </a>
-        </div>
+        <!-- 2. THANH BỘ LỌC TINH GỌN (Lọc nhanh trên 1 hàng + Bộ lọc nâng cao thu gọn) -->
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <form id="boLocContent" action="/admin/san-pham/hien-thi" method="get" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                    <!-- Tìm kiếm từ khóa -->
+                    <div class="sm:col-span-5">
+                        <label class="block text-xs font-medium text-neutral-500 mb-1">Tìm kiếm (SP &amp; Biến thể SKU)</label>
+                        <input type="text" name="tuKhoa" th:value="${tuKhoa}"
+                               placeholder="Tên sản phẩm, Mã SKU, Barcode..."
+                               class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
+                    </div>
 
-        <!-- 2. CARD BỘ LỌC TÌM KIẾM (Thu phóng được, giống chính xác ảnh thiết kế) -->
-        <div class="bg-white rounded border border-neutral-200 p-4 space-y-3">
-            
-            <!-- Tiêu đề bộ lọc có nút thu gọn -->
-            <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleBoLoc()">
-                <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
-                    <i class="fa-solid fa-filter text-neutral-500"></i>
-                    <span>Bộ lọc tìm kiếm</span>
-                </div>
-                <button type="button" class="text-slate-400 hover:text-slate-600 p-1">
-                    <i id="boLocIcon" class="fa-solid fa-chevron-up text-xs"></i>
-                </button>
-            </div>
-
-            <!-- Nội dung các trường lọc -->
-            <form id="boLocContent" action="/admin/san-pham/hien-thi" method="get" class="flex flex-wrap items-end gap-3 pt-1">
-                <div class="contents">
-                    
                     <!-- Chuyên mục (Danh mục) -->
-                    <div class="w-full sm:w-44">
-                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Chuyên mục</label>
-                        <select name="maDanhMucId" class="w-full px-4 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-neutral-800 transition">
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-medium text-neutral-500 mb-1">Chuyên mục</label>
+                        <select name="maDanhMucId" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
                             <option value="">Tất cả chuyên mục</option>
                             <option th:each="dm : ${listDanhMuc}"
                                     th:value="${dm.id}"
@@ -138,150 +119,136 @@
                         </select>
                     </div>
 
-                    <!-- Bộ sưu tập -->
-                    <div class="w-full sm:w-44">
-                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Bộ sưu tập</label>
-                        <select name="maBoSuuTapId" class="w-full px-4 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-neutral-800 transition">
-                            <option value="">Tất cả bộ sưu tập</option>
-                            <option th:each="bst : ${listBoSuuTap}"
-                                    th:value="${bst.id}"
-                                    th:selected="${maBoSuuTapLoc != null and maBoSuuTapLoc == bst.id}"
-                                    th:text="${bst.tenBoSuuTap}"></option>
-                        </select>
-                    </div>
-
-                    <!-- Tìm kiếm từ khóa -->
-                    <div class="w-full sm:flex-1 sm:min-w-[220px]">
-                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Tìm kiếm (SP &amp; Biến thể SKU)</label>
-                        <input type="text" name="tuKhoa" th:value="${tuKhoa}"
-                               placeholder="Tên SP, Mã SKU, Barcode, mô tả..."
-                               class="w-full px-4 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-neutral-800 transition">
-                    </div>
-
                     <!-- Trạng thái -->
-                    <div class="w-full sm:w-44">
-                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Trạng thái</label>
-                        <select name="kichHoat" class="w-full px-4 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-neutral-800 transition">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-neutral-500 mb-1">Trạng thái</label>
+                        <select name="kichHoat" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
                             <option value="">Tất cả</option>
                             <option value="true" th:selected="${kichHoatLoc == true}">Đang bán</option>
                             <option value="false" th:selected="${kichHoatLoc == false}">Ngừng bán</option>
                         </select>
                     </div>
 
-                </div>
-
-                <!-- Hàng 2: Form dáng, Chất liệu vải, Khoảng giá & Cụm nút bấm Lọc/Bỏ lọc -->
-                <div class="contents">
-                    <!-- Form dáng -->
-                    <div class="w-full sm:w-44">
-                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Form dáng</label>
-                        <select name="formDang" class="w-full px-4 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-neutral-800 transition">
-                            <option value="">Tất cả Form dáng</option>
-                            <option th:each="fd : ${listFormDang}"
-                                    th:value="${fd.tenFormDang}"
-                                    th:text="${fd.tenFormDang}"
-                                    th:selected="${formDangLoc == fd.tenFormDang}"></option>
-                        </select>
-                    </div>
-
-                    <!-- Chất liệu vải -->
-                    <div class="w-full sm:w-44">
-                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Chất liệu vải</label>
-                        <select name="maChatLieuId" class="w-full px-4 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-neutral-800 transition">
-                            <option value="">Tất cả chất liệu</option>
-                            <option th:each="cl : ${listChatLieu}"
-                                    th:value="${cl.id}"
-                                    th:text="${cl.tenChatLieu}"
-                                    th:selected="${maChatLieuLoc != null and maChatLieuLoc == cl.id}"></option>
-                        </select>
-                    </div>
-
-                    <!-- Khoảng giá (Từ giá - Đến giá) -->
-                    <div class="w-full sm:w-56">
-                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Khoảng giá cơ bản</label>
-                        <div class="flex items-center gap-2">
-                            <input type="number" name="giaTu" th:value="${giaTuLoc}" placeholder="Từ giá..."
-                                   class="w-1/2 px-3 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-neutral-800">
-                            <span class="text-neutral-400">-</span>
-                            <input type="number" name="giaDen" th:value="${giaDenLoc}" placeholder="Đến giá..."
-                                   class="w-1/2 px-3 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 text-neutral-800">
-                        </div>
-                    </div>
-
-                    <!-- Cụm nút: Lọc, Bỏ lọc & Tra cứu biến thể SKU -->
-                    <div class="flex items-center gap-3 ml-auto">
-                        <button type="submit"
-                                class="h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center gap-2 cursor-pointer">
-                            <i class="fa-solid fa-filter text-xs"></i>
-                            <span>Lọc</span>
+                    <!-- Lọc & Đặt lại -->
+                    <div class="sm:col-span-2 flex items-center gap-2">
+                        <button type="submit" class="btn-navy flex-1 h-9 px-3 text-sm">
+                            Lọc
                         </button>
                         <a href="/admin/san-pham/hien-thi"
-                           class="text-sm text-neutral-500 hover:text-neutral-800 underline transition">
-                            <span>Đặt lại</span>
+                           class="h-9 px-2 inline-flex items-center text-xs font-medium text-neutral-600 hover:text-neutral-900">
+                            Đặt lại
                         </a>
-                        <button type="button"
-                                onclick="moModalTraCuuBienThe()"
-                                class="h-9 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-semibold flex items-center gap-2 transition cursor-pointer"
-                                title="Mở bảng tra cứu biến thể SKU chuyên nghiệp (Ctrl + K)">
-                            <i class="fa-solid fa-boxes-stacked text-xs text-neutral-500"></i>
-                            <span>Tra cứu SKU</span>
-                        </button>
                     </div>
                 </div>
-            </form>
 
+                <!-- Bộ lọc nâng cao thu gọn (Progressive Disclosure) -->
+                <details class="ops-disclosure border-t border-neutral-100 pt-2.5"
+                         th:open="${maBoSuuTapLoc != null or (formDangLoc != null and !formDangLoc.isEmpty()) or maChatLieuLoc != null or giaTuLoc != null or giaDenLoc != null}">
+                    <summary class="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer select-none">
+                        <i class="fa-solid fa-sliders text-neutral-400" aria-hidden="true"></i>
+                        <span>Bộ lọc nâng cao (Bộ sưu tập, Form dáng, Chất liệu, Khoảng giá)</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] ops-disclosure-chevron transition-transform" aria-hidden="true"></i>
+                    </summary>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-3">
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Bộ sưu tập</label>
+                            <select name="maBoSuuTapId" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
+                                <option value="">Tất cả bộ sưu tập</option>
+                                <option th:each="bst : ${listBoSuuTap}"
+                                        th:value="${bst.id}"
+                                        th:selected="${maBoSuuTapLoc != null and maBoSuuTapLoc == bst.id}"
+                                        th:text="${bst.tenBoSuuTap}"></option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Form dáng</label>
+                            <select name="formDang" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
+                                <option value="">Tất cả Form dáng</option>
+                                <option th:each="fd : ${listFormDang}"
+                                        th:value="${fd.tenFormDang}"
+                                        th:text="${fd.tenFormDang}"
+                                        th:selected="${formDangLoc == fd.tenFormDang}"></option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Chất liệu vải</label>
+                            <select name="maChatLieuId" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
+                                <option value="">Tất cả chất liệu</option>
+                                <option th:each="cl : ${listChatLieu}"
+                                        th:value="${cl.id}"
+                                        th:text="${cl.tenChatLieu}"
+                                        th:selected="${maChatLieuLoc != null and maChatLieuLoc == cl.id}"></option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Khoảng giá cơ bản</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" name="giaTu" th:value="${giaTuLoc}" placeholder="Từ..."
+                                       class="w-1/2 px-2.5 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
+                                <span class="text-neutral-400">-</span>
+                                <input type="number" name="giaDen" th:value="${giaDenLoc}" placeholder="Đến..."
+                                       class="w-1/2 px-2.5 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
+                            </div>
+                        </div>
+                    </div>
+                </details>
+            </form>
         </div>
 
         <!-- Thanh Thao Tác Hàng Loạt (Bulk Action Bar) -->
         <form id="formThaoTacHangLoat" method="post" th:action="@{/admin/san-pham/thao-tac-hang-loat}">
-            <div id="bulkActionBar" class="hidden mb-4 p-3 bg-neutral-50 border border-neutral-200 rounded flex flex-wrap items-center justify-between gap-3">
+            <div id="bulkActionBar" class="hidden mb-4 p-3 bg-white border border-neutral-200 rounded-lg flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
-                    <span class="text-xs font-bold text-slate-800">
-                        Đã chọn <span id="soLuongDaChon" class="font-semibold text-blue-600">0</span> sản phẩm
+                    <span class="text-xs font-semibold text-neutral-800">
+                        Đã chọn <span id="soLuongDaChon" class="font-semibold text-[#C2410C] tabular-nums">0</span> sản phẩm
                     </span>
                 </div>
                 <div class="flex items-center gap-2">
                     <button type="submit" name="hanhDong" value="KICH_HOAT"
                             onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn MỞ BÁN tất cả các sản phẩm đã chọn?')"
-                            class="h-9 px-3 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
-                        <i class="fa-solid fa-circle-check"></i>
+                            class="btn-navy h-8 px-3 text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                         <span>Chuyển thành: Đang mở bán</span>
                     </button>
                     <button type="submit" name="hanhDong" value="NGUNG_HOAT_DONG"
                             onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn NGỪNG KINH DOANH tất cả các sản phẩm đã chọn?')"
-                            class="h-9 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
-                        <i class="fa-solid fa-circle-pause"></i>
+                            class="btn-outline h-8 px-3 text-xs flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-pause" aria-hidden="true"></i>
                         <span>Chuyển thành: Ngừng kinh doanh</span>
                     </button>
                     <button type="button" onclick="boChonTatCa()"
-                            class="h-9 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-semibold transition cursor-pointer">
-                        <i class="fa-solid fa-xmark mr-1"></i>Bỏ chọn
+                            class="btn-outline h-8 px-3 text-xs">
+                        Bỏ chọn
                     </button>
                 </div>
             </div>
 
-            <!-- 3. DATA TABLE CARD: Bảng dữ liệu sản phẩm chuẩn theo ảnh giao diện mẫu -->
-            <div class="bg-white rounded border border-neutral-200 overflow-hidden">
+            <!-- 3. DATA TABLE CARD -->
+            <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
                 
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border-collapse">
+                <div class="overflow-x-auto ops-table-wrap" tabindex="0" role="region" aria-label="Danh sách sản phẩm">
+                    <table class="w-full text-left text-xs border-collapse ops-sticky-action">
                         <!-- Table Header -->
                         <thead>
-                            <tr class="border-b border-neutral-200 bg-neutral-50 text-neutral-500 font-semibold text-xs">
-                                <th class="py-3 px-3 w-10 text-center">
+                            <tr class="border-b border-neutral-200 text-neutral-500 font-semibold text-xs">
+                                <th class="py-3 px-2.5 w-9 text-center">
                                     <input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"
                                            class="rounded border-slate-300 text-[#C2410C] focus:ring-[#C2410C] cursor-pointer"
                                            title="Chọn tất cả trên trang này">
                                 </th>
-                                <th class="py-3 px-2 w-16 text-center">Biến thể</th>
-                                <th class="py-3 px-4">Sản phẩm</th>
-                                <th class="py-3 px-4">Chuyên mục</th>
-                                <th class="py-3 px-4">Bộ sưu tập</th>
-                                <th class="py-3 px-4 text-right">Giá cơ bản</th>
-                                <th class="py-3 px-4 text-right">Tồn kho</th>
-                                <th class="py-3 px-4 text-center">Trạng thái</th>
-                                <th class="py-3 px-4">Ngày tạo</th>
-                                <th class="py-3 px-4 text-right">Thao tác</th>
+                                <th class="py-3 px-2 text-center">Biến thể</th>
+                                <th class="py-3 px-2.5">Sản phẩm</th>
+                                <th class="py-3 px-2.5">Chuyên mục</th>
+                                <th class="py-3 px-2.5">Bộ sưu tập</th>
+                                <th class="py-3 px-2.5 text-right">Giá cơ bản</th>
+                                <th class="py-3 px-2.5 text-right">Tồn kho</th>
+                                <th class="py-3 px-2.5 text-center">Trạng thái</th>
+                                <th class="hidden 2xl:table-cell py-3 px-2.5">Ngày tạo</th>
+                                <th class="py-3 px-2.5 text-right">Thao tác</th>
                             </tr>
                         </thead>
 
@@ -292,18 +259,18 @@
                                 <tr th:id="'row-sp-' + ${sp.id}" class="hover:bg-neutral-50 transition group items-center">
                                     
                                     <!-- Checkbox -->
-                                    <td class="py-3 px-3 text-center">
+                                    <td class="py-3 px-2.5 text-center">
                                         <input type="checkbox" name="ids" th:value="${sp.id}" onchange="capNhatThanhThaoTacHangLoat()"
                                                class="item-checkbox rounded border-slate-300 text-[#C2410C] focus:ring-[#C2410C] cursor-pointer">
                                     </td>
 
                                     <!-- Nút mở rộng/thu gọn danh sách biến thể con -->
-                                    <td class="py-3 px-2 text-center">
+                                    <td class="py-3 px-2 text-center whitespace-nowrap">
                                         <button type="button"
                                                 th:data-id="${sp.id}"
                                                 onclick="toggleExpandBienThe(this.getAttribute('data-id'))"
                                                 th:id="'btn-expand-' + ${sp.id}"
-                                                class="h-7 px-2 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold text-xs transition inline-flex items-center gap-1 cursor-pointer"
+                                                class="h-7 px-2 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold text-xs whitespace-nowrap inline-flex items-center gap-1 cursor-pointer"
                                                 th:title="'Bấm để mở rộng xem chi tiết ' + ${sp.soBienThe} + ' biến thể SKU của sản phẩm này'">
                                             <span th:id="'icon-expand-' + ${sp.id}" class="font-mono font-semibold text-neutral-500">[+]</span>
                                             <span class="font-mono tabular-nums" th:text="${sp.soBienThe} + ' SKU'">0 SKU</span>
@@ -311,8 +278,8 @@
                                     </td>
 
                                     <!-- Cột Tên sản phẩm & Ảnh: Click ảnh để mở Album ảnh -->
-                                    <td class="py-3 px-4">
-                                        <div class="flex items-center gap-3 max-w-[260px] 2xl:max-w-[340px]">
+                                    <td class="py-3 px-2.5">
+                                        <div class="flex items-center gap-2.5 max-w-[205px] 2xl:max-w-[290px]">
                                             <div class="relative w-10 h-10 rounded bg-neutral-100 border border-neutral-200 overflow-hidden flex-shrink-0 flex items-center justify-center cursor-pointer group/thumb"
                                                  th:data-id="${sp.id}"
                                                  th:data-ten="${sp.tenSanPham}"
@@ -329,7 +296,7 @@
                                             <div class="min-w-0">
                                                 <div class="font-semibold text-neutral-900 truncate hover:text-[#C2410C] transition flex items-center gap-2">
                                                     <span class="truncate" th:text="${sp.tenSanPham}" th:title="${sp.tenSanPham}">Sản phẩm Simplain</span>
-                                                    <span th:if="${sp.noiBat}" class="text-xs font-semibold bg-amber-50 text-amber-800 px-2 rounded">Nổi bật</span>
+                                                    <span th:if="${sp.noiBat}" class="text-xs font-semibold bg-amber-50 text-amber-800 px-2 rounded whitespace-nowrap shrink-0">Nổi bật</span>
                                                 </div>
                                                 <div class="text-xs text-slate-400 font-mono mt-0.5 flex items-center gap-1 truncate">
                                                     <span class="text-neutral-700 font-semibold" th:text="'#' + ${sp.maSanPham}">#SP123</span>
@@ -341,7 +308,7 @@
                                     </td>
 
                                     <!-- Cột Chuyên mục -->
-                                    <td class="py-3 px-4 whitespace-nowrap">
+                                    <td class="py-3 px-2.5 whitespace-nowrap">
                                         <span class="bg-neutral-100 text-neutral-700 h-[22px] px-2 rounded text-xs font-semibold inline-flex items-center"
                                               th:text="${sp.tenDanhMuc}">
                                             Áo nam
@@ -349,9 +316,9 @@
                                     </td>
 
                                     <!-- Cột Bộ sưu tập -->
-                                    <td class="py-3 px-4 whitespace-nowrap">
+                                    <td class="py-3 px-2.5 whitespace-nowrap">
                                         <span th:if="${sp.tenBoSuuTap != null}"
-                                              class="bg-neutral-100 text-neutral-700 h-[22px] px-2 rounded text-xs font-semibold inline-block leading-[22px] max-w-[140px] truncate align-middle"
+                                              class="bg-neutral-100 text-neutral-700 h-[22px] px-2 rounded text-xs font-semibold inline-block leading-[22px] max-w-[115px] truncate align-middle"
                                               th:text="${sp.tenBoSuuTap}" th:title="${sp.tenBoSuuTap}">
                                             BST Hè 2026
                                         </span>
@@ -361,11 +328,11 @@
                                     </td>
 
                                     <!-- Cột Giá cơ bản -->
-                                    <td class="py-3 px-4 text-right whitespace-nowrap font-mono tabular-nums text-neutral-900"
+                                    <td class="py-3 px-2.5 text-right whitespace-nowrap font-mono tabular-nums text-neutral-900"
                                         th:text="${sp.giaCoBan != null ? #numbers.formatDecimal(sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}">0 đ</td>
 
                                     <!-- Cột Tồn kho & Cảnh báo -->
-                                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                                    <td class="py-3 px-2.5 text-right whitespace-nowrap">
                                         <div class="flex flex-col items-end">
                                             <div class="flex items-center gap-1 font-semibold text-sm">
                                                 <span class="font-mono tabular-nums text-neutral-900" th:text="${sp.tongTonKho} + ' cái'">0 cái</span>
@@ -380,7 +347,7 @@
                                     </td>
 
                                     <!-- Cột Trạng thái -->
-                                    <td class="py-3 px-4 whitespace-nowrap">
+                                    <td class="py-3 px-2.5 text-center whitespace-nowrap">
                                         <span th:if="${sp.kichHoat}" class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800">
                                             <span>Đang mở bán</span>
                                         </span>
@@ -390,13 +357,13 @@
                                     </td>
 
                                     <!-- Cột Ngày tạo -->
-                                    <td class="py-3 px-4 whitespace-nowrap text-neutral-500 text-xs">
+                                    <td class="hidden 2xl:table-cell py-3 px-2.5 whitespace-nowrap text-neutral-500 text-xs">
                                         <div th:text="${#temporals.format(sp.ngayTao != null ? sp.ngayTao : #temporals.createNow(), 'dd/MM/yyyy')}">24/10/2026</div>
                                         <div th:text="${#temporals.format(sp.ngayTao != null ? sp.ngayTao : #temporals.createNow(), 'HH:mm')}">12:00</div>
                                     </td>
 
-                                    <!-- Cột Thao tác: Chữ rõ ràng, KHÔNG icon theo yêu cầu -->
-                                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                                    <!-- Cột Thao tác -->
+                                    <td class="py-3 px-2.5 text-right whitespace-nowrap">
                                         <div class="inline-flex items-center gap-2 justify-end">
 
                                             <!-- Nút Sửa -->
@@ -513,13 +480,13 @@
          data-modal
          class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 overflow-y-auto">
         
-        <div class="bg-white rounded-3xl max-w-3xl w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col max-h-[90vh]">
+        <div class="bg-white rounded-lg max-w-3xl w-full my-8 overflow-hidden border border-neutral-200 shadow-xl flex flex-col max-h-[90vh]">
             
             <!-- Modal Header -->
             <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-white flex-shrink-0">
                 <div class="flex items-center gap-3">
                     <div>
-                        <h3 class="text-base font-semibold text-slate-900">Thêm mới sản phẩm</h3>
+                        <h2 class="text-base font-semibold text-neutral-900">Thêm mới sản phẩm</h2>
                         <p class="text-xs text-slate-500">Nhập thông tin chung, chọn danh mục, chất liệu và form dáng</p>
                     </div>
                 </div>
@@ -680,15 +647,15 @@
                         </div>
                     </div>
 
-                    <!-- Hàng 4: Chất liệu & Form dáng (Combobox tìm kiếm CSDL + Tự nhập tùy ý) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Hàng 4: Chất liệu & Form dáng -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-neutral-100">
                         <!-- Combobox Chất liệu vải -->
-                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <label id="nhanChatLieu" class="block text-xs font-bold text-slate-700">
-                                    <i class="fa-solid fa-scroll text-[#C2410C] mr-1"></i>Chất liệu vải <span class="text-red-500">*</span>
+                                <label id="nhanChatLieu" class="block text-xs font-semibold text-neutral-700">
+                                    Chất liệu vải <span class="text-red-500">*</span>
                                 </label>
-                                <span class="text-xs text-slate-400">Chọn CSDL hoặc tự nhập</span>
+                                <span class="text-xs text-neutral-400">Chọn CSDL hoặc tự nhập</span>
                             </div>
 
                             <!-- Hidden select lưu danh mục chất liệu từ CSDL -->
@@ -742,12 +709,12 @@
                         </div>
 
                         <!-- Combobox Form dáng -->
-                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 space-y-2">
+                        <div class="space-y-2">
                             <div class="flex items-center justify-between">
-                                <label id="nhanFormDang" class="block text-xs font-bold text-slate-700">
-                                    <i class="fa-solid fa-person-rays text-[#C2410C] mr-1"></i>Form dáng <span class="text-red-500">*</span>
+                                <label id="nhanFormDang" class="block text-xs font-semibold text-neutral-700">
+                                    Form dáng <span class="text-red-500">*</span>
                                 </label>
-                                <span class="text-xs text-slate-400">Chọn CSDL hoặc tự nhập</span>
+                                <span class="text-xs text-neutral-400">Chọn CSDL hoặc tự nhập</span>
                             </div>
 
                             <!-- Hidden select lưu danh mục form dáng từ CSDL -->
@@ -830,17 +797,14 @@
                                   class="w-full px-4 py-2 rounded border border-neutral-300 focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] outline-none text-sm transition font-mono"></textarea>
                     </div>
 
-                    <!-- Hàng 5.1: ẢNH ĐẠI DIỆN CHÍNH (ẢNH BÌA / THUMBNAIL) -->
-                    <div class="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-3">
+                    <!-- Hàng 5.1: ẢNH ĐẠI DIỆN CHÍNH -->
+                    <div class="pt-4 border-t border-neutral-200 space-y-3">
                         <div class="flex items-center justify-between">
-                            <label class="block text-xs font-semibold text-slate-800 flex items-center gap-2">
-                                <span class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs">
-                                    <i class="fa-solid fa-star"></i>
-                                </span>
-                                <span>Ảnh đại diện chính (Ảnh bìa sản phẩm)</span>
+                            <label class="block text-xs font-semibold text-neutral-900">
+                                Ảnh đại diện chính (Ảnh bìa sản phẩm)
                             </label>
-                            <span class="text-xs font-bold text-amber-700 bg-amber-100/80 px-2 py-0.5 rounded-full">
-                                Hiển thị trang chủ, danh mục & giỏ hàng
+                            <span class="text-xs font-medium text-neutral-500">
+                                Hiển thị trang chủ, danh mục &amp; giỏ hàng
                             </span>
                         </div>
                         
@@ -886,16 +850,13 @@
                         </div>
                     </div>
 
-                    <!-- Hàng 5.2: ALBUM ẢNH PHỤ CHI TIẾT (SECONDARY IMAGES) -->
-                    <div class="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-3">
+                    <!-- Hàng 5.2: ALBUM ẢNH PHỤ CHI TIẾT -->
+                    <div class="pt-4 border-t border-neutral-200 space-y-3">
                         <div class="flex items-center justify-between">
-                            <label class="block text-xs font-semibold text-slate-800 flex items-center gap-2">
-                                <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs">
-                                    <i class="fa-solid fa-images"></i>
-                                </span>
-                                <span>Album ảnh phụ chi tiết (Góc chụp, chất liệu, form dáng)</span>
+                            <label class="block text-xs font-semibold text-neutral-900">
+                                Album ảnh phụ chi tiết (Góc chụp, chất liệu, form dáng)
                             </label>
-                            <span class="text-xs font-bold text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-full">
+                            <span class="text-xs font-medium text-neutral-500">
                                 Không giới hạn số lượng ảnh
                             </span>
                         </div>
@@ -939,19 +900,19 @@
                     </div>
 
                     <!-- Hàng 6: Checkbox Nổi bật & Kích hoạt bán -->
-                    <div class="grid grid-cols-2 gap-4 pt-1">
-                        <label class="p-3 rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer hover:bg-slate-50">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-neutral-200">
+                        <label class="py-1 flex items-center justify-between cursor-pointer">
                             <div>
-                                <div class="text-xs font-bold text-slate-800">Sản phẩm Nổi bật</div>
-                                <div class="text-xs text-slate-400">Gắn nhãn HOT / Best Seller</div>
+                                <div class="text-xs font-semibold text-neutral-900">Sản phẩm Nổi bật</div>
+                                <div class="text-xs text-neutral-500">Gắn nhãn HOT / Best Seller</div>
                             </div>
                             <input type="checkbox" th:field="*{noiBat}" class="w-4 h-4 rounded text-[#C2410C] focus:ring-[#C2410C] cursor-pointer">
                         </label>
 
-                        <label class="p-3 rounded-xl border border-slate-200 flex items-center justify-between cursor-pointer hover:bg-slate-50">
+                        <label class="py-1 flex items-center justify-between cursor-pointer">
                             <div>
-                                <div class="text-xs font-bold text-slate-800">Mở bán ngay</div>
-                                <div class="text-xs text-slate-400">Hiển thị trên Cửa hàng Storefront</div>
+                                <div class="text-xs font-semibold text-neutral-900">Mở bán ngay</div>
+                                <div class="text-xs text-neutral-500">Hiển thị trên Cửa hàng Storefront</div>
                             </div>
                             <input type="checkbox" th:field="*{kichHoat}" class="w-4 h-4 rounded text-[#C2410C] focus:ring-[#C2410C] cursor-pointer">
                         </label>
@@ -985,46 +946,42 @@
     <div id="modalQuanLyAlbumAnh"
          class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4 overflow-y-auto">
         
-        <div class="bg-white rounded-3xl max-w-4xl w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col max-h-[92vh]">
+        <div class="bg-white rounded-lg max-w-4xl w-full my-8 overflow-hidden border border-neutral-200 shadow-xl flex flex-col max-h-[92vh]">
             
             <!-- Modal Header -->
-            <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-white flex-shrink-0">
-                <div class="flex items-center gap-3">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm sm:text-base font-semibold text-slate-900" id="albumModalTenSP">Bộ sưu tập hình ảnh</h3>
-                            <span id="albumModalMaSP" class="font-mono text-xs font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200"></span>
-                            <span id="albumModalCount" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full"></span>
-                        </div>
-                        <p class="text-xs text-slate-500 mt-0.5">Quản lý <strong>Ảnh bìa đại diện (1:1)</strong> và toàn bộ <strong>Ảnh phụ chi tiết</strong> của sản phẩm</p>
+            <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-white flex-shrink-0">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base font-semibold text-neutral-900" id="albumModalTenSP">Bộ sưu tập hình ảnh</h2>
+                        <span id="albumModalMaSP" class="font-mono text-xs font-semibold text-sky-700 bg-sky-100 px-2 py-0.5 rounded"></span>
+                        <span id="albumModalCount" class="text-xs font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded"></span>
                     </div>
+                    <p class="text-xs text-neutral-500 mt-0.5">Quản lý Ảnh bìa đại diện (1:1) và toàn bộ Ảnh phụ chi tiết của sản phẩm</p>
                 </div>
                 <button type="button"
                         onclick="dongModalAlbumAnh()"
-                        class="text-slate-400 hover:text-slate-700 p-2 rounded-xl hover:bg-slate-100 transition focus:outline-none cursor-pointer">
-                    <i class="fa-solid fa-xmark text-lg"></i>
+                        class="text-neutral-400 hover:text-neutral-700 p-2 rounded hover:bg-neutral-100 cursor-pointer"
+                        aria-label="Đóng hộp thoại ảnh">
+                    <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
                 </button>
             </div>
 
             <!-- Modal Body (Scrollable) -->
-            <div class="p-6 overflow-y-auto space-y-6 flex-grow">
+            <div class="p-6 overflow-y-auto space-y-5 flex-grow">
                 
                 <!-- Toast thông báo trong modal -->
-                <div id="albumModalAlert" class="hidden p-3 rounded-xl text-xs font-semibold flex items-center justify-between transition">
+                <div id="albumModalAlert" class="hidden p-3 rounded text-xs font-semibold flex items-center justify-between">
                     <span id="albumModalAlertText"></span>
                     <button type="button" onclick="document.getElementById('albumModalAlert').classList.add('hidden')"><i class="fa-solid fa-xmark"></i></button>
                 </div>
 
                 <!-- Khu vực 1: Ảnh đại diện chính hiện tại -->
-                <div class="p-4 rounded-2xl bg-neutral-50 border border-neutral-200 space-y-3">
+                <div class="pb-4 border-b border-neutral-200 space-y-3">
                     <div class="flex items-center justify-between">
-                        <label class="text-xs font-semibold text-slate-800 flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-lg bg-amber-500 text-white flex items-center justify-center text-xs">
-                                <i class="fa-solid fa-star"></i>
-                            </span>
-                            <span>Ảnh đại diện chính (Ảnh bìa sản phẩm)</span>
+                        <label class="text-xs font-semibold text-neutral-900">
+                            Ảnh đại diện chính (Ảnh bìa sản phẩm)
                         </label>
-                        <span class="text-xs font-bold text-amber-700 bg-amber-100 px-3 py-0.5 rounded-full">Ảnh bìa hiển thị chính</span>
+                        <span class="text-xs font-medium text-neutral-500">Ảnh bìa hiển thị chính</span>
                     </div>
 
                     <div id="albumModalCoverContainer" class="flex items-center gap-4">
@@ -1035,43 +992,39 @@
                 <!-- Khu vực 2: Danh sách ảnh phụ chi tiết -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
-                        <label class="text-xs font-semibold text-slate-800 flex items-center gap-2">
-                            <span class="w-6 h-6 rounded-lg bg-blue-600 text-white flex items-center justify-center text-xs">
-                                <i class="fa-solid fa-images"></i>
-                            </span>
-                            <span>Album ảnh phụ chi tiết</span>
+                        <label class="text-xs font-semibold text-neutral-900">
+                            Album ảnh phụ chi tiết
                         </label>
-                        <span id="albumModalPhuCount" class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-0.5 rounded-full">0 ảnh phụ</span>
+                        <span id="albumModalPhuCount" class="text-xs font-medium text-neutral-600 bg-neutral-100 px-2.5 py-0.5 rounded">0 ảnh phụ</span>
                     </div>
 
                     <!-- Container danh sách ảnh phụ -->
-                    <div id="albumModalGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                    <div id="albumModalGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
                         <!-- Render qua JS/AJAX -->
                     </div>
 
-                    <div id="albumModalEmpty" class="hidden py-8 text-center bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                        <i class="fa-regular fa-image text-3xl text-slate-300 mb-2"></i>
-                        <p class="text-xs font-bold text-slate-600">Sản phẩm này chưa có ảnh phụ nào</p>
-                        <p class="text-xs text-slate-400 mt-0.5">Tải thêm ảnh ở khung bên dưới để bổ sung góc nhìn chi tiết cho khách hàng.</p>
+                    <div id="albumModalEmpty" class="hidden py-8 text-center border border-dashed border-neutral-300 rounded">
+                        <i class="fa-regular fa-image text-2xl text-neutral-300 mb-2" aria-hidden="true"></i>
+                        <p class="text-xs font-semibold text-neutral-600">Sản phẩm này chưa có ảnh phụ nào</p>
+                        <p class="text-xs text-neutral-400 mt-0.5">Tải thêm ảnh ở khung bên dưới để bổ sung góc nhìn chi tiết.</p>
                     </div>
                 </div>
 
                 <!-- Khu vực 3: Tải lên thêm hình ảnh mới (Dropzone + URL) -->
-                <div class="p-5 rounded-2xl bg-slate-50/80 border border-slate-200 space-y-4">
+                <div class="pt-4 border-t border-neutral-200 space-y-3">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <label class="block text-xs font-semibold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-cloud-arrow-up text-neutral-500"></i>
-                            <span>Tải lên hình ảnh mới</span>
+                        <label class="block text-xs font-semibold text-neutral-900">
+                            Tải lên hình ảnh mới
                         </label>
 
-                        <!-- Tùy chọn mục đích tải lên: Ảnh phụ hay Ảnh đại diện -->
-                        <div class="flex items-center gap-2 bg-white px-2 py-1 rounded-xl border border-slate-200 text-xs font-bold">
-                            <label class="flex items-center gap-1 cursor-pointer text-blue-700 px-2 py-0.5 rounded-lg hover:bg-blue-50">
-                                <input type="radio" name="modalUploadType" id="uploadTypePhu" value="PHU" checked class="text-blue-600 focus:ring-blue-500 cursor-pointer">
+                        <!-- Tùy chọn mục đích tải lên -->
+                        <div class="flex items-center gap-3 text-xs font-medium">
+                            <label class="flex items-center gap-1.5 cursor-pointer text-neutral-700">
+                                <input type="radio" name="modalUploadType" id="uploadTypePhu" value="PHU" checked class="cursor-pointer">
                                 <span>Thêm vào Ảnh phụ</span>
                             </label>
-                            <label class="flex items-center gap-1 cursor-pointer text-amber-700 px-2 py-0.5 rounded-lg hover:bg-amber-50">
-                                <input type="radio" name="modalUploadType" id="uploadTypeDaiDien" value="DAI_DIEN" class="text-amber-500 focus:ring-amber-500 cursor-pointer">
+                            <label class="flex items-center gap-1.5 cursor-pointer text-neutral-700">
+                                <input type="radio" name="modalUploadType" id="uploadTypeDaiDien" value="DAI_DIEN" class="cursor-pointer">
                                 <span>Đổi làm Ảnh đại diện chính</span>
                             </label>
                         </div>

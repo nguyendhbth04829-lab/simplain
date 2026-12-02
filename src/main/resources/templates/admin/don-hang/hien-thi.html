@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Đơn hàng | SIMPLAIN CMS</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202f">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202h">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -63,100 +63,83 @@
         </div>
 
         <!-- 2. THẺ THỐNG KÊ NHANH ĐƠN HÀNG ĐA KÊNH (ONLINE & POS) -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            <div class="bg-white p-4 rounded border border-neutral-200 flex items-center justify-between">
-                <div>
-                    <div class="text-xs font-semibold text-neutral-500">Tổng số đơn hàng</div>
-                    <div class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${tongDonHang}">0</div>
-                </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-3">
+            <div class="bg-white p-3.5 rounded-lg border border-neutral-200 min-w-0">
+                <div class="text-xs font-medium text-neutral-500 truncate">Tổng số đơn hàng</div>
+                <div class="text-xl xl:text-[22px] font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${tongDonHang}">0</div>
             </div>
 
-            <div class="bg-white p-4 rounded border border-neutral-200 flex items-center justify-between">
-                <div>
-                    <div class="text-xs font-semibold text-neutral-500">
-                        Chờ xác nhận
-                    </div>
-                    <div class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${soDonCho}">0</div>
-                </div>
+            <div class="bg-white p-3.5 rounded-lg border border-neutral-200 min-w-0">
+                <div class="text-xs font-medium text-neutral-500 truncate">Chờ xác nhận</div>
+                <div class="text-xl xl:text-[22px] font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${soDonCho}">0</div>
             </div>
 
-            <!-- Thẻ Chờ hoàn tiền (Khách hủy đơn hoặc mất hàng khi giao) -->
-            <div class="bg-white p-4 rounded border border-amber-200 flex items-center justify-between"
-                 th:classappend="${soDonChoHoanTien != null and soDonChoHoanTien > 0 ? 'bg-amber-50' : ''}">
-                <div>
-                    <div class="text-xs font-semibold text-amber-800">
-                        Chờ hoàn tiền
-                    </div>
-                    <div class="text-3xl font-semibold text-amber-800 mt-1 tabular-nums" th:text="${soDonChoHoanTien != null ? soDonChoHoanTien : 0}">0</div>
+            <!-- Thẻ Chờ hoàn tiền -->
+            <a th:href="@{/admin/don-hang/hien-thi(maTrangThai='CHO_HOAN_TIEN')}" title="Xem danh sách đơn chờ hoàn tiền"
+               class="block p-3.5 rounded-lg border min-w-0 hover:border-amber-400"
+               th:classappend="${soDonChoHoanTien != null and soDonChoHoanTien > 0 ? 'border-amber-300 bg-amber-50' : 'border-neutral-200 bg-white'}">
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-medium truncate" th:classappend="${soDonChoHoanTien != null and soDonChoHoanTien > 0 ? 'text-amber-800' : 'text-neutral-500'}">Chờ hoàn tiền</span>
+                    <span class="text-xs text-neutral-400">&rarr;</span>
                 </div>
-                <a th:href="@{/admin/don-hang/hien-thi(maTrangThai='CHO_HOAN_TIEN')}" title="Xem danh sách đơn chờ hoàn tiền"
-                   class="w-8 h-8 rounded border border-neutral-300 bg-white text-neutral-500 flex items-center justify-center text-xs hover:bg-neutral-50 transition">
-                    <i class="fa-solid fa-money-bill-transfer"></i>
-                </a>
-            </div>
+                <div class="text-xl xl:text-[22px] font-semibold mt-1 tabular-nums"
+                     th:classappend="${soDonChoHoanTien != null and soDonChoHoanTien > 0 ? 'text-amber-900' : 'text-neutral-900'}"
+                     th:text="${soDonChoHoanTien != null ? soDonChoHoanTien : 0}">0</div>
+            </a>
 
-            <div class="bg-white p-4 rounded border border-neutral-200 flex items-center justify-between">
-                <div>
-                    <div class="text-xs font-semibold text-neutral-500">
-                        Kênh Online
-                    </div>
-                    <div class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${soDonOnline}">0</div>
+            <a th:href="@{/admin/don-hang/hien-thi(loaiDonHang='ONLINE')}" title="Xem riêng đơn Online"
+               class="block bg-white p-3.5 rounded-lg border border-neutral-200 min-w-0 hover:border-neutral-400">
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-medium text-neutral-500 truncate">Kênh Online</span>
+                    <span class="text-xs text-neutral-400">&rarr;</span>
                 </div>
-                <a th:href="@{/admin/don-hang/hien-thi(loaiDonHang='ONLINE')}" title="Xem riêng đơn Online"
-                   class="w-8 h-8 rounded border border-neutral-300 bg-white text-neutral-500 flex items-center justify-center text-xs hover:bg-neutral-50 transition">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </a>
-            </div>
+                <div class="text-xl xl:text-[22px] font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${soDonOnline}">0</div>
+            </a>
 
-            <div class="bg-white p-4 rounded border border-neutral-200 flex items-center justify-between">
-                <div>
-                    <div class="text-xs font-semibold text-neutral-500">
-                        Tại quầy (POS)
-                    </div>
-                    <div class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${soDonPos}">0</div>
+            <a th:href="@{/admin/don-hang/hien-thi(loaiDonHang='TAI_QUAY')}" title="Xem riêng đơn POS"
+               class="block bg-white p-3.5 rounded-lg border border-neutral-200 min-w-0 hover:border-neutral-400">
+                <div class="flex items-center justify-between gap-1">
+                    <span class="text-xs font-medium text-neutral-500 truncate">Tại quầy (POS)</span>
+                    <span class="text-xs text-neutral-400">&rarr;</span>
                 </div>
-                <a th:href="@{/admin/don-hang/hien-thi(loaiDonHang='TAI_QUAY')}" title="Xem riêng đơn POS"
-                   class="w-8 h-8 rounded border border-neutral-300 bg-white text-neutral-500 flex items-center justify-center text-xs hover:bg-neutral-50 transition">
-                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                </a>
-            </div>
+                <div class="text-xl xl:text-[22px] font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${soDonPos}">0</div>
+            </a>
 
-            <div class="bg-white p-4 rounded border border-neutral-200 flex items-center justify-between">
-                <div>
-                    <div class="text-xs font-semibold text-neutral-500">Tổng doanh thu</div>
-                    <div class="text-2xl font-semibold text-neutral-900 mt-1 tabular-nums"
-                         th:text="${#numbers.formatDecimal(tongDoanhThu, 0, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
-                </div>
+            <div class="bg-white p-3.5 rounded-lg border border-neutral-200 min-w-0">
+                <div class="text-xs font-medium text-neutral-500 truncate">Tổng doanh thu</div>
+                <div class="text-lg xl:text-xl font-semibold text-neutral-900 mt-1 tabular-nums whitespace-nowrap"
+                     th:title="${#numbers.formatDecimal(tongDoanhThu, 0, 'POINT', 0, 'COMMA') + ' đ'}"
+                     th:text="${#numbers.formatDecimal(tongDoanhThu, 0, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</div>
             </div>
         </div>
 
         <!-- 3. KHỐI TÌM KIẾM VÀ BỘ LỌC ĐƠN HÀNG -->
-        <div class="bg-white p-4 rounded border border-neutral-200">
-            <form th:action="@{/admin/don-hang/hien-thi}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div class="bg-white p-3.5 rounded-lg border border-neutral-200">
+            <form th:action="@{/admin/don-hang/hien-thi}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                 
-                <div class="sm:col-span-4">
-                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                <div class="sm:col-span-5">
+                    <label class="block text-xs font-medium text-neutral-500 mb-1">
                         Tìm kiếm đơn hàng
                     </label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
-                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-neutral-400">
+                            <i class="fa-solid fa-magnifying-glass text-xs" aria-hidden="true"></i>
                         </span>
                         <input type="text" name="tuKhoa" th:value="${tuKhoa}"
                                placeholder="Tìm theo Mã đơn, Khách hàng, SĐT..."
-                               class="w-full pl-10 pr-3 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition bg-white">
+                               class="w-full pl-9 pr-3 h-9 rounded border border-neutral-300 text-sm bg-white text-neutral-900">
                     </div>
                 </div>
 
                 <div class="sm:col-span-3">
-                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                    <label class="block text-xs font-medium text-neutral-500 mb-1">
                         Trạng thái đơn hàng
                     </label>
                     <select name="maTrangThai"
-                            class="w-full px-3 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition bg-white">
+                            class="w-full px-3 h-9 rounded border border-neutral-300 text-sm bg-white text-neutral-900">
                         <option value="">Tất cả trạng thái</option>
-                        <option value="CHO_HOAN_TIEN" th:selected="${maTrangThai == 'CHO_HOAN_TIEN'}" class="text-amber-800">Chờ hoàn tiền (khách hủy, thất lạc)</option>
-                        <option value="DA_HOAN_TIEN" th:selected="${maTrangThai == 'DA_HOAN_TIEN'}" class="text-emerald-800">Đã hoàn tiền (đã gửi bill)</option>
+                        <option value="CHO_HOAN_TIEN" th:selected="${maTrangThai == 'CHO_HOAN_TIEN'}">Chờ hoàn tiền (khách hủy, thất lạc)</option>
+                        <option value="DA_HOAN_TIEN" th:selected="${maTrangThai == 'DA_HOAN_TIEN'}">Đã hoàn tiền (đã gửi bill)</option>
                         <option th:each="tt : ${dsTrangThai}"
                                 th:value="${tt.maTrangThai}"
                                 th:text="${tt.tenTrangThai}"
@@ -164,25 +147,25 @@
                     </select>
                 </div>
 
-                <div class="sm:col-span-3">
-                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
-                        Kênh bán hàng
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-medium text-neutral-500 mb-1">
+                        Kênh bán
                     </label>
                     <select name="loaiDonHang"
-                            class="w-full px-3 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition bg-white">
-                        <option value="">Tất cả kênh bán</option>
-                        <option value="ONLINE" th:selected="${loaiDonHang == 'ONLINE'}">Online (website)</option>
+                            class="w-full px-3 h-9 rounded border border-neutral-300 text-sm bg-white text-neutral-900">
+                        <option value="">Tất cả kênh</option>
+                        <option value="ONLINE" th:selected="${loaiDonHang == 'ONLINE'}">Online (web)</option>
                         <option value="TAI_QUAY" th:selected="${loaiDonHang == 'TAI_QUAY'}">Tại quầy (POS)</option>
                     </select>
                 </div>
 
                 <div class="sm:col-span-2 flex items-center gap-2">
                     <button type="submit"
-                            class="flex-1 h-9 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 rounded transition text-center cursor-pointer">
+                            class="btn-navy flex-1 h-9 px-4 text-sm">
                         Lọc
                     </button>
                     <a th:href="@{/admin/don-hang/hien-thi}"
-                       class="px-2 h-9 inline-flex items-center text-blue-600 hover:text-blue-700 text-sm font-semibold transition text-center"
+                       class="px-2 h-9 inline-flex items-center text-neutral-600 hover:text-neutral-900 text-xs font-medium"
                        title="Đặt lại bộ lọc">
                         Đặt lại
                     </a>
@@ -192,81 +175,81 @@
         </div>
 
         <!-- 4. BẢNG DANH SÁCH ĐƠN HÀNG -->
-        <div class="bg-white rounded border border-neutral-200 overflow-hidden">
+        <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
             
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-neutral-700">
-                    <thead class="bg-neutral-50 text-xs font-semibold text-neutral-500 border-b border-neutral-200">
+            <div class="overflow-x-auto ops-table-wrap" tabindex="0" role="region" aria-label="Danh sách đơn hàng">
+                <table class="w-full text-left text-sm text-neutral-700 ops-sticky-action">
+                    <thead class="text-xs font-semibold text-neutral-500 border-b border-neutral-200">
                         <tr>
-                            <th class="py-3 px-3 w-12 text-center">STT</th>
-                            <th class="py-3 px-3">Mã đơn hàng</th>
-                            <th class="py-3 px-3">Người nhận</th>
-                            <th class="py-3 px-3">Địa chỉ giao hàng</th>
-                            <th class="py-3 px-3 min-w-[130px]">Thanh toán</th>
-                            <th class="py-3 px-3 text-right whitespace-nowrap">Tổng tiền</th>
-                            <th class="py-3 px-3 text-center">Trạng thái</th>
-                            <th class="py-3 px-3">Ngày đặt</th>
-                            <th class="py-3 px-3 text-center w-[124px]">Thao tác</th>
+                            <th class="hidden 2xl:table-cell py-3 px-2 w-10 text-center">STT</th>
+                            <th class="py-3 px-2">Mã đơn hàng</th>
+                            <th class="py-3 px-2">Người nhận</th>
+                            <th class="py-3 px-2">Địa chỉ giao hàng</th>
+                            <th class="py-3 px-2">Thanh toán</th>
+                            <th class="py-3 px-2 text-right whitespace-nowrap">Tổng tiền</th>
+                            <th class="py-3 px-2 text-center">Trạng thái</th>
+                            <th class="py-3 px-2">Ngày đặt</th>
+                            <th class="py-3 px-2 text-center w-[98px]">Thao tác</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-neutral-200">
                         
                         <tr th:each="dh, stat : ${trangDonHang.content}" class="hover:bg-neutral-50 transition">
                             
-                            <td class="py-3 px-3 text-center font-mono text-neutral-500"
+                            <td class="hidden 2xl:table-cell py-3 px-2 text-center font-mono text-neutral-500"
                                 th:text="${stat.count + (currentPage * pageSize)}">1</td>
 
-                            <td class="py-3 px-3">
-                                <div class="flex items-center gap-1.5 flex-wrap">
+                            <td class="py-3 px-2">
+                                <div class="flex items-center gap-1 flex-wrap">
                                     <span class="font-mono font-semibold text-neutral-900 text-xs"
                                           th:text="${'#' + dh.maDonHang}">#DH123456</span>
                                     <span th:if="${dh.loaiDonHang == 'TAI_QUAY'}"
-                                          class="h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700 inline-flex items-center gap-1">
+                                          class="h-[22px] px-1.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-700 inline-flex items-center">
                                         Tại quầy
                                     </span>
                                     <span th:if="${dh.loaiDonHang == 'ONLINE' or dh.loaiDonHang == null}"
-                                          class="h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700 inline-flex items-center gap-1">
+                                          class="h-[22px] px-1.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-700 inline-flex items-center">
                                         Online
                                     </span>
                                 </div>
                             </td>
 
-                            <td class="py-3 px-3">
+                            <td class="py-3 px-2">
                                 <div class="font-semibold text-slate-900" th:text="${dh.tenNguoiNhan}">Nguyễn Văn A</div>
                                 <div class="text-xs text-slate-500 font-mono" th:text="${dh.soDienThoaiNhan}">0987654321</div>
                             </td>
 
-                            <td class="py-3 px-3" th:title="${dh.diaChiGiaoHang}">
+                            <td class="py-3 px-2" th:title="${dh.diaChiGiaoHang}">
                                 <!-- Địa chỉ dài: cắt bằng dấu ... (rê chuột để xem đủ) để bảng vừa khung -->
-                                <div class="max-w-[150px] xl:max-w-[200px] 2xl:max-w-[300px] truncate text-slate-600" th:text="${dh.diaChiGiaoHang}">123 Phố Cầu Giấy...</div>
+                                <div class="max-w-[92px] xl:max-w-[115px] 2xl:max-w-[240px] truncate text-slate-600" th:text="${dh.diaChiGiaoHang}">123 Phố Cầu Giấy...</div>
                             </td>
 
-                            <td class="py-3 px-3">
+                            <td class="py-3 px-2">
                                 <span th:if="${dh.phuongThucThanhToan != null}" class="font-semibold text-slate-800 text-xs leading-snug flex items-start gap-1.5">
                                     <i th:if="${#strings.contains(dh.phuongThucThanhToan.maPhuongThuc, 'VNPAY')}" class="fa-solid fa-qrcode text-neutral-500"></i>
                                     <i th:if="${#strings.contains(dh.phuongThucThanhToan.maPhuongThuc, 'MOMO')}" class="fa-solid fa-wallet text-neutral-500"></i>
                                     <i th:if="${#strings.contains(dh.phuongThucThanhToan.maPhuongThuc, 'COD')}" class="fa-solid fa-money-bill-wave text-neutral-500"></i>
-                                    <span th:text="${dh.phuongThucThanhToan.tenPhuongThuc}">COD</span>
+                                    <span class="max-w-[120px] xl:max-w-[140px] 2xl:max-w-none line-clamp-2" th:text="${dh.phuongThucThanhToan.tenPhuongThuc}">COD</span>
                                 </span>
                                 <span th:unless="${dh.phuongThucThanhToan != null}" class="text-neutral-500">COD</span>
                             </td>
 
-                            <td class="py-3 px-3 text-right font-semibold text-neutral-900 font-mono tabular-nums text-sm whitespace-nowrap"
+                            <td class="py-3 px-2 text-right font-semibold text-neutral-900 font-mono tabular-nums text-sm whitespace-nowrap"
                                 th:text="${#numbers.formatDecimal(dh.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 350.000 đ
                             </td>
 
-                            <td class="py-3 px-3 text-center">
+                            <td class="py-3 px-2 text-center">
                                 <span th:if="${dh.trangThaiDonHang.maTrangThai == 'CHO_XAC_NHAN'}"
                                       class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-amber-50 text-amber-800">
                                     <span>Chờ xác nhận</span>
                                 </span>
                                 <span th:if="${dh.trangThaiDonHang.maTrangThai == 'DANG_XU_LY'}"
-                                      class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-[#E8EEFC] text-[#1D4ED8]">
+                                      class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">
                                     <span>Đã xác nhận</span>
                                 </span>
                                 <span th:if="${dh.trangThaiDonHang.maTrangThai == 'DANG_GIAO'}"
-                                      class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-[#E8EEFC] text-[#1D4ED8]">
+                                      class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">
                                     <span th:text="${dh.loaiDonHang == 'TAI_QUAY'} ? 'Giao hàng' : 'Đang giao hàng'">Đang giao hàng</span>
                                 </span>
                                 <span th:if="${dh.trangThaiDonHang.maTrangThai == 'HOAN_THANH'}"
@@ -274,8 +257,8 @@
                                     <span th:text="${dh.loaiDonHang == 'TAI_QUAY'} ? 'Đã nhận' : 'Đã nhận hàng'">Đã nhận hàng</span>
                                 </span>
                                 <span th:if="${dh.trangThaiDonHang.maTrangThai == 'DA_HUY'}"
-                                      th:classappend="${dh.ghiChu != null and (dh.ghiChu.contains('thất lạc') or dh.ghiChu.contains('THẤT LẠC') or dh.ghiChu.contains('mất'))} ? 'bg-red-100 text-red-900 border-red-300' : 'bg-rose-50 text-rose-700 border-rose-200'"
-                                      class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap border">
+                                      th:classappend="${dh.ghiChu != null and (dh.ghiChu.contains('thất lạc') or dh.ghiChu.contains('THẤT LẠC') or dh.ghiChu.contains('mất'))} ? 'bg-red-100 text-red-900' : 'bg-red-50 text-red-700'"
+                                      class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap">
                                     <span th:text="${dh.ghiChu != null and (dh.ghiChu.contains('thất lạc') or dh.ghiChu.contains('THẤT LẠC') or dh.ghiChu.contains('mất'))} ? 'Mất khi giao' : 'Đã hủy'">Đã hủy</span>
                                 </span>
                                 <span th:if="${dh.trangThaiDonHang.maTrangThai == 'GIAO_THAT_BAI'}"
@@ -299,7 +282,7 @@
                                     <span>Đã trả hàng (Hoàn tiền)</span>
                                 </span>
                                 <span th:if="${dh.trangThaiDonHang.maTrangThai == 'DA_DOI_HANG'}"
-                                      class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-[#E8EEFC] text-[#1D4ED8]">
+                                      class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-sky-100 text-sky-700">
                                     <span>Đã đổi hàng</span>
                                 </span>
 
@@ -332,14 +315,13 @@
                                 </div>
                             </td>
 
-                            <td class="py-3 px-3 text-neutral-500 tabular-nums text-xs whitespace-nowrap">
+                            <td class="py-3 px-2 text-neutral-500 tabular-nums text-xs whitespace-nowrap">
                                 <div th:text="${#temporals.format(dh.ngayTao, 'dd/MM/yyyy')}">25/10/2026</div>
                                 <div th:text="${#temporals.format(dh.ngayTao, 'HH:mm')}">15:30</div>
                             </td>
 
-                            <td class="py-3 px-3 text-center">
-                                <!-- Nút thao tác xếp dọc, cùng bề rộng: không bị cắt ở zoom 100% -->
-                                <div class="flex flex-col items-stretch gap-1.5 w-[108px] mx-auto [&>*]:whitespace-nowrap [&>*]:justify-center">
+                            <td class="py-3 px-2 text-center">
+                                <div class="flex flex-col items-stretch gap-1.5 w-[94px] mx-auto [&>*]:whitespace-nowrap [&>*]:justify-center">
                                     <!-- Nút xem chi tiết mặt hàng, tồn kho & timeline vận đơn -->
                                     <button type="button"
                                             th:data-id="${dh.id}"
@@ -496,175 +478,173 @@
     </main>
 
     <!-- MODAL 1: XEM CHI TIẾT MẶT HÀNG & TRỪ TỒN KHO THỰC TẾ -->
-    <div id="modalChiTiet" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-3xl w-full p-6 flex flex-col max-h-[92vh] overflow-hidden">
+    <div id="modalChiTiet" class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-3xl w-full p-6 flex flex-col max-h-[92vh] overflow-hidden">
             
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 flex-shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-900">Chi tiết Mặt hàng trong Đơn hàng</h3>
-                        <p id="modalMaDonHang" class="text-xs text-slate-500 font-mono">#DH...</p>
-                    </div>
+            <div class="flex items-center justify-between pb-3 border-b border-neutral-200 flex-shrink-0">
+                <div>
+                    <h2 class="text-base font-semibold text-neutral-900">Chi tiết đơn hàng</h2>
+                    <p id="modalMaDonHang" class="text-xs text-neutral-500 font-mono">#DH...</p>
                 </div>
-                <button type="button" onclick="dongModal('modalChiTiet')" class="px-2.5 py-1 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold text-xs transition cursor-pointer">
+                <button type="button" onclick="dongModal('modalChiTiet')" class="px-2.5 py-1 rounded text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 font-semibold text-xs cursor-pointer">
                     Đóng
                 </button>
             </div>
 
             <!-- Khu vực nội dung cuộn mượt mà không bị tràn màn hình -->
-            <div class="overflow-y-auto pr-2 space-y-4 flex-1">
-                <!-- Tóm tắt người nhận & thông tin vận đơn -->
-                <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 text-xs space-y-1.5">
+            <div class="overflow-y-auto pr-2 space-y-4 flex-1 pt-3">
+                <!-- Tóm tắt người nhận & thông tin vận đơn (phẳng, chia ngăn bằng hairline) -->
+                <div class="py-2 border-b border-neutral-200 text-xs space-y-1.5">
                     <div class="flex justify-between">
-                        <span class="text-slate-500">Người nhận:</span>
-                        <span id="modalReceiver" class="font-semibold text-slate-900">Nguyễn Văn A</span>
-                    </div>
-                    <div class="flex justify-between">
-                        <span class="text-slate-500">Số điện thoại:</span>
-                        <span id="modalPhone" class="font-semibold font-mono text-slate-900">0987654321</span>
+                        <span class="text-neutral-500">Người nhận:</span>
+                        <span id="modalReceiver" class="font-semibold text-neutral-900">Nguyễn Văn A</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-slate-500">Địa chỉ giao:</span>
-                        <span id="modalAddress" class="font-medium text-slate-700 text-right max-w-md">123 Phố...</span>
+                        <span class="text-neutral-500">Số điện thoại:</span>
+                        <span id="modalPhone" class="font-semibold font-mono text-neutral-900">0987654321</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-slate-500">Mã vận đơn:</span>
-                        <span id="modalTracking" class="font-semibold font-mono text-slate-900">—</span>
+                        <span class="text-neutral-500">Địa chỉ giao:</span>
+                        <span id="modalAddress" class="font-medium text-neutral-700 text-right max-w-md">123 Phố...</span>
                     </div>
-                    <div class="flex justify-between items-center border-t border-slate-200/60 pt-1">
-                        <span class="text-slate-500">Trạng thái hiện tại:</span>
-                        <span id="modalStatusBadge" class="font-semibold text-xs px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">Chờ xác nhận</span>
+                    <div class="flex justify-between">
+                        <span class="text-neutral-500">Mã vận đơn:</span>
+                        <span id="modalTracking" class="font-semibold font-mono text-neutral-900">—</span>
                     </div>
-                    <div id="modalNoteRow" class="flex justify-between border-t border-slate-200/60 pt-1 text-xs">
-                        <span class="text-slate-400">Ghi chú đơn hàng:</span>
-                        <span id="modalNote" class="italic text-slate-600">Giao hàng giờ hành chính</span>
+                    <div class="flex justify-between items-center border-t border-neutral-100 pt-1.5">
+                        <span class="text-neutral-500">Trạng thái hiện tại:</span>
+                        <span id="modalStatusBadge" class="font-semibold text-xs px-2.5 py-0.5 rounded bg-neutral-100 text-neutral-700">Chờ xác nhận</span>
+                    </div>
+                    <div id="modalNoteRow" class="flex justify-between border-t border-neutral-100 pt-1.5 text-xs">
+                        <span class="text-neutral-500">Ghi chú đơn hàng:</span>
+                        <span id="modalNote" class="italic text-neutral-600">Giao hàng giờ hành chính</span>
                     </div>
                 </div>
 
-                <!-- Bảng mặt hàng đã trừ kho thật (US21 - Tiêu chí 1 & 2) -->
+                <!-- Bảng mặt hàng đã trừ kho thật -->
                 <div>
-                    <div class="text-xs font-semibold text-slate-600 mb-2 flex items-center justify-between">
-                        <span>Mặt hàng đã xuất kho (Trừ tồn kho thật)</span>
-                        <span class="text-xs text-emerald-600 font-semibold flex items-center gap-1">
-                            <i class="fa-solid fa-check"></i> Đã trừ kho tự động
+                    <div class="text-xs font-semibold text-neutral-700 mb-2 flex items-center justify-between">
+                        <span>Mặt hàng đã xuất kho</span>
+                        <span class="text-xs text-emerald-700 font-semibold flex items-center gap-1">
+                            <i class="fa-solid fa-check" aria-hidden="true"></i> Đã trừ kho tự động
                         </span>
                     </div>
-                    <div class="border border-slate-200 rounded-xl overflow-hidden max-h-48 overflow-y-auto">
+                    <div class="border-y border-neutral-200 max-h-48 overflow-y-auto ops-table-wrap">
                         <table class="w-full text-left text-xs">
-                            <thead class="bg-slate-100/80 text-xs font-semibold text-slate-500">
+                            <thead class="text-xs font-semibold text-neutral-500 border-b border-neutral-200">
                                 <tr>
-                                    <th class="p-2.5">Sản Phẩm</th>
+                                    <th class="p-2.5">Sản phẩm</th>
                                     <th class="p-2.5">Mã SKU</th>
-                                    <th class="p-2.5 text-center">Số Lượng</th>
-                                    <th class="p-2.5 text-right">Đơn Giá</th>
-                                    <th class="p-2.5 text-right">Thành Tiền</th>
-                                    <th class="p-2.5 text-center">Tình Trạng</th>
+                                    <th class="p-2.5 text-center">Số lượng</th>
+                                    <th class="p-2.5 text-right">Đơn giá</th>
+                                    <th class="p-2.5 text-right">Thành tiền</th>
+                                    <th class="p-2.5 text-center">Tình trạng</th>
                                 </tr>
                             </thead>
                             <tbody id="modalItemTableBody" class="divide-y divide-neutral-200">
                                 <tr>
-                                    <td colspan="6" class="p-4 text-center text-slate-400 text-xs">Đang tải dữ liệu mặt hàng...</td>
+                                    <td colspan="6" class="p-4 text-center text-neutral-500 text-xs">Đang tải dữ liệu mặt hàng...</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
                 </div>
 
-                <!-- Chi phí đơn hàng: tiền hàng, giảm giá, phí vận chuyển (gồm phí thu hộ COD) -->
-                <div class="pt-2 border-t border-slate-100 text-xs space-y-1">
-                    <div class="flex justify-between"><span class="text-slate-500">Tiền hàng:</span><span id="modalGoods" class="font-mono font-semibold">0 đ</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Giảm giá voucher:</span><span id="modalDiscount" class="font-mono text-rose-600">0 đ</span></div>
-                    <div id="modalCoolcashRow" class="flex justify-between"><span class="text-slate-500">Trừ điểm tích lũy:</span><span id="modalCoolcash" class="font-mono text-amber-700">0 đ</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Phí vận chuyển:</span><span id="modalShip" class="font-mono font-semibold">0 đ</span></div>
+                <!-- Chi phí đơn hàng -->
+                <div class="pt-2 border-t border-neutral-200 text-xs space-y-1">
+                    <div class="flex justify-between"><span class="text-neutral-500">Tiền hàng:</span><span id="modalGoods" class="font-mono font-semibold">0 đ</span></div>
+                    <div class="flex justify-between"><span class="text-neutral-500">Giảm giá voucher:</span><span id="modalDiscount" class="font-mono text-red-700">0 đ</span></div>
+                    <div id="modalCoolcashRow" class="flex justify-between"><span class="text-neutral-500">Trừ điểm tích lũy:</span><span id="modalCoolcash" class="font-mono text-amber-700">0 đ</span></div>
+                    <div class="flex justify-between"><span class="text-neutral-500">Phí vận chuyển:</span><span id="modalShip" class="font-mono font-semibold">0 đ</span></div>
                 </div>
 
                 <!-- Tổng cộng -->
-                <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                    <span class="font-semibold text-slate-600">Tổng thanh toán đơn hàng:</span>
-                    <span id="modalTotal" class="text-base font-semibold text-blue-600 font-mono">0 đ</span>
+                <div class="flex items-center justify-between pt-2 border-t border-neutral-200 text-xs">
+                    <span class="font-semibold text-neutral-700">Tổng thanh toán đơn hàng:</span>
+                    <span id="modalTotal" class="text-base font-semibold text-[#C2410C] font-mono tabular-nums">0 đ</span>
                 </div>
 
-                <!-- Thanh toán: trạng thái và nút xác nhận đã thanh toán -->
-                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <!-- Thanh toán -->
+                <div class="flex items-center justify-between gap-2 py-2.5 border-y border-neutral-200 text-xs">
                     <div>
-                        <span class="text-slate-500">Thanh toán:</span>
-                        <span id="modalPayMethod" class="font-semibold text-slate-800"></span>
-                        <span id="modalPayBadge" class="ml-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-200 text-slate-700">Chưa thanh toán</span>
+                        <span class="text-neutral-500">Thanh toán:</span>
+                        <span id="modalPayMethod" class="font-semibold text-neutral-900"></span>
+                        <span id="modalPayBadge" class="ml-1 px-2 py-0.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">Chưa thanh toán</span>
                     </div>
                     <form id="formXacNhanThanhToan" method="POST" action="" class="hidden"
                           onsubmit="return confirm('Xác nhận cửa hàng đã nhận đủ tiền cho đơn này?');">
-                        <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs cursor-pointer">
-                            <i class="fa-solid fa-money-check-dollar"></i> Xác nhận đã thanh toán
+                        <button type="submit" class="px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs cursor-pointer">
+                            <i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i> Xác nhận đã thanh toán
                         </button>
                     </form>
                 </div>
 
                 <!-- KHU VỰC THÔNG TIN HOÀN TIỀN & XÁC NHẬN GỬI BILL (ADMIN) -->
-                <div id="modalRefundContainer" class="p-4 rounded-2xl border text-xs space-y-3 hidden">
-                    <div class="flex items-center justify-between pb-2 border-b">
-                        <span class="font-semibold text-slate-900 flex items-center gap-1.5 text-xs">
-                            <i class="fa-solid fa-money-bill-transfer text-blue-600"></i>
+                <div id="modalRefundContainer" class="py-3 border-b border-neutral-200 text-xs space-y-3 hidden">
+                    <div class="flex items-center justify-between">
+                        <span class="font-semibold text-neutral-900 flex items-center gap-1.5 text-xs">
+                            <i class="fa-solid fa-money-bill-transfer text-neutral-500" aria-hidden="true"></i>
                             <span>Thông tin hoàn tiền cho khách</span>
                         </span>
                         <span id="modalRefundStatusBadge" class="px-2 py-0.5 rounded text-xs font-semibold"></span>
                     </div>
-                    <div id="modalRefundBankInfoBox" class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                        <div><span class="text-slate-500">Ngân hàng:</span> <b id="modalRefundBank" class="text-slate-900"></b></div>
-                        <div><span class="text-slate-500">Số tài khoản:</span> <b id="modalRefundAcc" class="font-mono text-blue-700"></b></div>
-                        <div><span class="text-slate-500">Chủ tài khoản:</span> <b id="modalRefundName" class="text-slate-900"></b></div>
-                        <div><span class="text-slate-500">Ghi chú của khách:</span> <span id="modalRefundNote" class="italic text-slate-600"></span></div>
+                    <div id="modalRefundBankInfoBox" class="grid grid-cols-2 gap-2 text-xs bg-neutral-50 p-3 rounded">
+                        <div><span class="text-neutral-500">Ngân hàng:</span> <b id="modalRefundBank" class="text-neutral-900"></b></div>
+                        <div><span class="text-neutral-500">Số tài khoản:</span> <b id="modalRefundAcc" class="font-mono text-sky-700"></b></div>
+                        <div><span class="text-neutral-500">Chủ tài khoản:</span> <b id="modalRefundName" class="text-neutral-900"></b></div>
+                        <div><span class="text-neutral-500">Ghi chú của khách:</span> <span id="modalRefundNote" class="italic text-neutral-600"></span></div>
                     </div>
 
-                    <div id="modalRefundNoBankAlert" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs space-y-1">
+                    <div id="modalRefundNoBankAlert" class="hidden p-3 rounded bg-amber-50 text-amber-800 text-xs space-y-1">
                         <div class="font-semibold flex items-center gap-1.5 text-amber-900">
-                            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                            <i class="fa-solid fa-triangle-exclamation text-amber-700" aria-hidden="true"></i>
                             <span>Khách hàng chưa điền số tài khoản ngân hàng trên web!</span>
                         </div>
                         <p class="text-xs text-amber-800">
-                            Khách chưa gửi thông tin tài khoản nhận hoàn tiền. Vui lòng liên hệ số điện thoại người nhận: <strong id="modalRefundPhoneContact" class="font-mono text-slate-900"></strong> để hỗ trợ, hoặc chờ khách hàng cập nhật.
+                            Khách chưa gửi thông tin tài khoản nhận hoàn tiền. Vui lòng liên hệ số điện thoại người nhận: <strong id="modalRefundPhoneContact" class="font-mono text-neutral-900"></strong> để hỗ trợ, hoặc chờ khách hàng cập nhật.
                         </p>
                     </div>
 
-                    <!-- Đã hoàn tiền: hiển thị bill & mã GD -->
+                    <!-- Đã hoàn tiền -->
                     <div id="modalRefundDoneBox" class="space-y-2 hidden">
                         <div class="flex items-center gap-2 text-emerald-800 text-xs font-semibold">
-                            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                            <i class="fa-solid fa-circle-check text-emerald-600" aria-hidden="true"></i>
                             <span>Đã hoàn tiền vào <span id="modalRefundDate"></span></span>
-                            <span class="font-mono text-slate-500">(Mã GD: <b id="modalRefundTrans"></b>)</span>
+                            <span class="font-mono text-neutral-500">(Mã GD: <b id="modalRefundTrans"></b>)</span>
                         </div>
                         <div id="modalRefundBillPreview" class="pt-1">
-                            <a id="modalRefundBillLink" href="#" target="_blank" class="inline-block relative rounded-lg border border-slate-200 overflow-hidden group">
-                                <img loading="lazy" decoding="async" id="modalRefundBillImg" src="" alt="Bill hoàn tiền" class="max-h-36 max-w-xs w-auto object-contain rounded-lg group-hover:scale-102 transition" />
+                            <a id="modalRefundBillLink" href="#" target="_blank" class="inline-block relative rounded border border-neutral-200 overflow-hidden group">
+                                <img loading="lazy" decoding="async" id="modalRefundBillImg" src="" alt="Bill hoàn tiền" class="max-h-36 max-w-xs w-auto object-contain rounded" />
                             </a>
                         </div>
                     </div>
 
-                    <!-- Chưa hoàn tiền: Form admin chuyển tiền và upload bill -->
+                    <!-- Chưa hoàn tiền -->
                     <div id="modalRefundActionBox" class="space-y-2 hidden">
-                        <form id="formAdminXacNhanHoanTien" action="" method="post" enctype="multipart/form-data" class="bg-amber-50/70 p-3 rounded-xl border border-amber-200 space-y-2">
+                        <form id="formAdminXacNhanHoanTien" action="" method="post" enctype="multipart/form-data" class="bg-amber-50 p-3 rounded space-y-2">
                             <div class="font-semibold text-amber-900 text-xs flex items-center gap-1.5">
-                                <i class="fa-solid fa-arrow-right-arrow-left text-amber-600"></i>
+                                <i class="fa-solid fa-arrow-right-arrow-left text-amber-700" aria-hidden="true"></i>
                                 <span>Xác nhận đã chuyển khoản &amp; Gửi bill cho khách:</span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-0.5">Mã giao dịch / Mã tham chiếu ngân hàng:</label>
+                                    <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Mã giao dịch / Mã tham chiếu ngân hàng:</label>
                                     <input type="text" name="maGiaoDichHoanTien" placeholder="VD: FT241026888..." required
-                                           class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-mono" />
+                                           class="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-white text-xs font-mono" />
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-slate-700 mb-0.5">Upload ảnh Bill / Biên lai chuyển khoản:</label>
+                                    <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Upload ảnh Bill / Biên lai chuyển khoản:</label>
                                     <input type="file" name="anhBillFile" accept="image/*"
-                                           class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100" />
+                                           class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-neutral-100 file:text-neutral-700" />
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-slate-700 mb-0.5">Hoặc dán URL ảnh Bill (nếu có):</label>
+                                <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Hoặc dán URL ảnh Bill (nếu có):</label>
                                 <input type="text" name="anhBillUrl" placeholder="https://..."
-                                       class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs" />
+                                       class="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-white text-xs" />
                             </div>
                             <div class="pt-1 flex justify-end">
-                                <button type="submit" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs rounded-xl transition cursor-pointer">
+                                <button type="submit" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs rounded cursor-pointer">
                                     Xác nhận hoàn tiền &amp; Lưu bill
                                 </button>
                             </div>
@@ -672,32 +652,32 @@
                     </div>
                 </div>
 
-                <!-- Lịch sử trạng thái & Hành trình vận đơn (US22 - Tiêu chí 2) -->
+                <!-- Lịch sử trạng thái -->
                 <div>
-                    <div class="text-xs font-semibold text-slate-600 mb-2 flex items-center justify-between">
+                    <div class="text-xs font-semibold text-neutral-700 mb-2 flex items-center justify-between">
                         <span class="flex items-center gap-1.5">
-                            <i class="fa-solid fa-clock-rotate-left text-blue-600"></i>
+                            <i class="fa-solid fa-clock-rotate-left text-neutral-500" aria-hidden="true"></i>
                             <span>Lịch sử Trạng thái Đơn hàng</span>
                         </span>
-                        <span id="modalHistoryCount" class="text-xs text-slate-400 font-mono">0 mốc lịch sử</span>
+                        <span id="modalHistoryCount" class="text-xs text-neutral-500 font-mono">0 mốc lịch sử</span>
                     </div>
-                    <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50 max-h-48 overflow-y-auto">
-                        <div id="modalTimelineList" class="space-y-3 relative before:absolute before:top-2 before:bottom-2 before:left-3.5 before:w-0.5 before:bg-slate-200">
-                            <div class="text-center text-slate-400 text-xs py-2">Đang tải lịch sử hành trình...</div>
+                    <div class="border-t border-neutral-200 pt-3 max-h-48 overflow-y-auto">
+                        <div id="modalTimelineList" class="space-y-3 relative before:absolute before:top-2 before:bottom-2 before:left-3.5 before:w-0.5 before:bg-neutral-200">
+                            <div class="text-center text-neutral-500 text-xs py-2">Đang tải lịch sử hành trình...</div>
                         </div>
                     </div>
                 </div>
             </div>
 
             <!-- Fixed Footer -->
-            <div class="flex items-center justify-between pt-3 border-t border-slate-100 flex-shrink-0">
+            <div class="flex items-center justify-between pt-3 border-t border-neutral-200 flex-shrink-0">
                 <button id="btnModalChuyenGiaoThanhCong" type="button" onclick="chuyenNhanhGiaoThanhCongTuChiTiet()"
-                        class="hidden px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs transition cursor-pointer">
+                        class="hidden px-4 py-2 rounded bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs cursor-pointer">
                     Chuyển sang Giao thành công
                 </button>
                 <div class="ml-auto">
                     <button type="button" onclick="dongModal('modalChiTiet')"
-                            class="px-5 py-2.5 rounded-xl btn-navy font-semibold text-xs transition cursor-pointer">
+                            class="btn-navy px-4 py-2 text-xs">
                         Đóng cửa sổ
                     </button>
                 </div>
@@ -705,42 +685,40 @@
         </div>
     </div>
 
-    <!-- MODAL 2: CẬP NHẬT TRẠNG THÁI VẬN ĐƠN & GHI LOG LỊCH SỬ (US22 - Validate quy trình Shopee) -->
-    <div id="modalDoiTrangThai" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-xl sm:max-w-2xl w-full p-6 flex flex-col max-h-[92vh] overflow-hidden">
+    <!-- MODAL 2: CẬP NHẬT TRẠNG THÁI VẬN ĐƠN & GHI LOG LỊCH SỬ -->
+    <div id="modalDoiTrangThai" class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg border border-neutral-200 shadow-xl max-w-xl sm:max-w-2xl w-full p-6 flex flex-col max-h-[92vh] overflow-hidden">
             
-            <div class="flex items-center justify-between pb-3 border-b border-slate-100 flex-shrink-0">
-                <div class="flex items-center gap-2.5">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="text-sm font-semibold text-slate-900">Xử Lý &amp; Chuyển Trạng Thái Đơn Hàng</h3>
-                            <span id="modalCurrentStatusBadge" class="px-2 py-0.5 rounded-md text-xs font-semibold bg-blue-100 text-blue-700">Đang xử lý</span>
-                        </div>
-                        <p id="modalStatusOrderCode" class="text-xs text-slate-500 font-mono font-semibold mt-0.5">#DH...</p>
+            <div class="flex items-center justify-between pb-3 border-b border-neutral-200 flex-shrink-0">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base font-semibold text-neutral-900">Chuyển trạng thái đơn hàng</h2>
+                        <span id="modalCurrentStatusBadge" class="px-2 py-0.5 rounded text-xs font-semibold bg-sky-100 text-sky-700">Đang xử lý</span>
                     </div>
+                    <p id="modalStatusOrderCode" class="text-xs text-neutral-500 font-mono font-semibold mt-0.5">#DH...</p>
                 </div>
-                <button type="button" onclick="dongModal('modalDoiTrangThai')" class="px-2.5 py-1 rounded-xl text-slate-500 hover:text-slate-800 hover:bg-slate-100 font-semibold text-xs transition cursor-pointer">
+                <button type="button" onclick="dongModal('modalDoiTrangThai')" class="px-2.5 py-1 rounded text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 font-semibold text-xs cursor-pointer">
                     Đóng
                 </button>
             </div>
 
             <form id="formDoiTrangThai" method="POST" action="" class="flex flex-col flex-1 min-h-0 overflow-hidden" onsubmit="return validateTruocKhiSubmit()">
                 <!-- Khu vực cuộn không bị tràn màn hình -->
-                <div class="overflow-y-auto pr-1.5 space-y-4 flex-1 py-1">
-                    <!-- Thanh tiến trình trạng thái Shopee Stepper -->
-                    <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 text-xs">
-                        <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-2">
-                            <span>Tiến trình đơn hàng:</span>
-                            <span class="text-slate-500 normal-case font-medium">Bấm vào bước thao tác bên dưới để chuyển tiếp</span>
+                <div class="overflow-y-auto pr-1.5 space-y-4 flex-1 py-2">
+                    <!-- Thanh tiến trình trạng thái -->
+                    <div class="py-2.5 border-b border-neutral-200 text-xs">
+                        <div class="flex items-center justify-between text-xs font-medium text-neutral-500 mb-2">
+                            <span>Tiến trình đơn hàng</span>
+                            <span>Bấm bước thao tác bên dưới để chuyển tiếp</span>
                         </div>
                         <div class="grid grid-cols-4 gap-1.5 text-center text-xs font-semibold">
-                            <div id="step-CHO_XAC_NHAN" class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500">
+                            <div id="step-CHO_XAC_NHAN" class="p-1.5 rounded bg-neutral-100 text-neutral-600">
                                 1. Chờ duyệt
                             </div>
-                            <div id="step-DANG_XU_LY" class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500">
+                            <div id="step-DANG_XU_LY" class="p-1.5 rounded bg-neutral-100 text-neutral-600">
                                 2. Đã xác nhận
                             </div>
-                            <div id="step-DANG_GIAO" class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500">
+                            <div id="step-DANG_GIAO" class="p-1.5 rounded bg-neutral-100 text-neutral-600">
                                 3. Đang giao
                             </div>
                             <div id="step-HOAN_THANH" class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-500">

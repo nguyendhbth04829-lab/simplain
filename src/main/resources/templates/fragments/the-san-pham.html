@@ -18,10 +18,11 @@
     </a>
     <button type="button"
             th:onclick="'toggleYeuThichStorefront(event, this, ' + ${sp.id} + ')'"
-            class="self-end -mt-11 mr-2 relative z-10 w-9 h-9 flex items-center justify-center bg-white/90 hover:bg-white text-neutral-900 transition cursor-pointer"
+            class="self-end -mt-11 mr-2 relative z-10 w-9 h-9 flex items-center justify-center bg-white border border-neutral-200 hover:border-neutral-900 text-neutral-900 transition cursor-pointer"
             th:title="${daThich} ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'"
-            th:aria-label="${daThich} ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'">
-        <i th:class="${daThich} ? 'fa-solid fa-heart text-sm text-rose-600' : 'fa-regular fa-heart text-sm'"></i>
+            th:aria-label="${daThich} ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'"
+            th:aria-pressed="${daThich}">
+        <i th:class="${daThich} ? 'fa-solid fa-heart text-sm text-[#B42318]' : 'fa-regular fa-heart text-sm'"></i>
     </button>
     <div class="pt-3 space-y-1">
         <p class="text-xs text-neutral-500" th:text="${sp.tenDanhMuc}">Áo polo</p>
